@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/* Xyratek Growth Engine design tokens.
+   Canvas is a cool viewport grey (like a 3D editor), teal is the brand action colour,
+   amber always means "a human needs to look at this". */
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #eef1f4;
+  --color-panel: #ffffff;
+  --color-line: #dde2e8;
+  --color-line-strong: #c5ccd5;
+  --color-ink: #17202b;
+  --color-muted: #5b6675;
+  --color-faint: #8a94a3;
+
+  --color-teal-50: #e8f4f3;
+  --color-teal-100: #cfe8e6;
+  --color-teal-500: #13918f;
+  --color-teal-600: #0e7c7b;
+  --color-teal-700: #0a6463;
+  --color-teal-900: #08393a;
+
+  --color-amber-50: #fbf3e3;
+  --color-amber-100: #f5e2b8;
+  --color-amber-600: #b7791f;
+  --color-amber-700: #915f16;
+
+  --color-good: #1f7a4d;
+  --color-good-50: #e7f4ec;
+  --color-bad: #b42318;
+  --color-bad-50: #fdecea;
+
+  /* One colour per offer, used by the fit meter everywhere */
+  --color-offer-config: #0e7c7b;
+  --color-offer-site: #5b5bd6;
+  --color-offer-auto: #c2652a;
+
+  --radius-box: 10px;
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-teal-500);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
