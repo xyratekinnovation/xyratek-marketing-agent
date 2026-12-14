@@ -8,7 +8,16 @@ import { companyById, replies as seed } from "@/lib/mock-data";
 import type { Reply } from "@/lib/types";
 
 const INTENTS: (Reply["intent"] | "All")[] = ["All", "Interested", "Question", "Not now", "Wrong person", "Opt-out"];
-const tone = (i: Reply["intent"]) => (i === "Interested" ? "good" : i === "Opt-out" ? "bad" : i === "Question" ? "teal" : i === "Not now" ? "amber" : "neutral") as "good" | "bad" | "teal" | "amber" | "neutral";
+const tone = (i: Reply["intent"]) =>
+  (i === "Interested"
+    ? "good"
+    : i === "Opt-out"
+      ? "bad"
+      : i === "Question"
+        ? "teal"
+        : i === "Not now"
+          ? "amber"
+          : "neutral") as "good" | "bad" | "teal" | "amber" | "neutral";
 
 function suggested(r: Reply) {
   const first = r.contactName.split(" ")[0];
@@ -49,15 +58,24 @@ export default function InboxPage() {
 
   return (
     <>
-      <PageHeader title="Inbox" description="Replies from every mailbox in one place. The Outreach agent sorts each one and drafts an answer; you send it." />
+      <PageHeader
+        title="Inbox"
+        description="Replies from every mailbox in one place. The Outreach agent sorts each one and drafts an answer; you send it."
+      />
       <div className="mb-4 flex flex-wrap gap-2">
         {INTENTS.map((i) => (
           <button
             key={i}
             onClick={() => setFilter(i)}
-            className={cx("h-9 rounded-lg px-3 text-[13.5px] font-semibold", filter === i ? "bg-teal-900 text-white" : "bg-panel text-muted ring-1 ring-line hover:text-ink")}
+            className={cx(
+              "h-9 rounded-lg px-3 text-[13.5px] font-semibold",
+              filter === i ? "bg-teal-900 text-white" : "bg-panel text-muted ring-1 ring-line hover:text-ink",
+            )}
           >
-            {i} {i !== "All" && <span className="tabular ml-1 opacity-70">{items.filter((r) => r.intent === i).length}</span>}
+            {i}{" "}
+            {i !== "All" && (
+              <span className="tabular ml-1 opacity-70">{items.filter((r) => r.intent === i).length}</span>
+            )}
           </button>
         ))}
       </div>
@@ -71,11 +89,16 @@ export default function InboxPage() {
                 <li key={r.id}>
                   <button
                     onClick={() => select(r)}
-                    className={cx("w-full border-b border-l-[3px] border-b-line px-4 py-3.5 text-left last:border-b-0", open?.id === r.id ? "border-l-teal-600 bg-teal-50/60" : "border-l-transparent hover:bg-canvas")}
+                    className={cx(
+                      "w-full border-b border-l-[3px] border-b-line px-4 py-3.5 text-left last:border-b-0",
+                      open?.id === r.id ? "border-l-teal-600 bg-teal-50/60" : "border-l-transparent hover:bg-canvas",
+                    )}
                   >
                     <div className="flex items-center gap-2">
                       {!r.read && <span className="h-2 w-2 rounded-full bg-teal-600" aria-label="Unread" />}
-                      <span className={cx("flex-1 truncate text-[14px]", r.read ? "font-medium" : "font-bold")}>{c.name}</span>
+                      <span className={cx("flex-1 truncate text-[14px]", r.read ? "font-medium" : "font-bold")}>
+                        {c.name}
+                      </span>
                       <Badge tone={tone(r.intent)}>{r.intent}</Badge>
                     </div>
                     <div className="mt-1 line-clamp-2 text-[13px] text-muted">{r.snippet}</div>
@@ -83,7 +106,9 @@ export default function InboxPage() {
                 </li>
               );
             })}
-            {list.length === 0 && <li className="px-4 py-10 text-center text-[14px] text-muted">No replies with this label.</li>}
+            {list.length === 0 && (
+              <li className="px-4 py-10 text-center text-[14px] text-muted">No replies with this label.</li>
+            )}
           </ul>
         </Panel>
 
@@ -98,7 +123,8 @@ export default function InboxPage() {
                   </Link>
                 </div>
                 <div className="text-[12.5px] text-muted">
-                  {open.receivedAt.replace("T", " ").slice(0, 16)}; classified {open.intent.toLowerCase()} with {open.confidence}% confidence
+                  {open.receivedAt.replace("T", " ").slice(0, 16)}; classified {open.intent.toLowerCase()} with{" "}
+                  {open.confidence}% confidence
                 </div>
               </div>
               <CountryTag country={co.country} withName />
@@ -107,12 +133,19 @@ export default function InboxPage() {
 
             {open.intent === "Opt-out" ? (
               <div className="border-t border-line bg-bad-50 px-6 py-4 text-[14px] text-bad">
-                Added to the suppression list automatically. No further messages will go to this address from any campaign.
+                Added to the suppression list automatically. No further messages will go to this address from any
+                campaign.
               </div>
             ) : (
               <div className="border-t border-line px-6 py-5">
                 <div className="mb-2 text-[13px] font-semibold">Suggested reply</div>
-                <textarea aria-label="Reply" value={draft} onChange={(e) => setDraft(e.target.value)} rows={9} className="w-full rounded-lg border border-line-strong p-3 text-[14.5px] leading-relaxed focus:border-teal-500 focus:outline-none" />
+                <textarea
+                  aria-label="Reply"
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  rows={9}
+                  className="w-full rounded-lg border border-line-strong p-3 text-[14.5px] leading-relaxed focus:border-teal-500 focus:outline-none"
+                />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button variant="primary" onClick={() => act("Reply sent")}>
                     <Send size={15} /> Send reply
@@ -133,7 +166,10 @@ export default function InboxPage() {
         )}
       </div>
       {notice && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-lg">
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-lg"
+        >
           {notice}
         </div>
       )}

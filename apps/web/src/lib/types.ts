@@ -3,15 +3,7 @@ export type Country = "IN" | "AE" | "GB";
 export type Tier = "A" | "B" | "C";
 
 export type LeadStatus =
-  | "discovered"
-  | "researched"
-  | "qualified"
-  | "drafted"
-  | "approved"
-  | "in_sequence"
-  | "replied"
-  | "meeting"
-  | "closed";
+  "discovered" | "researched" | "qualified" | "drafted" | "approved" | "in_sequence" | "replied" | "meeting" | "closed";
 
 export interface Signal {
   label: string;
@@ -119,14 +111,7 @@ export interface Deal {
 
 export interface AgentRun {
   id: string;
-  agent:
-    | "Lead Generation"
-    | "Research"
-    | "Qualification"
-    | "Strategist"
-    | "Content"
-    | "Outreach"
-    | "Performance";
+  agent: "Lead Generation" | "Research" | "Qualification" | "Strategist" | "Content" | "Outreach" | "Performance";
   target: string;
   status: "Succeeded" | "Running" | "Failed" | "Waiting for approval";
   startedAt: string;

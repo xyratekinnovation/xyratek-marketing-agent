@@ -2,21 +2,68 @@ import { Badge, PageHeader, Panel, cx } from "@/components/ui";
 import { agentRuns } from "@/lib/mock-data";
 
 const AGENTS = [
-  { name: "Lead Generation", job: "Finds D2C brands and contacts that match each ICP", budget: 1500, spent: 640, mode: "Runs nightly" },
-  { name: "Research", job: "Reads storefronts and logs signals with sources", budget: 400, spent: 112, mode: "On new leads" },
-  { name: "Qualification", job: "Scores fit for each offer and sets the tier", budget: 200, spent: 38, mode: "On researched leads" },
-  { name: "Strategist", job: "Chooses offer, angle and channel per brand and segment", budget: 300, spent: 76, mode: "On qualified leads" },
-  { name: "Content", job: "Writes emails, LinkedIn notes and proposals", budget: 600, spent: 241, mode: "Suggest only: every draft reviewed" },
-  { name: "Outreach", job: "Schedules sends, follow-ups and sorts replies", budget: 100, spent: 9, mode: "Sends approved messages only" },
-  { name: "Performance", job: "Weekly review of what works; tunes scoring", budget: 200, spent: 51, mode: "Mondays 9:00" },
+  {
+    name: "Lead Generation",
+    job: "Finds D2C brands and contacts that match each ICP",
+    budget: 1500,
+    spent: 640,
+    mode: "Runs nightly",
+  },
+  {
+    name: "Research",
+    job: "Reads storefronts and logs signals with sources",
+    budget: 400,
+    spent: 112,
+    mode: "On new leads",
+  },
+  {
+    name: "Qualification",
+    job: "Scores fit for each offer and sets the tier",
+    budget: 200,
+    spent: 38,
+    mode: "On researched leads",
+  },
+  {
+    name: "Strategist",
+    job: "Chooses offer, angle and channel per brand and segment",
+    budget: 300,
+    spent: 76,
+    mode: "On qualified leads",
+  },
+  {
+    name: "Content",
+    job: "Writes emails, LinkedIn notes and proposals",
+    budget: 600,
+    spent: 241,
+    mode: "Suggest only: every draft reviewed",
+  },
+  {
+    name: "Outreach",
+    job: "Schedules sends, follow-ups and sorts replies",
+    budget: 100,
+    spent: 9,
+    mode: "Sends approved messages only",
+  },
+  {
+    name: "Performance",
+    job: "Weekly review of what works; tunes scoring",
+    budget: 200,
+    spent: 51,
+    mode: "Mondays 9:00",
+  },
 ];
 
-const tone = (s: string) => (s === "Succeeded" ? "good" : s === "Failed" ? "bad" : s === "Running" ? "teal" : "amber") as "good" | "bad" | "teal" | "amber";
+const tone = (s: string) =>
+  (s === "Succeeded" ? "good" : s === "Failed" ? "bad" : s === "Running" ? "teal" : "amber") as
+    "good" | "bad" | "teal" | "amber";
 
 export default function Agents() {
   return (
     <>
-      <PageHeader title="Agent console" description="What each agent is doing, what it costs and when it last failed. Any agent can be paused without stopping the others." />
+      <PageHeader
+        title="Agent console"
+        description="What each agent is doing, what it costs and when it last failed. Any agent can be paused without stopping the others."
+      />
       <div className="mb-6 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         {AGENTS.map((a) => {
           const pct = Math.round((a.spent / a.budget) * 100);
@@ -33,7 +80,10 @@ export default function Agents() {
                 Today ₹{a.spent} of ₹{a.budget} budget
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-canvas">
-                <div className={cx("h-1.5 rounded-full", pct > 80 ? "bg-amber-600" : "bg-teal-600")} style={{ width: `${pct}%` }} />
+                <div
+                  className={cx("h-1.5 rounded-full", pct > 80 ? "bg-amber-600" : "bg-teal-600")}
+                  style={{ width: `${pct}%` }}
+                />
               </div>
               <div className="mt-2.5 text-[12.5px] font-medium text-ink">{a.mode}</div>
             </div>

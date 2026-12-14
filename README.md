@@ -3,16 +3,27 @@
 AI marketing and business development platform for Xyratek Innovation.
 Launch focus: D2C brands in India, the UAE and the UK, for 3D websites, 3D product configurators and e-commerce automation.
 
-This repository currently holds the **mock frontend** (sample data only). The API, workers and database are added in Phase 0 and Phase 1; see the architecture and roadmap doc.
+This repository currently holds the **mock frontend** (sample data only) and shared tooling. The API, workers and database are added during Phase 0 and Phase 1; see the roadmap doc: https://claude.ai/artifact/KwGRmXy63vXDNheQFfgdkc
 
-## Run it
+Rules for working on the code are in [AGENTS.md](AGENTS.md).
 
-Requires Node.js 20.9+ and pnpm 10.
+## Set up
+
+Requires Node.js 20.9 or later (22 recommended, see `.nvmrc`) and pnpm 10. The repo pins the exact pnpm version; let Corepack install it:
 
 ```bash
+corepack enable              # once per machine; uses the pnpm version pinned in package.json
 pnpm install
-pnpm dev          # http://localhost:3000
-pnpm build        # production build of apps/web
+cp .env.example .env         # then fill in values (PowerShell: Copy-Item .env.example .env)
+```
+
+## Everyday commands
+
+```bash
+pnpm dev            # start every app in dev mode (web on http://localhost:3000)
+pnpm check          # format check + lint + typecheck; run before every commit
+pnpm format         # fix formatting
+pnpm build          # production build of every app
 ```
 
 Single-file clickable preview (hash routing, no server needed):
@@ -24,7 +35,8 @@ pnpm --filter web preview:build   # writes apps/web/preview/dist/index.html
 ## Layout
 
 ```text
-growth-engine/
+xyratek-marketing-agent/
+├─ packages/config/           Shared tsconfig, ESLint, Prettier, env validation (Zod)
 ├─ apps/
 │  └─ web/                    Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4)
 │     ├─ src/app/(app)/       Screens inside the app shell
@@ -45,7 +57,7 @@ growth-engine/
 │     ├─ src/lib/types.ts     Domain types: the contract the API must satisfy
 │     ├─ src/lib/mock-data.ts Deterministic, fictional sample data
 │     └─ preview/             Single-file preview build (esbuild + hash-router shims)
-└─ packages/                  (Phase 0) db, core, agents, integrations, ui, api-client, config
+└─ packages/                  (Phase 0) db, core, agents, integrations, ui, api-client
 ```
 
 ## Design tokens

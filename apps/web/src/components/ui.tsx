@@ -8,7 +8,15 @@ export function cx(...c: (string | false | null | undefined)[]) {
 }
 
 /* ---------- layout ---------- */
-export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="max-w-2xl">
@@ -20,7 +28,19 @@ export function PageHeader({ title, description, actions }: { title: string; des
   );
 }
 
-export function Panel({ title, action, children, className, pad = true }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string; pad?: boolean }) {
+export function Panel({
+  title,
+  action,
+  children,
+  className,
+  pad = true,
+}: {
+  title?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+  className?: string;
+  pad?: boolean;
+}) {
   return (
     <section className={cx("rounded-[var(--radius-box)] border border-line bg-panel", className)}>
       {title && (
@@ -43,7 +63,12 @@ const btn: Record<BtnVariant, string> = {
   danger: "bg-panel text-bad border-line-strong hover:bg-bad-50",
   review: "bg-amber-600 text-white hover:bg-amber-700 border-transparent",
 };
-export function Button({ variant = "secondary", className, size = "md", ...props }: ComponentProps<"button"> & { variant?: BtnVariant; size?: "sm" | "md" }) {
+export function Button({
+  variant = "secondary",
+  className,
+  size = "md",
+  ...props
+}: ComponentProps<"button"> & { variant?: BtnVariant; size?: "sm" | "md" }) {
   return (
     <button
       {...props}
@@ -56,9 +81,26 @@ export function Button({ variant = "secondary", className, size = "md", ...props
     />
   );
 }
-export function ButtonLink({ href, variant = "secondary", children, className }: { href: string; variant?: BtnVariant; children: ReactNode; className?: string }) {
+export function ButtonLink({
+  href,
+  variant = "secondary",
+  children,
+  className,
+}: {
+  href: string;
+  variant?: BtnVariant;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
-    <Link href={href} className={cx("inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-4 text-[14px] font-semibold transition-colors", btn[variant], className)}>
+    <Link
+      href={href}
+      className={cx(
+        "inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border px-4 text-[14px] font-semibold transition-colors",
+        btn[variant],
+        className,
+      )}
+    >
       {children}
     </Link>
   );
@@ -77,7 +119,15 @@ export const inputCls =
   "h-10 w-full rounded-lg border border-line-strong bg-panel px-3 text-[14px] text-ink placeholder:text-faint focus:border-teal-500 focus:outline-none";
 
 /* ---------- data atoms ---------- */
-export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "teal" | "amber" | "good" | "bad"; className?: string }) {
+export function Badge({
+  children,
+  tone = "neutral",
+  className,
+}: {
+  children: ReactNode;
+  tone?: "neutral" | "teal" | "amber" | "good" | "bad";
+  className?: string;
+}) {
   const tones = {
     neutral: "bg-canvas text-muted border-line",
     teal: "bg-teal-50 text-teal-700 border-teal-100",
@@ -85,13 +135,30 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
     good: "bg-good-50 text-good border-transparent",
     bad: "bg-bad-50 text-bad border-transparent",
   };
-  return <span className={cx("inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] font-semibold", tones[tone], className)}>{children}</span>;
+  return (
+    <span
+      className={cx(
+        "inline-flex items-center gap-1 whitespace-nowrap rounded-md border px-2 py-0.5 text-[12px] font-semibold",
+        tones[tone],
+        className,
+      )}
+    >
+      {children}
+    </span>
+  );
 }
 
 export function TierBadge({ tier }: { tier: Tier }) {
-  const t = { A: "bg-teal-600 text-white", B: "bg-teal-100 text-teal-900", C: "bg-canvas text-muted border border-line" }[tier];
+  const t = {
+    A: "bg-teal-600 text-white",
+    B: "bg-teal-100 text-teal-900",
+    C: "bg-canvas text-muted border border-line",
+  }[tier];
   return (
-    <span className={cx("inline-flex h-6 w-6 items-center justify-center rounded-md text-[12px] font-bold", t)} title={`Tier ${tier}`}>
+    <span
+      className={cx("inline-flex h-6 w-6 items-center justify-center rounded-md text-[12px] font-bold", t)}
+      title={`Tier ${tier}`}
+    >
       {tier}
     </span>
   );
@@ -116,7 +183,9 @@ const FLAG: Record<Country, string> = { IN: "IN", AE: "AE", GB: "UK" };
 export function CountryTag({ country, withName }: { country: Country; withName?: boolean }) {
   return (
     <span className="inline-flex items-center gap-1.5 text-[13px] text-muted">
-      <span className="inline-flex h-5 min-w-7 items-center justify-center rounded bg-canvas px-1 text-[11px] font-bold text-ink ring-1 ring-line">{FLAG[country]}</span>
+      <span className="inline-flex h-5 min-w-7 items-center justify-center rounded bg-canvas px-1 text-[11px] font-bold text-ink ring-1 ring-line">
+        {FLAG[country]}
+      </span>
       {withName && COUNTRIES[country].name}
     </span>
   );
@@ -132,7 +201,15 @@ export function OfferDot({ offer, label }: { offer: Offer; label?: boolean }) {
 }
 
 /** The signature element: fit for each of the three launch offers, as three short bars. */
-export function FitMeter({ fit, recommended, size = "sm" }: { fit: Record<Offer, number>; recommended?: Offer; size?: "sm" | "lg" }) {
+export function FitMeter({
+  fit,
+  recommended,
+  size = "sm",
+}: {
+  fit: Record<Offer, number>;
+  recommended?: Offer;
+  size?: "sm" | "lg";
+}) {
   const order: Offer[] = ["configurator", "site3d", "automation"];
   if (size === "lg") {
     return (
@@ -147,7 +224,10 @@ export function FitMeter({ fit, recommended, size = "sm" }: { fit: Record<Offer,
               <span className="tabular font-bold text-ink">{fit[o]}</span>
             </div>
             <div className="h-2 rounded-full bg-canvas">
-              <div className="h-2 rounded-full" style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.45 }} />
+              <div
+                className="h-2 rounded-full"
+                style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.45 }}
+              />
             </div>
           </div>
         ))}
@@ -155,22 +235,54 @@ export function FitMeter({ fit, recommended, size = "sm" }: { fit: Record<Offer,
     );
   }
   return (
-    <div className="flex w-[92px] flex-col gap-[3px]" aria-label={order.map((o) => `${OFFERS[o].short} ${fit[o]}`).join(", ")} title={order.map((o) => `${OFFERS[o].short}: ${fit[o]}`).join("\n")}>
+    <div
+      className="flex w-[92px] flex-col gap-[3px]"
+      aria-label={order.map((o) => `${OFFERS[o].short} ${fit[o]}`).join(", ")}
+      title={order.map((o) => `${OFFERS[o].short}: ${fit[o]}`).join("\n")}
+    >
       {order.map((o) => (
         <div key={o} className="h-[5px] rounded-full bg-canvas">
-          <div className="h-[5px] rounded-full" style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.4 }} />
+          <div
+            className="h-[5px] rounded-full"
+            style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.4 }}
+          />
         </div>
       ))}
     </div>
   );
 }
 
-export function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: "good" | "bad" | "amber" }) {
+export function Stat({
+  label,
+  value,
+  sub,
+  tone,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  tone?: "good" | "bad" | "amber";
+}) {
   return (
     <div className="rounded-[var(--radius-box)] border border-line bg-panel px-5 py-4">
       <div className="text-[13px] font-medium text-muted">{label}</div>
       <div className="tabular mt-1 text-[28px] font-bold leading-none tracking-[-0.02em] text-ink">{value}</div>
-      {sub && <div className={cx("mt-2 text-[12.5px]", tone === "good" ? "text-good" : tone === "bad" ? "text-bad" : tone === "amber" ? "text-amber-700" : "text-faint")}>{sub}</div>}
+      {sub && (
+        <div
+          className={cx(
+            "mt-2 text-[12.5px]",
+            tone === "good"
+              ? "text-good"
+              : tone === "bad"
+                ? "text-bad"
+                : tone === "amber"
+                  ? "text-amber-700"
+                  : "text-faint",
+          )}
+        >
+          {sub}
+        </div>
+      )}
     </div>
   );
 }

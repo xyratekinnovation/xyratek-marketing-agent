@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
     "preview:build": "node preview/build.mjs"
   },
   "dependencies": {
@@ -15,7 +16,8 @@
     "next": "16.5.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
@@ -23,7 +25,9 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@xyratek/config": "workspace:*",
     "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   }

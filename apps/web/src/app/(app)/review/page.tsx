@@ -3,7 +3,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Check, ExternalLink, ShieldCheck, ShieldAlert, X, Pencil, RotateCcw } from "lucide-react";
-import { Badge, Button, CountryTag, EmptyState, FitMeter, OfferDot, PageHeader, Panel, TierBadge, cx } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  CountryTag,
+  EmptyState,
+  FitMeter,
+  OfferDot,
+  PageHeader,
+  Panel,
+  TierBadge,
+  cx,
+} from "@/components/ui";
 import { campaigns, companyById, drafts as seedDrafts, formatMoney } from "@/lib/mock-data";
 import type { Draft } from "@/lib/types";
 
@@ -12,8 +23,11 @@ const REJECT_REASONS = ["Wrong offer", "Tone is off", "Fact not supported", "Wro
 export default function ReviewQueue() {
   const [queue, setQueue] = useState<Draft[]>(seedDrafts);
   const [idx, setIdx] = useState(0);
-  const [editing, setEditing] = useState(false);
-  const [rejecting, setRejecting] = useState(false);
+  // Edit and reject modes belong to one draft, so switching drafts resets them without an effect.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
+  // Unsaved edits, kept per draft so switching away and back keeps them.
+  const [edits, setEdits] = useState<Record<string, { subject: string; body: string }>>({});
   const [toast, setToast] = useState<string | null>(null);
   const [done, setDone] = useState({ approved: 0, rejected: 0 });
 
@@ -22,16 +36,23 @@ export default function ReviewQueue() {
   const contact = company?.contacts.find((c) => c.id === current?.contactId);
   const campaign = campaigns.find((c) => c.id === current?.campaignId);
 
-  const [subject, setSubject] = useState("");
-  const [body, setBody] = useState("");
-  useEffect(() => {
-    if (current) {
-      setSubject(current.subject);
-      setBody(current.body);
-      setEditing(false);
-      setRejecting(false);
-    }
-  }, [current]);
+  const currentId = current?.id ?? null;
+  const editing = editingId !== null && editingId === currentId;
+  const rejecting = rejectingId !== null && rejectingId === currentId;
+  const setEditing = useCallback((on: boolean) => setEditingId(on ? currentId : null), [currentId]);
+  const setRejecting = useCallback((on: boolean) => setRejectingId(on ? currentId : null), [currentId]);
+
+  const subject = current ? (edits[current.id]?.subject ?? current.subject) : "";
+  const body = current ? (edits[current.id]?.body ?? current.body) : "";
+  const saveEdit = (patch: Partial<{ subject: string; body: string }>) => {
+    if (!current) return;
+    setEdits((all) => ({ ...all, [current.id]: { subject, body, ...patch } }));
+  };
+  const discardEdits = () => {
+    if (!current) return;
+    setEdits(({ [current.id]: _discarded, ...rest }) => rest);
+    setEditing(false);
+  };
 
   const consentBlocked = contact?.basis.startsWith("Blocked") ?? false;
   const risky = contact?.verified === "risky";
@@ -40,8 +61,16 @@ export default function ReviewQueue() {
     () =>
       contact
         ? [
-            { ok: contact.verified === "valid", label: contact.verified === "valid" ? "Email verified" : "Email risky: verify again before sending" },
-            { ok: !consentBlocked, label: consentBlocked ? "Consent required in the UK for this contact type" : `Lawful basis: ${contact.basis}` },
+            {
+              ok: contact.verified === "valid",
+              label: contact.verified === "valid" ? "Email verified" : "Email risky: verify again before sending",
+            },
+            {
+              ok: !consentBlocked,
+              label: consentBlocked
+                ? "Consent required in the UK for this contact type"
+                : `Lawful basis: ${contact.basis}`,
+            },
             { ok: true, label: "Not on suppression list" },
             { ok: true, label: "Unsubscribe link and postal address added at send" },
           ]
@@ -61,7 +90,9 @@ export default function ReviewQueue() {
 
   const approve = useCallback(() => {
     if (!current || blocked) return;
-    flash(`Approved. Sends tomorrow at 10:00 ${company?.country === "GB" ? "UK" : company?.country === "AE" ? "Dubai" : "India"} time.`);
+    flash(
+      `Approved. Sends tomorrow at 10:00 ${company?.country === "GB" ? "UK" : company?.country === "AE" ? "Dubai" : "India"} time.`,
+    );
     setDone((d) => ({ ...d, approved: d.approved + 1 }));
     removeCurrent();
   }, [current, blocked, company, removeCurrent]);
@@ -84,7 +115,7 @@ export default function ReviewQueue() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [approve, queue.length]);
+  }, [approve, queue.length, setEditing, setRejecting]);
 
   if (!current || !company || !contact) {
     return (
@@ -128,7 +159,10 @@ export default function ReviewQueue() {
                 <li key={d.id}>
                   <button
                     onClick={() => setIdx(i)}
-                    className={cx("flex w-full items-center gap-3 border-l-[3px] px-4 py-3 text-left", i === idx ? "border-amber-600 bg-amber-50" : "border-transparent hover:bg-canvas")}
+                    className={cx(
+                      "flex w-full items-center gap-3 border-l-[3px] px-4 py-3 text-left",
+                      i === idx ? "border-amber-600 bg-amber-50" : "border-transparent hover:bg-canvas",
+                    )}
                   >
                     <TierBadge tier={co.tier} />
                     <div className="min-w-0 flex-1">
@@ -165,8 +199,19 @@ export default function ReviewQueue() {
           <div className="px-6 py-5">
             {editing ? (
               <div className="space-y-3">
-                <input aria-label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)} className="h-11 w-full rounded-lg border border-line-strong px-3 text-[15px] font-semibold focus:border-teal-500 focus:outline-none" />
-                <textarea aria-label="Message body" value={body} onChange={(e) => setBody(e.target.value)} rows={16} className="w-full rounded-lg border border-line-strong p-3 text-[15px] leading-relaxed focus:border-teal-500 focus:outline-none" />
+                <input
+                  aria-label="Subject"
+                  value={subject}
+                  onChange={(e) => saveEdit({ subject: e.target.value })}
+                  className="h-11 w-full rounded-lg border border-line-strong px-3 text-[15px] font-semibold focus:border-teal-500 focus:outline-none"
+                />
+                <textarea
+                  aria-label="Message body"
+                  value={body}
+                  onChange={(e) => saveEdit({ body: e.target.value })}
+                  rows={16}
+                  className="w-full rounded-lg border border-line-strong p-3 text-[15px] leading-relaxed focus:border-teal-500 focus:outline-none"
+                />
               </div>
             ) : (
               <article className="max-w-[68ch]">
@@ -193,21 +238,21 @@ export default function ReviewQueue() {
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4">
-            <Button variant="primary" onClick={approve} disabled={blocked} title={blocked ? "Fix the failed send checks first" : undefined}>
+            <Button
+              variant="primary"
+              onClick={approve}
+              disabled={blocked}
+              title={blocked ? "Fix the failed send checks first" : undefined}
+            >
               <Check size={16} /> {editing ? "Approve with edits" : "Approve"}
             </Button>
             {risky && !consentBlocked && (
-              <Button onClick={() => flash("Re-verification started. The draft returns to the queue when it passes.")}>Verify email again</Button>
+              <Button onClick={() => flash("Re-verification started. The draft returns to the queue when it passes.")}>
+                Verify email again
+              </Button>
             )}
             {editing ? (
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setSubject(current.subject);
-                  setBody(current.body);
-                  setEditing(false);
-                }}
-              >
+              <Button variant="ghost" onClick={discardEdits}>
                 <RotateCcw size={15} /> Discard edits
               </Button>
             ) : (
@@ -246,7 +291,11 @@ export default function ReviewQueue() {
                   <li key={i} className="text-[13.5px]">
                     <div className="font-semibold">{s.label}</div>
                     <div className="text-muted">{s.detail}</div>
-                    <a href={s.source} onClick={(e) => e.preventDefault()} className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-teal-700 hover:underline">
+                    <a
+                      href={s.source}
+                      onClick={(e) => e.preventDefault()}
+                      className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-teal-700 hover:underline"
+                    >
                       {s.source.replace("https://", "")} <ExternalLink size={12} />
                     </a>
                   </li>
@@ -259,7 +308,11 @@ export default function ReviewQueue() {
             <ul className="space-y-2.5 text-[13.5px]">
               {checks.map((c) => (
                 <li key={c.label} className={cx("flex items-start gap-2", c.ok ? "text-ink" : "text-bad")}>
-                  {c.ok ? <ShieldCheck size={16} className="mt-0.5 shrink-0 text-good" /> : <ShieldAlert size={16} className="mt-0.5 shrink-0" />}
+                  {c.ok ? (
+                    <ShieldCheck size={16} className="mt-0.5 shrink-0 text-good" />
+                  ) : (
+                    <ShieldAlert size={16} className="mt-0.5 shrink-0" />
+                  )}
                   {c.label}
                 </li>
               ))}
@@ -272,7 +325,10 @@ export default function ReviewQueue() {
       </div>
 
       {toast && (
-        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-lg">
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-lg bg-ink px-4 py-3 text-[14px] font-medium text-white shadow-lg"
+        >
           {toast}
         </div>
       )}
@@ -281,5 +337,9 @@ export default function ReviewQueue() {
 }
 
 function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="mx-0.5 rounded border border-line-strong bg-panel px-1.5 py-0.5 text-[11.5px] font-bold text-ink">{children}</kbd>;
+  return (
+    <kbd className="mx-0.5 rounded border border-line-strong bg-panel px-1.5 py-0.5 text-[11.5px] font-bold text-ink">
+      {children}
+    </kbd>
+  );
 }

@@ -32,9 +32,13 @@ export default function NewCampaign() {
   const blockedCount = audience.filter((c) => c.contacts.every((p) => p.basis.startsWith("Blocked"))).length;
   const sample = drafts.find((d) => d.offer === offer) ?? drafts[0];
 
-  const toggle = <T,>(arr: T[], v: T, set: (x: T[]) => void) => set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
+  const toggle = <T,>(arr: T[], v: T, set: (x: T[]) => void) =>
+    set(arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   const chip = (on: boolean) =>
-    cx("h-9 rounded-lg border px-3 text-[13.5px] font-semibold", on ? "border-teal-600 bg-teal-50 text-teal-700" : "border-line-strong bg-panel text-muted hover:text-ink");
+    cx(
+      "h-9 rounded-lg border px-3 text-[13.5px] font-semibold",
+      on ? "border-teal-600 bg-teal-50 text-teal-700" : "border-line-strong bg-panel text-muted hover:text-ink",
+    );
 
   if (created)
     return (
@@ -42,13 +46,20 @@ export default function NewCampaign() {
         <PageHeader title="Campaign created as a draft" />
         <Panel>
           <p className="text-[15px]">
-            The Strategist and Content agents are now drafting messages for {audience.length * 4} brands. First drafts land in the review queue within the hour. Nothing is sent until you approve it.
+            The Strategist and Content agents are now drafting messages for {audience.length * 4} brands. First drafts
+            land in the review queue within the hour. Nothing is sent until you approve it.
           </p>
           <div className="mt-4 flex gap-2">
-            <Link href="/review" className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-[14px] font-semibold text-white">
+            <Link
+              href="/review"
+              className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-[14px] font-semibold text-white"
+            >
               Open review queue
             </Link>
-            <Link href="/campaigns" className="inline-flex h-10 items-center rounded-lg border border-line-strong px-4 text-[14px] font-semibold">
+            <Link
+              href="/campaigns"
+              className="inline-flex h-10 items-center rounded-lg border border-line-strong px-4 text-[14px] font-semibold"
+            >
               All campaigns
             </Link>
           </div>
@@ -58,7 +69,10 @@ export default function NewCampaign() {
 
   return (
     <>
-      <PageHeader title="New campaign" description="Pick the offer, choose who to reach, set the sequence. The agents write each message for each brand." />
+      <PageHeader
+        title="New campaign"
+        description="Pick the offer, choose who to reach, set the sequence. The agents write each message for each brand."
+      />
 
       <ol className="mb-6 flex flex-wrap gap-2">
         {STEPS.map((s, i) => (
@@ -67,7 +81,11 @@ export default function NewCampaign() {
               onClick={() => setStep(i)}
               className={cx(
                 "flex h-9 items-center gap-2 rounded-lg px-3 text-[13.5px] font-semibold",
-                i === step ? "bg-teal-900 text-white" : i < step ? "bg-teal-50 text-teal-700" : "bg-panel text-muted ring-1 ring-line",
+                i === step
+                  ? "bg-teal-900 text-white"
+                  : i < step
+                    ? "bg-teal-50 text-teal-700"
+                    : "bg-panel text-muted ring-1 ring-line",
               )}
             >
               {i < step ? <Check size={14} /> : <span className="tabular">{i + 1}</span>} {s}
@@ -84,7 +102,10 @@ export default function NewCampaign() {
                 <button
                   key={o}
                   onClick={() => setOffer(o)}
-                  className={cx("rounded-[var(--radius-box)] border p-4 text-left", offer === o ? "border-teal-600 ring-2 ring-teal-100" : "border-line hover:border-line-strong")}
+                  className={cx(
+                    "rounded-[var(--radius-box)] border p-4 text-left",
+                    offer === o ? "border-teal-600 ring-2 ring-teal-100" : "border-line hover:border-line-strong",
+                  )}
                 >
                   <OfferDot offer={o} label={false} />
                   <div className="mt-2 text-[15px] font-semibold">{OFFERS[o].label}</div>
@@ -99,7 +120,11 @@ export default function NewCampaign() {
               <Field label="Countries">
                 <div className="flex flex-wrap gap-2">
                   {(Object.keys(COUNTRIES) as Country[]).map((c) => (
-                    <button key={c} className={chip(countries.includes(c))} onClick={() => toggle(countries, c, setCountries)}>
+                    <button
+                      key={c}
+                      className={chip(countries.includes(c))}
+                      onClick={() => toggle(countries, c, setCountries)}
+                    >
                       {COUNTRIES[c].name}
                     </button>
                   ))}
@@ -130,35 +155,78 @@ export default function NewCampaign() {
             <div className="space-y-3">
               {seq.map((s, i) => (
                 <div key={i} className="grid grid-cols-[80px_170px_1fr_40px] items-center gap-2">
-                  <input aria-label="Day" type="number" min={0} value={s.day} onChange={(e) => setSeq(seq.map((x, j) => (j === i ? { ...x, day: Number(e.target.value) } : x)))} className={inputCls} />
-                  <select aria-label="Channel" value={s.channel} onChange={(e) => setSeq(seq.map((x, j) => (j === i ? { ...x, channel: e.target.value as Step["channel"] } : x)))} className={inputCls}>
+                  <input
+                    aria-label="Day"
+                    type="number"
+                    min={0}
+                    value={s.day}
+                    onChange={(e) => setSeq(seq.map((x, j) => (j === i ? { ...x, day: Number(e.target.value) } : x)))}
+                    className={inputCls}
+                  />
+                  <select
+                    aria-label="Channel"
+                    value={s.channel}
+                    onChange={(e) =>
+                      setSeq(seq.map((x, j) => (j === i ? { ...x, channel: e.target.value as Step["channel"] } : x)))
+                    }
+                    className={inputCls}
+                  >
                     <option>Email</option>
                     <option>LinkedIn task</option>
                     <option>WhatsApp (opt-in)</option>
                   </select>
-                  <input aria-label="Step goal" value={s.label} onChange={(e) => setSeq(seq.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} className={inputCls} />
-                  <button aria-label="Remove step" onClick={() => setSeq(seq.filter((_, j) => j !== i))} className="flex h-10 items-center justify-center rounded-lg text-faint hover:bg-bad-50 hover:text-bad">
+                  <input
+                    aria-label="Step goal"
+                    value={s.label}
+                    onChange={(e) => setSeq(seq.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))}
+                    className={inputCls}
+                  />
+                  <button
+                    aria-label="Remove step"
+                    onClick={() => setSeq(seq.filter((_, j) => j !== i))}
+                    className="flex h-10 items-center justify-center rounded-lg text-faint hover:bg-bad-50 hover:text-bad"
+                  >
                     <Trash2 size={16} />
                   </button>
                 </div>
               ))}
-              <Button size="sm" onClick={() => setSeq([...seq, { day: (seq.at(-1)?.day ?? 0) + 4, channel: "Email", label: "Follow-up" }])}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  setSeq([...seq, { day: (seq.at(-1)?.day ?? 0) + 4, channel: "Email", label: "Follow-up" }])
+                }
+              >
                 <Plus size={14} /> Add step
               </Button>
-              <p className="text-[12.5px] text-faint">LinkedIn steps create a task with an AI-written note; a person sends it. WhatsApp steps only run for leads who opted in.</p>
+              <p className="text-[12.5px] text-faint">
+                LinkedIn steps create a task with an AI-written note; a person sends it. WhatsApp steps only run for
+                leads who opted in.
+              </p>
             </div>
           )}
 
           {step === 3 && (
             <div className="space-y-5">
-              <Field label="Daily email cap for this campaign" hint="Split across ready mailboxes. Each mailbox also has its own cap.">
-                <input type="number" value={cap} onChange={(e) => setCap(Number(e.target.value))} className={cx(inputCls, "w-40")} />
+              <Field
+                label="Daily email cap for this campaign"
+                hint="Split across ready mailboxes. Each mailbox also has its own cap."
+              >
+                <input
+                  type="number"
+                  value={cap}
+                  onChange={(e) => setCap(Number(e.target.value))}
+                  className={cx(inputCls, "w-40")}
+                />
               </Field>
               <ul className="space-y-1.5 text-[14px]">
                 <li>
                   <strong>{audience.length * 21}</strong> brands match (sample shows {audience.length}).
                 </li>
-                <li className={blockedCount ? "text-bad" : "text-muted"}>{blockedCount ? `${blockedCount * 21} skipped: UK contacts that need prior consent.` : "No contacts blocked by country rules."}</li>
+                <li className={blockedCount ? "text-bad" : "text-muted"}>
+                  {blockedCount
+                    ? `${blockedCount * 21} skipped: UK contacts that need prior consent.`
+                    : "No contacts blocked by country rules."}
+                </li>
                 <li className="text-muted">Sends pause automatically if bounces pass 3% or complaints pass 0.1%.</li>
                 <li className="text-muted">Every first message waits for approval in the review queue.</li>
               </ul>
@@ -181,9 +249,13 @@ export default function NewCampaign() {
         </Panel>
 
         <Panel title="Preview: first email for one brand">
-          <div className="mb-3 text-[12.5px] text-muted">Sample written for a {OFFERS[offer].short.toLowerCase()} lead. Each brand gets its own.</div>
+          <div className="mb-3 text-[12.5px] text-muted">
+            Sample written for a {OFFERS[offer].short.toLowerCase()} lead. Each brand gets its own.
+          </div>
           <div className="text-[15px] font-bold">{sample.subject}</div>
-          <div className="mt-3 max-h-[420px] overflow-y-auto whitespace-pre-line text-[14px] leading-[1.65] text-ink">{sample.body}</div>
+          <div className="mt-3 max-h-[420px] overflow-y-auto whitespace-pre-line text-[14px] leading-[1.65] text-ink">
+            {sample.body}
+          </div>
         </Panel>
       </div>
     </>

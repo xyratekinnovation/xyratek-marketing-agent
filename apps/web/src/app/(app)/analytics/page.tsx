@@ -10,10 +10,18 @@ export default function Analytics() {
   const best = [...segmentPerformance].sort((a, b) => a.costPerMeetingInr - b.costPerMeetingInr)[0];
   return (
     <>
-      <PageHeader title="Analytics" description="Results since the first send on 9 November. Cost includes data, tools, mailboxes and AI usage." />
+      <PageHeader
+        title="Analytics"
+        description="Results since the first send on 9 November. Cost includes data, tools, mailboxes and AI usage."
+      />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Emails sent" value={sent.toLocaleString("en-IN")} />
-        <Stat label="Reply rate" value={`${((replies / sent) * 100).toFixed(1)}%`} sub="Industry cold-email norm is lower" tone="good" />
+        <Stat
+          label="Reply rate"
+          value={`${((replies / sent) * 100).toFixed(1)}%`}
+          sub="Industry cold-email norm is lower"
+          tone="good"
+        />
         <Stat label="Meetings booked" value={String(meetings)} />
         <Stat label="Spend this month" value={inr(spend)} sub={`${inr(Math.round(spend / meetings))} per meeting`} />
       </div>
@@ -59,7 +67,9 @@ export default function Analytics() {
                     <td className="tabular px-3 py-3 text-right">{s.replyRate.toFixed(1)}%</td>
                     <td className="tabular px-3 py-3 text-right">{s.positive}</td>
                     <td className="tabular px-3 py-3 text-right">{s.meetings}</td>
-                    <td className={cx("tabular px-5 py-3 text-right font-semibold", i === 0 && "text-good")}>{inr(s.costPerMeetingInr)}</td>
+                    <td className={cx("tabular px-5 py-3 text-right font-semibold", i === 0 && "text-good")}>
+                      {inr(s.costPerMeetingInr)}
+                    </td>
                   </tr>
                 ))}
             </tbody>
@@ -74,7 +84,10 @@ export default function Analytics() {
               <li key={c.item} className="grid grid-cols-[170px_1fr_80px] items-center gap-3 text-[13.5px]">
                 <span className="text-muted">{c.item}</span>
                 <div className="h-2.5 rounded-full bg-canvas">
-                  <div className="h-2.5 rounded-full bg-teal-600" style={{ width: `${(c.inr / Math.max(...costs.map((x) => x.inr))) * 100}%` }} />
+                  <div
+                    className="h-2.5 rounded-full bg-teal-600"
+                    style={{ width: `${(c.inr / Math.max(...costs.map((x) => x.inr))) * 100}%` }}
+                  />
                 </div>
                 <span className="tabular text-right font-semibold">{inr(c.inr)}</span>
               </li>
@@ -84,9 +97,18 @@ export default function Analytics() {
         <Panel title="Performance agent suggestions">
           <ul className="space-y-3 text-[14px]">
             {[
-              ["Shift 20% of UK jewellery volume to India furniture", "India furniture books meetings at about half the cost."],
-              ["Shorter subject lines for the UK", "Subjects under 6 words got 1.8× the reply rate in the last 2 weeks."],
-              ["Lead automation emails with COD, not marketplaces", "COD-first emails got 11 of 13 positive replies for that offer."],
+              [
+                "Shift 20% of UK jewellery volume to India furniture",
+                "India furniture books meetings at about half the cost.",
+              ],
+              [
+                "Shorter subject lines for the UK",
+                "Subjects under 6 words got 1.8× the reply rate in the last 2 weeks.",
+              ],
+              [
+                "Lead automation emails with COD, not marketplaces",
+                "COD-first emails got 11 of 13 positive replies for that offer.",
+              ],
             ].map(([t, why]) => (
               <li key={t} className="rounded-lg border border-line p-3">
                 <div className="font-semibold">{t}</div>

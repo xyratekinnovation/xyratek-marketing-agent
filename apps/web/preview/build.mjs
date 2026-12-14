@@ -12,7 +12,11 @@ const out = resolve(here, "dist");
 mkdirSync(out, { recursive: true });
 
 // 1. Tailwind CSS from the app's own globals.css
-execFileSync(resolve(root, "node_modules/.bin/tailwindcss"), ["-i", "src/app/globals.css", "-o", resolve(out, "tw.css"), "--minify"], { cwd: root, stdio: "inherit" });
+execFileSync(
+  resolve(root, "node_modules/.bin/tailwindcss"),
+  ["-i", "src/app/globals.css", "-o", resolve(out, "tw.css"), "--minify"],
+  { cwd: root, stdio: "inherit" },
+);
 
 // 2. JS bundle with Next.js modules swapped for the hash-router shims
 await build({
@@ -23,7 +27,11 @@ await build({
   outfile: resolve(out, "app.js"),
   jsx: "automatic",
   define: { "process.env.NODE_ENV": '"production"' },
-  alias: { "next/link": resolve(here, "shims/link.tsx"), "next/navigation": resolve(here, "shims/navigation.ts"), "@": resolve(root, "src") },
+  alias: {
+    "next/link": resolve(here, "shims/link.tsx"),
+    "next/navigation": resolve(here, "shims/navigation.ts"),
+    "@": resolve(root, "src"),
+  },
   loader: { ".woff2": "dataurl", ".woff": "empty" },
   logLevel: "warning",
 });

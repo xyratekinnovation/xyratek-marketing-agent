@@ -23,7 +23,9 @@ export default function Campaigns() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-[17px] font-bold">{c.name}</h2>
-                  <Badge tone={c.status === "Active" ? "good" : c.status === "Draft" ? "amber" : "neutral"}>{c.status}</Badge>
+                  <Badge tone={c.status === "Active" ? "good" : c.status === "Draft" ? "amber" : "neutral"}>
+                    {c.status}
+                  </Badge>
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[13px] text-muted">
                   <OfferDot offer={c.offer} />
@@ -55,7 +57,10 @@ export default function Campaigns() {
             </div>
             <ol className="flex flex-wrap gap-2 border-t border-line px-6 py-4">
               {c.steps.map((s, i) => (
-                <li key={i} className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-[13px]">
+                <li
+                  key={i}
+                  className="flex items-center gap-2 rounded-lg border border-line bg-canvas px-3 py-2 text-[13px]"
+                >
                   <span className="font-bold text-teal-700">Day {s.day}</span>
                   <span className="text-muted">{s.channel}:</span>
                   <span>{s.label}</span>

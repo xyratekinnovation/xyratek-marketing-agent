@@ -23,7 +23,10 @@ import {
 import { cx, Logo } from "./ui";
 import { drafts, replies } from "@/lib/mock-data";
 
-const NAV: { group: string; items: { href: string; label: string; icon: typeof Gauge; count?: number; countTone?: "amber" | "teal" }[] }[] = [
+const NAV: {
+  group: string;
+  items: { href: string; label: string; icon: typeof Gauge; count?: number; countTone?: "amber" | "teal" }[];
+}[] = [
   {
     group: "Daily work",
     items: [
@@ -84,7 +87,14 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     <Icon size={17} strokeWidth={2} className={active ? "text-white" : "text-teal-100/60"} />
                     <span className="flex-1">{it.label}</span>
                     {it.count ? (
-                      <span className={cx("tabular rounded-md px-1.5 text-[12px] font-bold", it.countTone === "amber" ? "bg-amber-600 text-white" : "bg-teal-500 text-white")}>{it.count}</span>
+                      <span
+                        className={cx(
+                          "tabular rounded-md px-1.5 text-[12px] font-bold",
+                          it.countTone === "amber" ? "bg-amber-600 text-white" : "bg-teal-500 text-white",
+                        )}
+                      >
+                        {it.count}
+                      </span>
                     ) : null}
                   </Link>
                 </li>
@@ -119,7 +129,9 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-teal-900 lg:flex">
         <Brand />
         <NavList />
-        <div className="border-t border-white/10 px-6 py-4 text-[12.5px] text-teal-100/60">Xyratek Innovation Pvt Ltd, Coimbatore</div>
+        <div className="border-t border-white/10 px-6 py-4 text-[12.5px] text-teal-100/60">
+          Xyratek Innovation Pvt Ltd, Coimbatore
+        </div>
       </aside>
 
       {/* mobile drawer */}
@@ -129,7 +141,11 @@ export function Shell({ children }: { children: ReactNode }) {
           <aside className="absolute inset-y-0 left-0 flex w-[264px] flex-col bg-teal-900">
             <div className="flex items-center justify-between pr-3">
               <Brand />
-              <button aria-label="Close menu" onClick={() => setOpen(false)} className="rounded-lg p-2 text-white/80 hover:bg-white/10">
+              <button
+                aria-label="Close menu"
+                onClick={() => setOpen(false)}
+                className="rounded-lg p-2 text-white/80 hover:bg-white/10"
+              >
                 <X size={18} />
               </button>
             </div>
@@ -139,7 +155,11 @@ export function Shell({ children }: { children: ReactNode }) {
       )}
 
       <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur sm:px-8">
-        <button aria-label="Open menu" onClick={() => setOpen(true)} className="rounded-lg p-2 text-ink hover:bg-panel lg:hidden">
+        <button
+          aria-label="Open menu"
+          onClick={() => setOpen(true)}
+          className="rounded-lg p-2 text-ink hover:bg-panel lg:hidden"
+        >
           <Menu size={20} />
         </button>
         <div className="relative hidden max-w-md flex-1 sm:block">
@@ -151,7 +171,9 @@ export function Shell({ children }: { children: ReactNode }) {
           />
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden rounded-md border border-amber-100 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-700 md:inline">Sample data</span>
+          <span className="hidden rounded-md border border-amber-100 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-700 md:inline">
+            Sample data
+          </span>
           <button
             onClick={() => setSending((s) => !s)}
             role="switch"
@@ -165,7 +187,10 @@ export function Shell({ children }: { children: ReactNode }) {
             <span className={cx("h-2 w-2 rounded-full", sending ? "bg-good" : "bg-bad")} />
             {sending ? "Sending on" : "All sending paused"}
           </button>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[13px] font-bold text-white" title="Priya S., Growth manager">
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[13px] font-bold text-white"
+            title="Priya S., Growth manager"
+          >
             PS
           </div>
         </div>
