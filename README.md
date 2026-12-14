@@ -3,7 +3,7 @@
 AI marketing and business development platform for Xyratek Innovation.
 Launch focus: D2C brands in India, the UAE and the UK, for 3D websites, 3D product configurators and e-commerce automation.
 
-This repository holds the dashboard (mostly on sample data for now), the API, the database package and shared tooling. Workers and the agents follow in Phase 0 and Phase 1; see the roadmap doc: https://claude.ai/artifact/KwGRmXy63vXDNheQFfgdkc
+This repository holds the dashboard (mostly on sample data for now), the API, the database package and shared tooling. Background workers and the model gateway are in place; the agents follow in Phase 1; see the roadmap doc: https://claude.ai/artifact/KwGRmXy63vXDNheQFfgdkc
 
 Rules for working on the code are in [AGENTS.md](AGENTS.md).
 
@@ -21,7 +21,8 @@ cp .env.example .env         # then fill in values (PowerShell: Copy-Item .env.e
 
 ```bash
 pnpm infra:up       # start PostgreSQL + Valkey in Docker (see docs/local-setup.md)
-pnpm dev            # web on http://localhost:3000, API on http://localhost:4000 (docs at /docs)
+pnpm dev            # web on http://localhost:3000, API on http://localhost:4000 (docs at /docs), workers
+pnpm smoke          # one tiny Claude call through queue, worker and gateway (needs pnpm dev running)
 pnpm dev:all        # both of the above
 pnpm db:migrate     # apply database migrations (after infra:up)
 pnpm db:seed        # load the fictional sample workspace
@@ -44,10 +45,12 @@ xyratek-marketing-agent/
 ├─ infra/                    Docker Compose: PostgreSQL 17 + pgvector, Valkey (see docs/local-setup.md)
 ├─ packages/config/           Shared tsconfig, ESLint, Prettier, env validation (Zod)
 ├─ packages/db/               Drizzle schema, migrations, workspace isolation, seed (see docs/database.md)
+├─ packages/ai/               Model gateway: data rules, budgets, cost records, Langfuse tracing
 ├─ packages/api-client/       Typed API client generated from the OpenAPI document
 ├─ packages/sample-data/      Fictional sample data shared by the web mock and the seed
 ├─ apps/
 │  ├─ api/                    NestJS API: health, request ids, errors, /v1/services (see docs/api.md)
+│  ├─ workers/                BullMQ workers: background jobs and model calls (see docs/workers.md)
 │  └─ web/                    Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4)
 │     ├─ src/app/(app)/       Screens inside the app shell
 │     │  ├─ page.tsx          Dashboard
@@ -67,7 +70,7 @@ xyratek-marketing-agent/
 │     ├─ src/lib/api.ts       Server-side API reads, with a sample-data fallback
 │     ├─ src/lib/mock-data.ts Re-exports @xyratek/sample-data for screens not yet on the API
 │     └─ preview/             Single-file preview build (esbuild + hash-router shims)
-└─ docs/                      Local setup, database, API
+└─ docs/                      Local setup, database, API, workers
 ```
 
 ## Design tokens

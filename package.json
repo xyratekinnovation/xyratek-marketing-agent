@@ -20,7 +20,8 @@
     "db:generate": "pnpm --filter @xyratek/db db:generate",
     "db:migrate": "pnpm --filter @xyratek/db db:migrate",
     "db:seed": "pnpm --filter @xyratek/db db:seed",
-    "db:studio": "pnpm --filter @xyratek/db db:studio"
+    "db:studio": "pnpm --filter @xyratek/db db:studio",
+    "smoke": "pnpm --filter @xyratek/workers smoke"
   },
   "devDependencies": {
     "@xyratek/config": "workspace:*",
