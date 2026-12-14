@@ -10,6 +10,7 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 
 - `apps/web`: Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4).
 - `packages/config`: shared TypeScript, ESLint, Prettier and environment-variable config.
+- `infra`: Docker Compose for PostgreSQL 17 + pgvector and Valkey (Redis-compatible). Services bind to 127.0.0.1 only. See `docs/local-setup.md`.
 - Coming in Phase 0: `apps/api` (NestJS), `apps/workers` (BullMQ), `packages/db` (Drizzle + PostgreSQL).
 
 ## Rules
