@@ -1,6 +1,7 @@
 {
   "name": "xyratek-marketing-agent",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
@@ -8,7 +9,13 @@
     "typecheck": "turbo run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck"
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck",
+    "dev:all": "pnpm infra:up && pnpm dev",
+    "infra:up": "docker compose -f infra/docker-compose.yml --env-file .env up -d --wait",
+    "infra:down": "docker compose -f infra/docker-compose.yml --env-file .env down",
+    "infra:logs": "docker compose -f infra/docker-compose.yml --env-file .env logs -f",
+    "infra:check": "docker compose -f infra/docker-compose.yml --env-file .env exec -T postgres sh /scripts/check.sh && docker compose -f infra/docker-compose.yml --env-file .env exec -T valkey sh /scripts/check.sh",
+    "infra:reset": "docker compose -f infra/docker-compose.yml --env-file .env down --volumes"
   },
   "devDependencies": {
     "@xyratek/config": "workspace:*",

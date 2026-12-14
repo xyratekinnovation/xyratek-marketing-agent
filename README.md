@@ -20,7 +20,9 @@ cp .env.example .env         # then fill in values (PowerShell: Copy-Item .env.e
 ## Everyday commands
 
 ```bash
+pnpm infra:up       # start PostgreSQL + Valkey in Docker (see docs/local-setup.md)
 pnpm dev            # start every app in dev mode (web on http://localhost:3000)
+pnpm dev:all        # both of the above
 pnpm check          # format check + lint + typecheck; run before every commit
 pnpm format         # fix formatting
 pnpm build          # production build of every app
@@ -36,6 +38,7 @@ pnpm --filter web preview:build   # writes apps/web/preview/dist/index.html
 
 ```text
 xyratek-marketing-agent/
+├─ infra/                    Docker Compose: PostgreSQL 17 + pgvector, Valkey (see docs/local-setup.md)
 ├─ packages/config/           Shared tsconfig, ESLint, Prettier, env validation (Zod)
 ├─ apps/
 │  └─ web/                    Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4)
