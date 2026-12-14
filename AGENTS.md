@@ -15,17 +15,19 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 - `apps/api`: NestJS 12 API (ESM, compiled with tsc). Health checks, request ids, standard errors, Swagger. See `docs/api.md`.
 - `packages/api-client`: typed client generated from the API's OpenAPI document. Regenerate and commit it with every endpoint change.
 - `packages/sample-data`: the fictional sample data and its types, shared by the web mock and the seed.
-- Coming in Phase 0: `apps/workers` (BullMQ).
+- `apps/workers`: background jobs on BullMQ (Valkey). See `docs/workers.md`.
+- `packages/ai`: the model gateway. Every AI model call goes through it.
 
 ## Rules
 
 1. **Run `pnpm check` before every commit.** It runs the format check, lint and typecheck across the repo.
 2. **Every environment variable** is declared in that app's `src/env.ts` (validated with Zod at start-up) and documented in the root `.env.example`. Never read `process.env` anywhere else.
 3. **Never commit secrets.** `.env` is git-ignored; keys live in the server's secrets store.
-4. **No personal data to free-tier AI.** Prospect names, emails and phone numbers only go to models whose terms do not use inputs for training (Claude API). Gemini's free tier is for public page text and content drafts only.
+4. **No personal data to free-tier AI.** Prospect names, emails and phone numbers only go to models whose terms do not use inputs for training (Claude API). Gemini's free tier is for public page text and content drafts only. The model gateway enforces this: mark every call's `dataClass` honestly.
 5. **Nothing reaches a prospect without a person's approval,** and nothing bypasses the compliance gate (Phase 2).
 6. **Small pull requests,** one roadmap item each, with a description of what changed and how it was checked.
 7. **All workspace data goes through `withWorkspace()`** from `@xyratek/db`. It switches to the `xyratek_app` role so row-level security keeps each workspace's data separate. Never query workspace tables on the owner connection in app code.
 8. **Schema changes are migrations.** Edit `packages/db/src/schema`, run `pnpm db:generate`, review the SQL, commit both. Never edit a migration that has been merged.
 9. **Sample data** (`packages/sample-data`) is fictional. Real brands and people never go into the repo.
-10. **Packages that Node runs directly use `.js` in relative imports** (`packages/db`, `apps/api`), because they are native ES modules. Packages that only Next.js and tsx load as source (`packages/sample-data`, `packages/api-client`) import other files as types only.
+10. **Packages that Node runs directly use `.js` in relative imports** (`packages/db`, `packages/ai`, `apps/api`, `apps/workers`), because they are native ES modules. Packages that only Next.js and tsx load as source (`packages/sample-data`, `packages/api-client`) import other files as types only.
+11. **Every AI model call goes through `ModelGateway`** from `@xyratek/ai`, never a provider SDK directly. The gateway applies the data rules, the monthly budget, the cost record and tracing. New models need a price in `packages/ai/src/prices.ts`.

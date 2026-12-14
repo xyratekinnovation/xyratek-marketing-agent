@@ -6,3 +6,4 @@ export * from "./prospects.js";
 export * from "./compliance.js";
 export * from "./qualification.js";
 export * from "./governance.js";
+export * from "./usage.js";

@@ -1,0 +1,27 @@
+// Queue and job names, and what each job carries. The API will import these when it starts enqueueing (Phase 1).
+import type { DefaultJobOptions } from "bullmq";
+
+/** Keys in Valkey start with this, so other apps on the same server never collide with ours. */
+export const QUEUE_PREFIX = "xyratek";
+
+export const QUEUES = {
+  /** Housekeeping and checks. */
+  system: "system",
+} as const;
+
+export interface JobTypes {
+  "model-smoke-test": {
+    data: { workspaceId: string };
+    result: { text: string; model: string; costUsd: number; traceId?: string };
+  };
+}
+
+export type JobName = keyof JobTypes;
+
+export const DEFAULT_JOB_OPTIONS: DefaultJobOptions = {
+  attempts: 3,
+  backoff: { type: "exponential", delay: 5_000 },
+  // Keep finished jobs long enough to look into, then let them go.
+  removeOnComplete: { age: 7 * 24 * 3600, count: 1000 },
+  removeOnFail: { age: 30 * 24 * 3600 },
+};

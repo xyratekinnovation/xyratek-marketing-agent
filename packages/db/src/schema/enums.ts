@@ -22,3 +22,11 @@ export const emailStatus = pgEnum("email_status", ["unverified", "valid", "risky
 export const storePlatform = pgEnum("store_platform", ["shopify", "woocommerce", "magento", "custom", "unknown"]);
 export const suppressionKind = pgEnum("suppression_kind", ["email", "domain"]);
 export const actorType = pgEnum("actor_type", ["user", "agent", "system"]);
+/** Who serves a model call. */
+export const modelProvider = pgEnum("model_provider", ["anthropic", "gemini"]);
+/**
+ * What a model call contains. "personal" (names, emails, phone numbers) may only go to providers
+ * whose terms do not use inputs for training (AGENTS.md rule 4); the model gateway enforces this.
+ */
+export const dataClass = pgEnum("data_class", ["public", "personal"]);
+export const modelCallStatus = pgEnum("model_call_status", ["ok", "error", "refused"]);
