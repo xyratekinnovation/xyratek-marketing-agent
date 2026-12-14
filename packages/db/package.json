@@ -1,0 +1,33 @@
+{
+  "name": "@xyratek/db",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Database schema, migrations, workspace isolation and seed data (Drizzle + PostgreSQL).",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts"
+  },
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/migrate.ts",
+    "db:seed": "tsx src/seed.ts",
+    "db:studio": "drizzle-kit studio",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@xyratek/config": "workspace:*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^10.17.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

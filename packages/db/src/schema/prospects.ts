@@ -1,0 +1,107 @@
+import {
+  boolean,
+  char,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  vector,
+} from "drizzle-orm/pg-core";
+import { workspaces } from "./access";
+import { createdAt, id, updatedAt, workspaceIsolation } from "./common";
+import { country, emailStatus, lawfulBasis, offer, storePlatform } from "./enums";
+import { citext } from "./types";
+
+/** A business we might sell to. One row per website per workspace. */
+export const companies = pgTable(
+  "companies",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Normalised website domain, e.g. "brand.example": the deduplication key. */
+    domain: citext("domain").notNull(),
+    country: country("country").notNull(),
+    city: text("city"),
+    category: text("category"),
+    platform: storePlatform("platform").notNull().default("unknown"),
+    skuCount: integer("sku_count"),
+    variantsPerProduct: integer("variants_per_product"),
+    /** Typical order value in the local currency, with its ISO code. */
+    typicalOrderValue: integer("typical_order_value"),
+    currency: char("currency", { length: 3 }),
+    monthlyOrdersEstimate: integer("monthly_orders_estimate"),
+    employeesRange: text("employees_range"),
+    marketplaces: text("marketplaces").array().notNull().default([]),
+    hasArViewer: boolean("has_ar_viewer"),
+    offersCod: boolean("offers_cod"),
+    hasWhatsapp: boolean("has_whatsapp"),
+    /** Where the record came from: "apollo", "csv:<file>", "crawler", "manual"… */
+    source: text("source").notNull().default("manual"),
+    /** Voyage embedding of the research summary, for lookalike search. */
+    embedding: vector("embedding", { dimensions: 1024 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("companies_workspace_domain").on(t.workspaceId, t.domain),
+    index("companies_workspace_country").on(t.workspaceId, t.country),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/** A person at a company. Personal data: never sent to free-tier AI (see AGENTS.md). */
+export const contacts = pgTable(
+  "contacts",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    title: text("title"),
+    email: citext("email"),
+    emailStatus: emailStatus("email_status").notNull().default("unverified"),
+    lawfulBasis: lawfulBasis("lawful_basis").notNull(),
+    /** How we got this contact and why the basis applies, for audits and data requests. */
+    basisNote: text("basis_note"),
+    source: text("source").notNull().default("manual"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("contacts_workspace_email").on(t.workspaceId, t.email),
+    index("contacts_company").on(t.companyId),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/** A fact the Research agent found about a company, always with the page it came from. */
+export const signals = pgTable(
+  "signals",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    label: text("label").notNull(),
+    detail: text("detail").notNull().default(""),
+    sourceUrl: text("source_url").notNull(),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    /** Which offers this signal supports. */
+    supports: offer("supports").array().notNull().default([]),
+    createdAt: createdAt(),
+  },
+  (t) => [index("signals_company").on(t.companyId), workspaceIsolation(t.workspaceId)],
+).enableRLS();

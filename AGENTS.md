@@ -11,7 +11,8 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 - `apps/web`: Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4).
 - `packages/config`: shared TypeScript, ESLint, Prettier and environment-variable config.
 - `infra`: Docker Compose for PostgreSQL 17 + pgvector and Valkey (Redis-compatible). Services bind to 127.0.0.1 only. See `docs/local-setup.md`.
-- Coming in Phase 0: `apps/api` (NestJS), `apps/workers` (BullMQ), `packages/db` (Drizzle + PostgreSQL).
+- `packages/db`: Drizzle schema, SQL migrations (`packages/db/drizzle`), workspace isolation, seed data. See `docs/database.md`.
+- Coming in Phase 0: `apps/api` (NestJS), `apps/workers` (BullMQ).
 
 ## Rules
 
@@ -21,4 +22,6 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 4. **No personal data to free-tier AI.** Prospect names, emails and phone numbers only go to models whose terms do not use inputs for training (Claude API). Gemini's free tier is for public page text and content drafts only.
 5. **Nothing reaches a prospect without a person's approval,** and nothing bypasses the compliance gate (Phase 2).
 6. **Small pull requests,** one roadmap item each, with a description of what changed and how it was checked.
-7. **Sample data** (`apps/web/src/lib/mock-data.ts`) is fictional. Real brands and people never go into the repo.
+7. **All workspace data goes through `withWorkspace()`** from `@xyratek/db`. It switches to the `xyratek_app` role so row-level security keeps each workspace's data separate. Never query workspace tables on the owner connection in app code.
+8. **Schema changes are migrations.** Edit `packages/db/src/schema`, run `pnpm db:generate`, review the SQL, commit both. Never edit a migration that has been merged.
+9. **Sample data** (`apps/web/src/lib/mock-data.ts`) is fictional. Real brands and people never go into the repo.

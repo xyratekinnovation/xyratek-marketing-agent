@@ -366,7 +366,7 @@ export const companies: Company[] = BRANDS.map(([name, country, catIdx], i) => {
       id: `ct_${i + 1}_${k + 1}`,
       name: `${first} ${last}`,
       title: k === 0 ? pick(TITLES.slice(0, 2)) : pick(TITLES.slice(2)),
-      email: `${first.toLowerCase()}@${domain}`,
+      email: `${first}.${last}`.toLowerCase().replace(/[^a-z.]/g, "") + `@${domain}`,
       basis: basisFor(country, i + k),
       verified: rnd() > 0.12 ? "valid" : "risky",
     };

@@ -15,7 +15,12 @@
     "infra:down": "docker compose -f infra/docker-compose.yml --env-file .env down",
     "infra:logs": "docker compose -f infra/docker-compose.yml --env-file .env logs -f",
     "infra:check": "docker compose -f infra/docker-compose.yml --env-file .env exec -T postgres sh /scripts/check.sh && docker compose -f infra/docker-compose.yml --env-file .env exec -T valkey sh /scripts/check.sh",
-    "infra:reset": "docker compose -f infra/docker-compose.yml --env-file .env down --volumes"
+    "infra:reset": "docker compose -f infra/docker-compose.yml --env-file .env down --volumes",
+    "test": "turbo run test",
+    "db:generate": "pnpm --filter @xyratek/db db:generate",
+    "db:migrate": "pnpm --filter @xyratek/db db:migrate",
+    "db:seed": "pnpm --filter @xyratek/db db:seed",
+    "db:studio": "pnpm --filter @xyratek/db db:studio"
   },
   "devDependencies": {
     "@xyratek/config": "workspace:*",
