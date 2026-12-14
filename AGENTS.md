@@ -12,7 +12,10 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 - `packages/config`: shared TypeScript, ESLint, Prettier and environment-variable config.
 - `infra`: Docker Compose for PostgreSQL 17 + pgvector and Valkey (Redis-compatible). Services bind to 127.0.0.1 only. See `docs/local-setup.md`.
 - `packages/db`: Drizzle schema, SQL migrations (`packages/db/drizzle`), workspace isolation, seed data. See `docs/database.md`.
-- Coming in Phase 0: `apps/api` (NestJS), `apps/workers` (BullMQ).
+- `apps/api`: NestJS 12 API (ESM, compiled with tsc). Health checks, request ids, standard errors, Swagger. See `docs/api.md`.
+- `packages/api-client`: typed client generated from the API's OpenAPI document. Regenerate and commit it with every endpoint change.
+- `packages/sample-data`: the fictional sample data and its types, shared by the web mock and the seed.
+- Coming in Phase 0: `apps/workers` (BullMQ).
 
 ## Rules
 
@@ -24,4 +27,5 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 6. **Small pull requests,** one roadmap item each, with a description of what changed and how it was checked.
 7. **All workspace data goes through `withWorkspace()`** from `@xyratek/db`. It switches to the `xyratek_app` role so row-level security keeps each workspace's data separate. Never query workspace tables on the owner connection in app code.
 8. **Schema changes are migrations.** Edit `packages/db/src/schema`, run `pnpm db:generate`, review the SQL, commit both. Never edit a migration that has been merged.
-9. **Sample data** (`apps/web/src/lib/mock-data.ts`) is fictional. Real brands and people never go into the repo.
+9. **Sample data** (`packages/sample-data`) is fictional. Real brands and people never go into the repo.
+10. **Packages that Node runs directly use `.js` in relative imports** (`packages/db`, `apps/api`), because they are native ES modules. Packages that only Next.js and tsx load as source (`packages/sample-data`, `packages/api-client`) import other files as types only.

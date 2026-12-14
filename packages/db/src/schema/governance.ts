@@ -1,7 +1,7 @@
 import { index, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { workspaces } from "./access";
-import { createdAt, id, workspaceIsolation } from "./common";
-import { actorType } from "./enums";
+import { workspaces } from "./access.js";
+import { createdAt, id, workspaceIsolation } from "./common.js";
+import { actorType } from "./enums.js";
 
 /**
  * Append-only record of every write, export, approval and send.

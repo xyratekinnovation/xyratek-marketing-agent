@@ -1,0 +1,19 @@
+{
+  "name": "@xyratek/sample-data",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Fictional D2C brands, contacts and campaigns used by the web mock and the database seed.",
+  "exports": {
+    ".": "./src/mock-data.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@xyratek/config": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "^5.9.3"
+  }
+}

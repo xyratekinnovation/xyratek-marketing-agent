@@ -1,7 +1,7 @@
-import { citext } from "./types";
+import { citext } from "./types.js";
 import { pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { createdAt, id, workspaceIsolation } from "./common";
-import { membershipRole } from "./enums";
+import { createdAt, id, workspaceIsolation } from "./common.js";
+import { membershipRole } from "./enums.js";
 
 /** A workspace is one business using the platform: Xyratek first, client brands later. */
 export const workspaces = pgTable(

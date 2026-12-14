@@ -1,7 +1,7 @@
 import { boolean, index, integer, jsonb, pgTable, text, uuid } from "drizzle-orm/pg-core";
-import { workspaces } from "./access";
-import { createdAt, id, updatedAt, workspaceIsolation } from "./common";
-import { offer } from "./enums";
+import { workspaces } from "./access.js";
+import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
+import { offer } from "./enums.js";
 
 /** What we sell. Agents read pitch and proof points from here, so editing a service changes the next drafts. */
 export const services = pgTable(

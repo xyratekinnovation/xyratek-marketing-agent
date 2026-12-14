@@ -1,0 +1,25 @@
+{
+  "name": "@xyratek/api-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed client for apps/api, generated from its OpenAPI document.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "generate": "pnpm --filter @xyratek/api openapi && openapi-typescript openapi.json -o src/schema.d.ts && prettier --write src/schema.d.ts openapi.json",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "@xyratek/config": "workspace:*",
+    "eslint": "^10.17.0",
+    "openapi-typescript": "^7.13.0",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  }
+}

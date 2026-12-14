@@ -2,17 +2,13 @@
 // Run with: pnpm db:seed. Safe to run twice: it stops if the sample workspace already exists.
 // To start over locally: pnpm infra:reset, pnpm infra:up, pnpm db:migrate, pnpm db:seed.
 import { eq } from "drizzle-orm";
-// Dev-only import of the mock's sample data; it goes away when the web app reads real data (Phase 1).
-import {
-  companies as sampleCompanies,
-  otherServices,
-  services as sampleServices,
-} from "../../../apps/web/src/lib/mock-data";
-import { createDb, scopeToWorkspace } from "./client";
-import { env } from "./env";
-import * as s from "./schema";
+// Fictional sample data shared with the web mock.
+import { companies as sampleCompanies, otherServices, services as sampleServices } from "@xyratek/sample-data";
+import { createDb, scopeToWorkspace } from "./client.js";
+import { SAMPLE_WORKSPACE_ID, SAMPLE_WORKSPACE_SLUG } from "./constants.js";
+import { env } from "./env.js";
+import * as s from "./schema/index.js";
 
-const SLUG = "xyratek-sample";
 const CURRENCY = { IN: "INR", AE: "AED", GB: "GBP" } as const;
 const PLATFORM = { Shopify: "shopify", WooCommerce: "woocommerce", Magento: "magento", Custom: "custom" } as const;
 const BASIS = {
@@ -24,14 +20,22 @@ const BASIS = {
 const { db, close } = createDb(env.DATABASE_URL, { max: 1 });
 
 try {
-  const existing = await db.query.workspaces.findFirst({ where: eq(s.workspaces.slug, SLUG) });
-  if (existing) {
+  const existing = await db.query.workspaces.findFirst({ where: eq(s.workspaces.slug, SAMPLE_WORKSPACE_SLUG) });
+  if (existing && existing.id !== SAMPLE_WORKSPACE_ID) {
+    console.warn(
+      `The sample workspace was created by an older seed with id ${existing.id}. ` +
+        "Run pnpm infra:reset, pnpm infra:up, pnpm db:migrate and pnpm db:seed to recreate it with the fixed id the API expects.",
+    );
+  } else if (existing) {
     console.warn(`Sample workspace already exists (${existing.id}); nothing to do.`);
   } else {
     // One transaction: if anything fails, nothing is left half-created.
     const { workspace, counts } = await db.transaction(async (tx) => {
       // Workspaces and users sit outside any one workspace, so they are created before switching roles.
-      const [workspace] = await tx.insert(s.workspaces).values({ name: "Xyratek (sample)", slug: SLUG }).returning();
+      const [workspace] = await tx
+        .insert(s.workspaces)
+        .values({ id: SAMPLE_WORKSPACE_ID, name: "Xyratek (sample)", slug: SAMPLE_WORKSPACE_SLUG })
+        .returning();
       const [user] = await tx
         .insert(s.users)
         .values({ email: "growth@xyratek.example", name: "Sample growth manager" })

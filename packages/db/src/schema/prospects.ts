@@ -10,10 +10,10 @@ import {
   uuid,
   vector,
 } from "drizzle-orm/pg-core";
-import { workspaces } from "./access";
-import { createdAt, id, updatedAt, workspaceIsolation } from "./common";
-import { country, emailStatus, lawfulBasis, offer, storePlatform } from "./enums";
-import { citext } from "./types";
+import { workspaces } from "./access.js";
+import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
+import { country, emailStatus, lawfulBasis, offer, storePlatform } from "./enums.js";
+import { citext } from "./types.js";
 
 /** A business we might sell to. One row per website per workspace. */
 export const companies = pgTable(

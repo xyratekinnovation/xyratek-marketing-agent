@@ -1,0 +1,8 @@
+{
+  "extends": "@xyratek/config/tsconfig/base.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext"
+  },
+  "include": ["src"]
+}

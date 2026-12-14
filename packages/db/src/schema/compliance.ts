@@ -1,8 +1,8 @@
 import { pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { workspaces } from "./access";
-import { createdAt, id, workspaceIsolation } from "./common";
-import { suppressionKind } from "./enums";
-import { citext } from "./types";
+import { workspaces } from "./access.js";
+import { createdAt, id, workspaceIsolation } from "./common.js";
+import { suppressionKind } from "./enums.js";
+import { citext } from "./types.js";
 
 /** Never contact these emails or domains. Checked before every send (compliance gate, Phase 2). */
 export const suppressions = pgTable(
