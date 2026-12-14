@@ -1,3 +1,9 @@
 packages:
   - "apps/*"
   - "packages/*"
+
+# Install scripts we do not need: @swc/core ships its binary as an optional package,
+# and @scarf/scarf only sends install analytics.
+ignoredBuiltDependencies:
+  - "@scarf/scarf"
+  - "@swc/core"

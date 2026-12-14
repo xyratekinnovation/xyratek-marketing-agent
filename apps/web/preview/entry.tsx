@@ -13,11 +13,15 @@ import Pipeline from "@/app/(app)/pipeline/page";
 import Content from "@/app/(app)/content/page";
 import Analytics from "@/app/(app)/analytics/page";
 import Agents from "@/app/(app)/agents/page";
-import Services from "@/app/(app)/services/page";
+import { ServicesView } from "@/components/services-view";
 import ImportPage from "@/app/(app)/import/page";
 import Settings from "@/app/(app)/settings/page";
 import Login from "@/app/login/page";
 import { companies } from "@/lib/mock-data";
+import { sampleServices } from "@/lib/services";
+
+// The preview has no API, so the Services screen shows sample data.
+const Services = () => <ServicesView {...sampleServices()} />;
 
 const PAGES: Record<string, () => React.ReactNode> = {
   "/": Dashboard,

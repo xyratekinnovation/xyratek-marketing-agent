@@ -1,0 +1,12 @@
+{
+  "extends": "@xyratek/config/tsconfig/node.json",
+  "compilerOptions": {
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    // NestJS reads constructor types at runtime to inject dependencies.
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "strictPropertyInitialization": false
+  },
+  "include": ["src", "test", "vitest.config.ts"]
+}

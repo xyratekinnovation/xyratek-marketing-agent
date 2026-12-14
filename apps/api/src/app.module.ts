@@ -1,0 +1,36 @@
+import { randomUUID } from "node:crypto";
+import { Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
+import { LoggerModule } from "nestjs-pino";
+import { ErrorFilter } from "./common/error.filter.js";
+import { DatabaseModule } from "./database/database.module.js";
+import { env } from "./env.js";
+import { HealthController } from "./health/health.controller.js";
+import { ServicesController } from "./services/services.controller.js";
+
+@Module({
+  imports: [
+    LoggerModule.forRoot({
+      pinoHttp: {
+        // Tests stay quiet; set LOG_LEVEL to see request logs elsewhere.
+        level: env.NODE_ENV === "test" ? "silent" : env.LOG_LEVEL,
+        // Reuse an incoming x-request-id (from the proxy) or make one, and send it back.
+        genReqId: (req, res) => {
+          const incoming = req.headers["x-request-id"];
+          const id = typeof incoming === "string" && /^[\w-]{1,64}$/.test(incoming) ? incoming : randomUUID();
+          res.setHeader("x-request-id", id);
+          return id;
+        },
+        // Never log credentials.
+        redact: ["req.headers.authorization", "req.headers.cookie", 'res.headers["set-cookie"]'],
+        transport:
+          env.NODE_ENV === "development" ? { target: "pino-pretty", options: { singleLine: true } } : undefined,
+        autoLogging: { ignore: (req) => req.url?.startsWith("/health") ?? false },
+      },
+    }),
+    DatabaseModule,
+  ],
+  controllers: [HealthController, ServicesController],
+  providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
+})
+export class AppModule {}

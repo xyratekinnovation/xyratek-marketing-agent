@@ -1,10 +1,10 @@
 import { sql } from "drizzle-orm";
 import { check, index, jsonb, pgTable, smallint, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { users, workspaces } from "./access";
-import { createdAt, id, updatedAt, workspaceIsolation } from "./common";
-import { leadStatus, offer, tier } from "./enums";
-import { icps } from "./offer";
-import { companies } from "./prospects";
+import { users, workspaces } from "./access.js";
+import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
+import { leadStatus, offer, tier } from "./enums.js";
+import { icps } from "./offer.js";
+import { companies } from "./prospects.js";
 
 /** A company being worked for one ICP. */
 export const leads = pgTable(

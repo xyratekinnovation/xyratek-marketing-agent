@@ -1,0 +1,201 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "HealthController_live",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Liveness: the process is up",
+        "tags": ["health"]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "HealthController_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness: the database answers",
+        "tags": ["health"]
+      }
+    },
+    "/v1/services": {
+      "get": {
+        "operationId": "listServices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServicesResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active services, lead offers first",
+        "tags": ["services"]
+      }
+    }
+  },
+  "info": {
+    "title": "Xyratek marketing API",
+    "description": "Used by the dashboard and, later, the agents. Every error has the shape { error: { code, message, requestId } }.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          }
+        },
+        "required": ["status"]
+      },
+      "ReadyResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "checks": {
+            "type": "object",
+            "example": {
+              "database": "ok"
+            }
+          }
+        },
+        "required": ["status", "checks"]
+      },
+      "ErrorBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "not_found",
+            "description": "Stable, machine-readable error code."
+          },
+          "message": {
+            "type": "string",
+            "example": "No route for GET /v1/nothing"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "Quote this id when reporting a problem; it is in the logs."
+          }
+        },
+        "required": ["code", "message"]
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "required": ["error"]
+      },
+      "ServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "3D product configurator"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"],
+            "nullable": true,
+            "description": "Set for the three launch offers."
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "proofPoints": {
+            "description": "Proof the agents may cite in outreach.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startingPriceInr": {
+            "type": "number",
+            "nullable": true,
+            "example": 250000
+          },
+          "isLeadOffer": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "name", "offer", "pitch", "proofPoints", "startingPriceInr", "isLeadOffer"]
+      },
+      "ServicesResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ServiceDto"
+            }
+          }
+        },
+        "required": ["data"]
+      }
+    }
+  }
+}

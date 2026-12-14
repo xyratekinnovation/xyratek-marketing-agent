@@ -5,9 +5,9 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createDb, withWorkspace, type Database } from "../src/client";
-import { env } from "../src/env";
-import * as s from "../src/schema";
+import { createDb, withWorkspace, type Database } from "../src/client.js";
+import { env } from "../src/env.js";
+import * as s from "../src/schema/index.js";
 
 const testDbName = `xyratek_test_${Date.now()}`;
 const admin = postgres(env.DATABASE_URL, { max: 1, onnotice: () => {} });
