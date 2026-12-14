@@ -38,7 +38,11 @@ export default function Services() {
       />
       <div className="grid gap-5 xl:grid-cols-3">
         {services.map((s) => (
-          <Panel key={s.id} title={<OfferDot offer={s.offer} label={false} />} action={<Badge tone="teal">Lead offer</Badge>}>
+          <Panel
+            key={s.id}
+            title={<OfferDot offer={s.offer} label={false} />}
+            action={<Badge tone="teal">Lead offer</Badge>}
+          >
             <h2 className="-mt-2 text-[18px] font-bold">{s.name}</h2>
             <div className="mt-1 text-[13px] text-muted">Projects from {inrLakh(s.startingAtInr)}</div>
 

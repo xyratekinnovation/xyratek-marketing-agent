@@ -1,0 +1,5 @@
+# Keep line endings consistent between Windows and Linux machines.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff2 binary

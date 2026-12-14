@@ -1,6 +1,16 @@
 import Link from "next/link";
 import { ArrowLeft, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
-import { Badge, Button, CountryTag, FitMeter, OfferDot, PageHeader, Panel, StatusPill, TierBadge } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  CountryTag,
+  FitMeter,
+  OfferDot,
+  PageHeader,
+  Panel,
+  StatusPill,
+  TierBadge,
+} from "@/components/ui";
 import { COUNTRIES, OFFERS, companies, deals, drafts, formatMoney, inrLakh, replies } from "@/lib/mock-data";
 
 export function Company360({ id }: { id: string }) {
@@ -34,7 +44,10 @@ export function Company360({ id }: { id: string }) {
 
   return (
     <>
-      <Link href="/leads" className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-ink">
+      <Link
+        href="/leads"
+        className="mb-4 inline-flex items-center gap-1.5 text-[13px] font-semibold text-muted hover:text-ink"
+      >
         <ArrowLeft size={15} /> All leads
       </Link>
       <PageHeader
@@ -44,7 +57,10 @@ export function Company360({ id }: { id: string }) {
           <>
             <Button variant="danger">Do not contact</Button>
             <Button>Add to campaign</Button>
-            <Link href="/review" className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-[14px] font-semibold text-white hover:bg-teal-700">
+            <Link
+              href="/review"
+              className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-[14px] font-semibold text-white hover:bg-teal-700"
+            >
               {draft ? "Review draft" : "Draft outreach"}
             </Link>
           </>
@@ -72,7 +88,10 @@ export function Company360({ id }: { id: string }) {
           <Panel title={`What the Research agent found (${c.signals.length})`} pad={false}>
             <ul>
               {c.signals.map((s) => (
-                <li key={s.label} className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-line px-5 py-3.5 first:border-t-0">
+                <li
+                  key={s.label}
+                  className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-line px-5 py-3.5 first:border-t-0"
+                >
                   <div className="min-w-0 flex-1">
                     <div className="text-[14px] font-semibold">{s.label}</div>
                     <div className="text-[13.5px] text-muted">{s.detail}</div>
@@ -112,11 +131,17 @@ export function Company360({ id }: { id: string }) {
                   <li key={p.id} className="border-t border-line px-5 py-3.5 first:border-t-0">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-[14px] font-semibold">{p.name}</div>
-                      <Badge tone={p.verified === "valid" ? "good" : "amber"}>{p.verified === "valid" ? "Email verified" : "Email risky"}</Badge>
+                      <Badge tone={p.verified === "valid" ? "good" : "amber"}>
+                        {p.verified === "valid" ? "Email verified" : "Email risky"}
+                      </Badge>
                     </div>
                     <div className="text-[13px] text-muted">{p.title}</div>
                     <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px]">
-                      {blocked ? <ShieldAlert size={14} className="text-bad" /> : <ShieldCheck size={14} className="text-good" />}
+                      {blocked ? (
+                        <ShieldAlert size={14} className="text-bad" />
+                      ) : (
+                        <ShieldCheck size={14} className="text-good" />
+                      )}
                       <span className={blocked ? "text-bad" : "text-muted"}>{p.basis}</span>
                     </div>
                   </li>

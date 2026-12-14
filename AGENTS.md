@@ -1,0 +1,23 @@
+# Working on this repository
+
+Instructions for anyone, human or AI coding agent, changing this codebase.
+
+## What this is
+
+Xyratek's AI marketing and business development platform. It finds D2C brands in India, the UAE and the UK, researches and scores them, drafts outreach for people to approve, and tracks results. The plan, phases and decisions live in the roadmap doc linked from the README.
+
+## Layout
+
+- `apps/web`: Next.js 16 dashboard (App Router, React 19, Tailwind CSS 4).
+- `packages/config`: shared TypeScript, ESLint, Prettier and environment-variable config.
+- Coming in Phase 0: `apps/api` (NestJS), `apps/workers` (BullMQ), `packages/db` (Drizzle + PostgreSQL).
+
+## Rules
+
+1. **Run `pnpm check` before every commit.** It runs the format check, lint and typecheck across the repo.
+2. **Every environment variable** is declared in that app's `src/env.ts` (validated with Zod at start-up) and documented in the root `.env.example`. Never read `process.env` anywhere else.
+3. **Never commit secrets.** `.env` is git-ignored; keys live in the server's secrets store.
+4. **No personal data to free-tier AI.** Prospect names, emails and phone numbers only go to models whose terms do not use inputs for training (Claude API). Gemini's free tier is for public page text and content drafts only.
+5. **Nothing reaches a prospect without a person's approval,** and nothing bypasses the compliance gate (Phase 2).
+6. **Small pull requests,** one roadmap item each, with a description of what changed and how it was checked.
+7. **Sample data** (`apps/web/src/lib/mock-data.ts`) is fictional. Real brands and people never go into the repo.

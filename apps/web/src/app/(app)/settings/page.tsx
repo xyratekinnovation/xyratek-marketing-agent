@@ -31,17 +31,35 @@ export default function Settings() {
   const [tab, setTab] = useState<Tab>("Team and roles");
   return (
     <>
-      <PageHeader title="Settings" description="Who can do what, where email is sent from, and the rules every message must pass." />
+      <PageHeader
+        title="Settings"
+        description="Who can do what, where email is sent from, and the rules every message must pass."
+      />
       <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={cx("-mb-px border-b-2 px-3 py-2.5 text-[14px] font-semibold", tab === t ? "border-teal-600 text-ink" : "border-transparent text-muted hover:text-ink")}>
+          <button
+            key={t}
+            onClick={() => setTab(t)}
+            className={cx(
+              "-mb-px border-b-2 px-3 py-2.5 text-[14px] font-semibold",
+              tab === t ? "border-teal-600 text-ink" : "border-transparent text-muted hover:text-ink",
+            )}
+          >
             {t}
           </button>
         ))}
       </div>
 
       {tab === "Team and roles" && (
-        <Panel pad={false} title="Team" action={<Button size="sm" variant="primary">Invite person</Button>}>
+        <Panel
+          pad={false}
+          title="Team"
+          action={
+            <Button size="sm" variant="primary">
+              Invite person
+            </Button>
+          }
+        >
           <table className="w-full text-[14px]">
             <tbody>
               {TEAM.map((p) => (
@@ -49,24 +67,45 @@ export default function Settings() {
                   <td className="px-5 py-3 font-semibold">{p.name}</td>
                   <td className="px-3 py-3 text-muted">{p.email}</td>
                   <td className="px-3 py-3">
-                    <select defaultValue={p.role} aria-label={`Role for ${p.name}`} className="h-9 rounded-lg border border-line-strong px-2 text-[13.5px]">
+                    <select
+                      defaultValue={p.role}
+                      aria-label={`Role for ${p.name}`}
+                      className="h-9 rounded-lg border border-line-strong px-2 text-[13.5px]"
+                    >
                       <option>Admin</option>
                       <option>Growth manager</option>
                       <option>Reviewer</option>
                       <option>Viewer</option>
                     </select>
                   </td>
-                  <td className="px-5 py-3">{p.twoFA ? <Badge tone="good">2FA on</Badge> : <Badge tone="bad">2FA required at next sign-in</Badge>}</td>
+                  <td className="px-5 py-3">
+                    {p.twoFA ? (
+                      <Badge tone="good">2FA on</Badge>
+                    ) : (
+                      <Badge tone="bad">2FA required at next sign-in</Badge>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">Reviewers can approve drafts but cannot change campaigns, budgets or rules. Viewers see masked emails and phone numbers.</p>
+          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">
+            Reviewers can approve drafts but cannot change campaigns, budgets or rules. Viewers see masked emails and
+            phone numbers.
+          </p>
         </Panel>
       )}
 
       {tab === "Mailboxes" && (
-        <Panel pad={false} title="Sending mailboxes" action={<Button size="sm" variant="primary">Connect mailbox</Button>}>
+        <Panel
+          pad={false}
+          title="Sending mailboxes"
+          action={
+            <Button size="sm" variant="primary">
+              Connect mailbox
+            </Button>
+          }
+        >
           <table className="w-full text-[14px]">
             <thead>
               <tr className="text-left text-[12.5px] text-muted">
@@ -89,7 +128,9 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">Cold email never goes out from xyratek.com. A mailbox pauses itself if spam complaints pass 0.10% in a day.</p>
+          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">
+            Cold email never goes out from xyratek.com. A mailbox pauses itself if spam complaints pass 0.10% in a day.
+          </p>
         </Panel>
       )}
 
@@ -119,12 +160,18 @@ export default function Settings() {
               </tbody>
             </table>
           </div>
-          <p className="border-t border-line px-5 py-3 text-[13px] text-amber-700">To be confirmed by a privacy lawyer before the first campaign in each country.</p>
+          <p className="border-t border-line px-5 py-3 text-[13px] text-amber-700">
+            To be confirmed by a privacy lawyer before the first campaign in each country.
+          </p>
         </Panel>
       )}
 
       {tab === "Do-not-contact list" && (
-        <Panel pad={false} title={`${SUPPRESSED.length} entries`} action={<Button size="sm">Add email or domain</Button>}>
+        <Panel
+          pad={false}
+          title={`${SUPPRESSED.length} entries`}
+          action={<Button size="sm">Add email or domain</Button>}
+        >
           <table className="w-full text-[14px]">
             <tbody>
               {SUPPRESSED.map((s) => (
@@ -136,7 +183,9 @@ export default function Settings() {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">Checked before every send, across every campaign and mailbox. Opt-outs are added within minutes.</p>
+          <p className="border-t border-line px-5 py-3 text-[13px] text-muted">
+            Checked before every send, across every campaign and mailbox. Opt-outs are added within minutes.
+          </p>
         </Panel>
       )}
 
