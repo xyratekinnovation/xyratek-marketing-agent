@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "Database schema, migrations, workspace isolation and seed data (Drizzle + PostgreSQL).",
+  "files": [
+    "dist",
+    "drizzle"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -22,7 +26,8 @@
     "db:studio": "drizzle-kit studio",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "db:migrate:prod": "node dist/migrate.js"
   },
   "dependencies": {
     "@xyratek/config": "workspace:*",

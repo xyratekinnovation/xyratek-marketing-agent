@@ -1,5 +1,6 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, HttpStatus, Logger } from "@nestjs/common";
 import type { Request, Response } from "express";
+import { Sentry } from "../sentry.js";
 import type { ErrorResponse } from "./errors.js";
 
 const CODES: Record<number, string> = {
@@ -36,6 +37,8 @@ export class ErrorFilter implements ExceptionFilter {
       message = Array.isArray(raw) ? raw.join("; ") : (raw ?? exception.message);
     } else {
       this.logger.error({ err: exception, requestId }, "Unhandled error");
+      // Only unexpected errors go to Sentry; 4xx answers are the client's mistake, not ours.
+      Sentry.captureException(exception, { tags: { requestId } });
     }
 
     const payload: ErrorResponse = { error: { code: CODES[status] ?? "internal_error", message, requestId } };

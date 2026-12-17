@@ -1,0 +1,40 @@
+# Public entry point. Caddy gets and renews HTTPS certificates by itself once DNS points here.
+{
+	email {$ACME_EMAIL}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+}
+
+# The dashboard. Password-protected until sign-in exists (roadmap PR 10), so nobody stumbles on it.
+{$APP_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	basic_auth {
+		{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+	}
+	reverse_proxy web:3000
+}
+
+# The API. Health checks stay open for uptime monitors; everything else needs the staging password.
+{$API_DOMAIN} {
+	import security_headers
+	encode zstd gzip
+	@health path /health /health/ready
+	handle @health {
+		reverse_proxy api:4000
+	}
+	handle {
+		basic_auth {
+			{$STAGING_USER} {$STAGING_PASSWORD_HASH}
+		}
+		reverse_proxy api:4000
+	}
+}

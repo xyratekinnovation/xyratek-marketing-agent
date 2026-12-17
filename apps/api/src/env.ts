@@ -27,6 +27,11 @@ export const env = createEnv({
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
     // Until sign-in (roadmap PR 8), development requests act on this workspace. Defaults to the seeded sample.
     DEV_WORKSPACE_ID: z.uuid().optional(),
+    // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    // Usually the git commit, set by the deploy, so errors show which version they came from.
+    SENTRY_RELEASE: z.string().min(1).optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -34,7 +39,10 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
     LOG_LEVEL: process.env.LOG_LEVEL,
-    DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID,
+    DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
+    SENTRY_DSN: process.env.SENTRY_DSN || undefined,
+    SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,
+    SENTRY_RELEASE: process.env.SENTRY_RELEASE || undefined,
   },
 });
 

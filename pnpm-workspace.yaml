@@ -7,3 +7,9 @@ packages:
 ignoredBuiltDependencies:
   - "@scarf/scarf"
   - "@swc/core"
+
+# One copy of the OpenTelemetry API for the whole repo: drizzle-orm, Sentry and Langfuse all use it,
+# and two copies give two incompatible copies of drizzle-orm. 1.9.x is the newest the Langfuse
+# exporters accept.
+overrides:
+  "@opentelemetry/api": "~1.9.1"
