@@ -3,7 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiProperty, ApiTags, ApiUnauthorizedRespo
 import { type Database, schema, withWorkspace } from "@xyratek/db";
 import { asc, desc } from "drizzle-orm";
 import { ErrorResponse } from "../common/errors.js";
-import { WorkspaceGuard, WorkspaceId } from "../common/workspace.guard.js";
+import { AuthGuard, type Caller, CurrentCaller } from "../common/auth.guard.js";
 import { DB } from "../database/database.module.js";
 
 const OFFERS = ["configurator", "site3d", "automation"] as const;
@@ -38,7 +38,7 @@ class ServicesResponse {
 
 @ApiTags("services")
 @Controller("v1/services")
-@UseGuards(WorkspaceGuard)
+@UseGuards(AuthGuard)
 export class ServicesController {
   constructor(@Inject(DB) private readonly db: Database) {}
 
@@ -47,7 +47,7 @@ export class ServicesController {
   @ApiOperation({ operationId: "listServices", summary: "Active services, lead offers first" })
   @ApiOkResponse({ type: ServicesResponse })
   @ApiUnauthorizedResponse({ type: ErrorResponse })
-  async list(@WorkspaceId() workspaceId: string): Promise<ServicesResponse> {
+  async list(@CurrentCaller() { workspaceId }: Caller): Promise<ServicesResponse> {
     const s = schema.services;
     const rows = await withWorkspace(this.db, workspaceId, (tx) =>
       tx

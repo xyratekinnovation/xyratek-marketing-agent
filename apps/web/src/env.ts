@@ -13,6 +13,23 @@ export const env = createEnv({
     // Sentry error reports from the browser and the Next.js server. Off unless set. Same DSN as the API.
     NEXT_PUBLIC_SENTRY_DSN: z.url().optional(),
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    // ---------- sign-in (server only; optional at build time, required to sign in) ----------
+    // The database Better Auth keeps users and sessions in. Same as the API's.
+    DATABASE_URL: z
+      .string()
+      .regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// connection string")
+      .optional(),
+    // Signs session cookies. At least 32 random characters: openssl rand -hex 32
+    BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
+    // From Google Cloud console, OAuth client (docs/sign-in.md).
+    GOOGLE_CLIENT_ID: z.string().min(10).optional(),
+    GOOGLE_CLIENT_SECRET: z.string().min(10).optional(),
+    // Local development without Google: skip sign-in and act as an admin of the sample workspace.
+    // Must match the API's AUTH_DEV_BYPASS. Refused in production.
+    AUTH_DEV_BYPASS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     // Build time only: uploads browser source maps so errors show real file names. Optional.
     SENTRY_AUTH_TOKEN: z.string().min(1).optional(),
     SENTRY_ORG: z.string().min(1).optional(),
@@ -25,8 +42,17 @@ export const env = createEnv({
     API_URL: process.env.API_URL || undefined,
     NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN || undefined,
     NEXT_PUBLIC_SENTRY_ENVIRONMENT: process.env.NEXT_PUBLIC_SENTRY_ENVIRONMENT || undefined,
+    DATABASE_URL: process.env.DATABASE_URL || undefined,
+    BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET || undefined,
+    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || undefined,
+    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET || undefined,
+    AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS || undefined,
     SENTRY_AUTH_TOKEN: process.env.SENTRY_AUTH_TOKEN || undefined,
     SENTRY_ORG: process.env.SENTRY_ORG || undefined,
     SENTRY_PROJECT: process.env.SENTRY_PROJECT || undefined,
   },
 });
+
+if (env.AUTH_DEV_BYPASS && env.NODE_ENV === "production") {
+  throw new Error("AUTH_DEV_BYPASS must not be set in production.");
+}

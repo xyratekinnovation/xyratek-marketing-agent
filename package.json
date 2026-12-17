@@ -21,7 +21,8 @@
     "db:migrate": "pnpm --filter @xyratek/db db:migrate",
     "db:seed": "pnpm --filter @xyratek/db db:seed",
     "db:studio": "pnpm --filter @xyratek/db db:studio",
-    "smoke": "pnpm --filter @xyratek/workers smoke"
+    "smoke": "pnpm --filter @xyratek/workers smoke",
+    "invite": "pnpm --filter @xyratek/db invite"
   },
   "devDependencies": {
     "@xyratek/config": "workspace:*",

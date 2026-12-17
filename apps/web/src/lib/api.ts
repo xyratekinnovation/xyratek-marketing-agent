@@ -1,8 +1,10 @@
-// Server-side reads from apps/api. Every loader falls back to sample data, with a notice,
-// so the dashboard still works when the API is not running.
+// Server-side calls to apps/api, as the signed-in person. Read loaders fall back to sample data with
+// a notice, so the dashboard still works when the API is not running.
 import "server-only";
-import { createApiClient } from "@xyratek/api-client";
+import { type ApiMe, type ApiRole, type ApiTeam, createApiClient } from "@xyratek/api-client";
+import { cookies, headers } from "next/headers";
 import { env } from "@/env";
+import { getAuth } from "@/lib/auth";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
 
 const TIMEOUT_MS = 3000;
@@ -10,12 +12,53 @@ const TIMEOUT_MS = 3000;
 // The server-side address of the API: internal on the server, public URL in local development.
 const API_BASE = env.API_URL ?? env.NEXT_PUBLIC_API_URL;
 
-function client() {
-  return API_BASE ? createApiClient(API_BASE) : null;
+/** Remembers which workspace a person is working in, when they belong to several. */
+export const WORKSPACE_COOKIE = "xyratek_workspace";
+
+/** The signed-in person's session token, or null if signed out. In dev bypass the API needs none. */
+async function sessionToken(): Promise<string | null | "bypass"> {
+  if (env.AUTH_DEV_BYPASS) return "bypass";
+  const session = await getAuth().api.getSession({ headers: await headers() });
+  return session?.session.token ?? null;
+}
+
+/** An API client that acts as the signed-in person in their chosen workspace; null when signed out. */
+async function client() {
+  if (!API_BASE) return null;
+  const token = await sessionToken();
+  if (!token) return null;
+  const workspace = (await cookies()).get(WORKSPACE_COOKIE)?.value;
+  return createApiClient(API_BASE, {
+    headers: {
+      ...(token === "bypass" ? {} : { authorization: `Bearer ${token}` }),
+      ...(workspace ? { "x-workspace-id": workspace } : {}),
+    },
+  });
+}
+
+export type MeState =
+  | { state: "ok"; me: ApiMe }
+  | { state: "signed_out" }
+  | { state: "no_access"; message: string }
+  | { state: "api_down"; message: string };
+
+/** Who is signed in and their role. Every page in the app checks this first (app/(app)/layout.tsx). */
+export async function loadMe(): Promise<MeState> {
+  if (!API_BASE) return { state: "api_down", message: "Set NEXT_PUBLIC_API_URL (or API_URL) in .env." };
+  const api = await client();
+  if (!api) return { state: "signed_out" };
+  try {
+    const { data, error, response } = await api.GET("/v1/me", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (data) return { state: "ok", me: data };
+    if (response.status === 401) return { state: "signed_out" };
+    return { state: "no_access", message: error?.error.message ?? "You do not have access." };
+  } catch {
+    return { state: "api_down", message: `The API at ${API_BASE} is not reachable; start it with pnpm dev.` };
+  }
 }
 
 export async function loadServices(): Promise<ServicesData> {
-  const api = client();
+  const api = await client();
   if (!api)
     return sampleServices(
       "Showing sample data. Set NEXT_PUBLIC_API_URL (or API_URL) in .env to load services from the API.",
@@ -32,3 +75,42 @@ export async function loadServices(): Promise<ServicesData> {
     return sampleServices(`Showing sample data. The API at ${API_BASE} is not reachable; start it with pnpm dev.`);
   }
 }
+
+export type TeamState = { state: "ok"; team: ApiTeam } | { state: "error"; message: string };
+
+export async function loadTeam(): Promise<TeamState> {
+  const api = await client();
+  if (!api) return { state: "error", message: "Sign in to see the team." };
+  try {
+    const { data, error } = await api.GET("/v1/team", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return data
+      ? { state: "ok", team: data }
+      : { state: "error", message: error?.error.message ?? "Could not load the team." };
+  } catch {
+    return { state: "error", message: `The API at ${API_BASE} is not reachable.` };
+  }
+}
+
+/** Result of a change made from a form: an error message to show, or nothing when it worked. */
+export type ActionResult = { error?: string };
+
+async function act(
+  run: (api: NonNullable<Awaited<ReturnType<typeof client>>>) => Promise<{ error?: { error: { message: string } } }>,
+): Promise<ActionResult> {
+  const api = await client();
+  if (!api) return { error: "Your session has ended. Sign in again." };
+  try {
+    const { error } = await run(api);
+    return error ? { error: error.error.message } : {};
+  } catch {
+    return { error: "The API is not reachable. Try again in a moment." };
+  }
+}
+
+export const teamApi = {
+  invite: (email: string, role: ApiRole) => act((api) => api.POST("/v1/team/invitations", { body: { email, role } })),
+  revoke: (id: string) => act((api) => api.DELETE("/v1/team/invitations/{id}", { params: { path: { id } } })),
+  changeRole: (userId: string, role: ApiRole) =>
+    act((api) => api.PATCH("/v1/team/members/{userId}", { params: { path: { userId } }, body: { role } })),
+  remove: (userId: string) => act((api) => api.DELETE("/v1/team/members/{userId}", { params: { path: { userId } } })),
+};

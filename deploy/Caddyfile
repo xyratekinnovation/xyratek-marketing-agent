@@ -13,17 +13,15 @@
 	}
 }
 
-# The dashboard. Password-protected until sign-in exists (roadmap PR 10), so nobody stumbles on it.
+# The dashboard. Sign in with Google (invited people only) protects it.
 {$APP_DOMAIN} {
 	import security_headers
 	encode zstd gzip
-	basic_auth {
-		{$STAGING_USER} {$STAGING_PASSWORD_HASH}
-	}
 	reverse_proxy web:3000
 }
 
-# The API. Health checks stay open for uptime monitors; everything else needs the staging password.
+# The API. The dashboard reaches it on the private network, so from the internet only health checks
+# are open; everything else also needs the staging password until the browser calls the API directly.
 {$API_DOMAIN} {
 	import security_headers
 	encode zstd gzip

@@ -27,7 +27,9 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate:prod": "node dist/migrate.js"
+    "db:migrate:prod": "node dist/migrate.js",
+    "invite": "tsx src/invite.ts",
+    "invite:prod": "node dist/invite.js"
   },
   "dependencies": {
     "@xyratek/config": "workspace:*",

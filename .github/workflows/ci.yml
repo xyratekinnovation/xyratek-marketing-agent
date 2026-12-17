@@ -108,7 +108,7 @@ jobs:
       - name: Server compose file is valid
         run: |
           cp deploy/.env.example deploy/.env
-          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=x/; s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=x/; s/^ACME_EMAIL=.*/ACME_EMAIL=ci@example.com/; s/^STAGING_PASSWORD_HASH=.*/STAGING_PASSWORD_HASH='x'/" deploy/.env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=x/; s/^REDIS_PASSWORD=.*/REDIS_PASSWORD=x/; s/^ACME_EMAIL=.*/ACME_EMAIL=ci@example.com/; s/^STAGING_PASSWORD_HASH=.*/STAGING_PASSWORD_HASH='x'/; s/^BETTER_AUTH_SECRET=.*/BETTER_AUTH_SECRET=x/; s/^GOOGLE_CLIENT_ID=.*/GOOGLE_CLIENT_ID=x/; s/^GOOGLE_CLIENT_SECRET=.*/GOOGLE_CLIENT_SECRET=x/" deploy/.env
           docker compose -f deploy/compose.yml --env-file deploy/.env config --quiet
       - name: Build the web, API and workers images
         # Builds all three targets from one cached build stage; nothing is pushed anywhere.

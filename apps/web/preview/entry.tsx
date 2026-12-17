@@ -15,12 +15,39 @@ import Analytics from "@/app/(app)/analytics/page";
 import Agents from "@/app/(app)/agents/page";
 import { ServicesView } from "@/components/services-view";
 import ImportPage from "@/app/(app)/import/page";
-import Settings from "@/app/(app)/settings/page";
-import Login from "@/app/login/page";
+import { SettingsView } from "@/components/settings-view";
+import { LoginView } from "@/components/login-view";
+import { Panel } from "@/components/ui";
 import { companies } from "@/lib/mock-data";
 import { sampleServices } from "@/lib/services";
 
-// The preview has no API, so the Services screen shows sample data.
+// The preview has no API or sign-in: screens show sample data.
+const SAMPLE_TEAM = [
+  ["Priya S.", "priya@xyratek.example", "Admin"],
+  ["Karthik R.", "karthik@xyratek.example", "Growth manager"],
+  ["Divya M.", "divya@xyratek.example", "Reviewer"],
+  ["Arun K.", "arun@xyratek.example", "Viewer"],
+];
+const Settings = () => (
+  <SettingsView
+    team={
+      <Panel pad={false} title="Team">
+        <table className="w-full text-[14px]">
+          <tbody>
+            {SAMPLE_TEAM.map(([name, email, role]) => (
+              <tr key={email} className="border-t border-line first:border-t-0">
+                <td className="px-5 py-3 font-semibold">{name}</td>
+                <td className="px-3 py-3 text-muted">{email}</td>
+                <td className="px-5 py-3">{role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Panel>
+    }
+  />
+);
+const Login = () => <LoginView />;
 const Services = () => <ServicesView {...sampleServices()} />;
 
 const PAGES: Record<string, () => React.ReactNode> = {

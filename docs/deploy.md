@@ -13,12 +13,10 @@ The whole platform runs on one server with Docker Compose: PostgreSQL, Valkey, t
 
 Until the server exists, the Deploy workflow skips itself with a notice; CI still builds all three images on every pull request, so they are known to work.
 
-## Until sign-in exists
+## Who can get in
 
-Sign-in arrives in roadmap PR 10. Until then:
-
-- the whole site and API sit behind one shared staging password (Caddy basic auth); only `/health` and `/health/ready` are open, for uptime checks;
-- the API refuses workspace routes in production, so the dashboard shows sample data with a notice.
+- The dashboard needs Sign in with Google, for invited people only (`docs/sign-in.md`).
+- The API's public address is closed behind a shared staging password except `/health` and `/health/ready`, because only the dashboard's server calls it, over the private network.
 
 ## One-time server setup
 
@@ -89,7 +87,7 @@ docker run --rm caddy:2-alpine caddy hash-password --plaintext 'choose-a-staging
 nano deploy/.env
 ```
 
-Fill in the domains, `ACME_EMAIL`, the two passwords, the staging password hash (inside single quotes), `GEMINI_API_KEY`, and `SENTRY_DSN` (below). Share the staging password with the team through a password manager, never in chat or email.
+Fill in the domains, `ACME_EMAIL`, the two passwords, `BETTER_AUTH_SECRET` (`openssl rand -hex 32`), the Google client ID and secret (`docs/sign-in.md`), the staging password hash for the API (inside single quotes), `GEMINI_API_KEY`, and `SENTRY_DSN` (below). Share the staging password with the team through a password manager, never in chat or email.
 
 ### 6. First start
 
@@ -97,7 +95,14 @@ Fill in the domains, `ACME_EMAIL`, the two passwords, the staging password hash 
 ./deploy/deploy.sh
 ```
 
-The first build takes 5 to 10 minutes. Then open `https://staging.xyratek.in`, sign in with the staging user and password, and check `https://api.staging.xyratek.in/health/ready`.
+The first build takes 5 to 10 minutes. Then invite the first admin and sign in:
+
+```bash
+docker compose -f deploy/compose.yml --env-file deploy/.env run --rm --no-deps api \
+  node node_modules/@xyratek/db/dist/invite.js kishore@xyratek.in admin
+```
+
+Open `https://staging.xyratek.in`, choose Continue with Google, and check `https://api.staging.xyratek.in/health/ready`.
 
 The staging database starts empty, so the dashboard shows its sample-data notice. A command to load data on the server arrives with the first real data import (Phase 1).
 

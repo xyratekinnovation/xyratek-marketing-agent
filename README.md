@@ -22,10 +22,11 @@ cp .env.example .env         # then fill in values (PowerShell: Copy-Item .env.e
 ```bash
 pnpm infra:up       # start PostgreSQL + Valkey in Docker (see docs/local-setup.md)
 pnpm dev            # web on http://localhost:3000, API on http://localhost:4000 (docs at /docs), workers
-pnpm smoke          # one tiny Claude call through queue, worker and gateway (needs pnpm dev running)
+pnpm smoke          # tiny model calls through queue, worker and gateway (needs pnpm dev running)
 pnpm dev:all        # both of the above
 pnpm db:migrate     # apply database migrations (after infra:up)
 pnpm db:seed        # load the fictional sample workspace
+pnpm invite <email> admin --workspace xyratek-sample   # let someone sign in (docs/sign-in.md)
 pnpm test           # run tests (database tests need infra:up)
 pnpm check          # format check + lint + typecheck; run before every commit
 pnpm format         # fix formatting
@@ -71,7 +72,7 @@ xyratek-marketing-agent/
 │     ├─ src/lib/mock-data.ts Re-exports @xyratek/sample-data for screens not yet on the API
 │     └─ preview/             Single-file preview build (esbuild + hash-router shims)
 ├─ deploy/                    Production Docker images, server compose file, HTTPS, deploy script
-└─ docs/                      Local setup, database, API, workers, CI, deploy
+└─ docs/                      Local setup, database, API, sign-in, workers, CI, deploy
 ```
 
 ## Design tokens
@@ -90,6 +91,5 @@ The **fit meter** (three bars: configurator, 3D website, automation) is the shar
 1. Each screen moves to the API the way Services did in PR 5: an endpoint in `apps/api`, a regenerated `@xyratek/api-client`, a loader in `src/lib/api.ts`, and the screen split into a view that takes data as props.
 2. Screens that need live updates use TanStack Query hooks against the same client.
 3. Move list filters into URL search params so views can be shared.
-4. Replace the sign-in button with Better Auth (Google Workspace SSO + 2FA).
 
 All brands, people and domains in the sample data are fictional (`*.example`).

@@ -4,12 +4,16 @@ import { type INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { SAMPLE_WORKSPACE_ID } from "@xyratek/db";
 import { AppModule } from "../src/app.module.js";
 import { configureApp } from "../src/setup.js";
+import { createPeople, type People } from "./people.js";
 
 let app: INestApplication;
+let people: People;
 
 beforeAll(async () => {
+  people = await createPeople();
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   app = configureApp(moduleRef.createNestApplication({ logger: false }));
   await app.init();
@@ -17,6 +21,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
+  await people?.cleanUp();
 });
 
 describe("health", () => {
@@ -56,8 +61,17 @@ describe("errors", () => {
 });
 
 describe("GET /v1/services", () => {
-  it("lists the sample workspace's services, lead offers first", async () => {
-    const res = await request(app.getHttpServer()).get("/v1/services").expect(200);
+  it("needs a signed-in person", async () => {
+    const res = await request(app.getHttpServer()).get("/v1/services").expect(401);
+    expect(res.body.error).toMatchObject({ code: "unauthorized", message: "Sign in to continue." });
+  });
+
+  it("lists the workspace's services, lead offers first", async () => {
+    const res = await request(app.getHttpServer())
+      .get("/v1/services")
+      .set("authorization", `Bearer ${people.sampleViewer.token}`)
+      .set("x-workspace-id", SAMPLE_WORKSPACE_ID)
+      .expect(200);
     const services = res.body.data as {
       name: string;
       offer: string | null;
