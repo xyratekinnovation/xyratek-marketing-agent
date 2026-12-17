@@ -19,6 +19,13 @@ export const env = createEnv({
     WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(2),
     // Claude API key. Without it, model calls are refused (and recorded as refused).
     ANTHROPIC_API_KEY: z.string().startsWith("sk-ant-").optional(),
+    // Gemini API key from Google AI Studio. Without it, "bulk" calls go to Claude Haiku instead.
+    GEMINI_API_KEY: z.string().min(10).optional(),
+    // "free": $0, but Google may use inputs to improve its products, so personal data never goes there.
+    // "paid": billed (needs billing on the Google project), not used for training.
+    GEMINI_TIER: z.enum(["free", "paid"]).default("free"),
+    // Stay under this many Gemini requests per minute. Check your project's limit in Google AI Studio.
+    GEMINI_MAX_RPM: z.coerce.number().int().min(1).max(10_000).default(10),
     // Spend limit per workspace per calendar month, in US dollars, across all model calls.
     MODEL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
     // Langfuse tracing. Off unless both keys are set.
@@ -35,6 +42,9 @@ export const env = createEnv({
     LOG_LEVEL: process.env.LOG_LEVEL,
     WORKER_CONCURRENCY: process.env.WORKER_CONCURRENCY,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY || undefined,
+    GEMINI_API_KEY: process.env.GEMINI_API_KEY || undefined,
+    GEMINI_TIER: process.env.GEMINI_TIER || undefined,
+    GEMINI_MAX_RPM: process.env.GEMINI_MAX_RPM || undefined,
     MODEL_MONTHLY_BUDGET_USD: process.env.MODEL_MONTHLY_BUDGET_USD,
     LANGFUSE_PUBLIC_KEY: process.env.LANGFUSE_PUBLIC_KEY || undefined,
     LANGFUSE_SECRET_KEY: process.env.LANGFUSE_SECRET_KEY || undefined,

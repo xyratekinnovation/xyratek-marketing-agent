@@ -33,6 +33,9 @@ logger.info(
     queues: Object.values(QUEUES),
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
+    gemini: env.GEMINI_API_KEY
+      ? `on (${env.GEMINI_TIER} tier, max ${env.GEMINI_MAX_RPM}/min)`
+      : "off (no GEMINI_API_KEY)",
     tracing: tracing.enabled ? "langfuse" : "off",
     monthlyBudgetUsd: env.MODEL_MONTHLY_BUDGET_USD,
   },

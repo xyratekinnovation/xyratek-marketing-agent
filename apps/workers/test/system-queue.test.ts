@@ -32,7 +32,7 @@ describe("system processor", () => {
     const { gw, records } = gateway();
     const run = systemProcessor(gw);
     const result = await run({ name: "model-smoke-test", data: { workspaceId: WS }, id: "7" } as never);
-    expect(result).toMatchObject({ text: "OK", model: "claude-haiku-5-5" });
+    expect(result).toMatchObject({ text: "OK", provider: "anthropic", model: "claude-haiku-5-5" });
     expect(records).toEqual([
       expect.objectContaining({ status: "ok", purpose: "smoke_test", jobId: "7", dataClass: "public" }),
     ]);
