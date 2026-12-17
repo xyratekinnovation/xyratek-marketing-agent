@@ -1,0 +1,99 @@
+# Runs on every pull request and every push to main. Branch protection on main requires the
+# "Checks" and "Tests" jobs to pass before a pull request can merge (see docs/ci.md).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A newer push to the same branch cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TELEMETRY_DISABLED: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version from packageManager in package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format, lint and typecheck
+        run: pnpm check
+      - name: Build everything
+        run: pnpm build
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # The same database and queue images as infra/docker-compose.yml.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: xyratek
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: xyratek
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U xyratek -d xyratek"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 12
+    env:
+      # Throwaway credentials for the CI containers above; never used anywhere else.
+      DATABASE_URL: postgresql://xyratek:ci-only-password@localhost:5432/xyratek
+      REDIS_URL: redis://localhost:6379
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: pnpm db:migrate
+      - name: Migrations match the schema
+        # Fails when someone changed packages/db/src/schema without generating a migration.
+        run: |
+          pnpm --filter @xyratek/db exec drizzle-kit check
+          pnpm --filter @xyratek/db exec drizzle-kit generate --name ci-drift-check
+          if [ -n "$(git status --porcelain packages/db/drizzle)" ]; then
+            echo "::error::The schema changed without a migration. Run pnpm db:generate and commit the SQL."
+            git status --porcelain packages/db/drizzle
+            exit 1
+          fi
+      - name: Seed twice (the second run must change nothing)
+        run: pnpm db:seed && pnpm db:seed
+      - name: Tests
+        run: pnpm test
+      - name: API client matches the API
+        # Fails when an endpoint changed without regenerating packages/api-client.
+        run: |
+          pnpm --filter @xyratek/api-client generate
+          if [ -n "$(git status --porcelain packages/api-client)" ]; then
+            echo "::error::The API changed but the typed client was not regenerated. Run pnpm --filter @xyratek/api-client generate and commit."
+            git diff --stat packages/api-client
+            exit 1
+          fi

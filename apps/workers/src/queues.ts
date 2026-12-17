@@ -13,7 +13,10 @@ export interface JobTypes {
   "model-smoke-test": {
     /** role defaults to "fast" (Claude Haiku); "bulk" tries free Gemini first. */
     data: { workspaceId: string; role?: "bulk" | "fast" };
-    result: { text: string; provider: string; model: string; costUsd: number; traceId?: string };
+    result:
+      | { skipped: false; text: string; provider: string; model: string; costUsd: number; traceId?: string }
+      /** No provider for the role has an API key: nothing to test yet. */
+      | { skipped: true; reason: string };
   };
 }
 
