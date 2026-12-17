@@ -1,3 +1,5 @@
+// Must stay first: loads the repo-root .env before src/env validates it.
+import "./load-root-env";
 import { resolve } from "node:path";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";

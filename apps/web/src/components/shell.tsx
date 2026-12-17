@@ -20,6 +20,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { type Account, AccountMenu, AccountProvider, can } from "./account";
 import { cx, Logo } from "./ui";
 import { drafts, replies } from "@/lib/mock-data";
 
@@ -119,7 +120,19 @@ function Brand() {
   );
 }
 
-export function Shell({ children }: { children: ReactNode }) {
+export function Shell({
+  children,
+  account,
+  notice,
+  onSwitchWorkspace,
+}: {
+  children: ReactNode;
+  /** The signed-in person; absent in the static preview. */
+  account?: Account;
+  /** A banner above every page, e.g. when the API is unreachable. */
+  notice?: string;
+  onSwitchWorkspace?: (workspaceId: string) => void;
+}) {
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(true);
 
@@ -176,27 +189,46 @@ export function Shell({ children }: { children: ReactNode }) {
           </span>
           <button
             onClick={() => setSending((s) => !s)}
+            disabled={account ? !can(account.role, "pause_sending") : false}
             role="switch"
             aria-checked={sending}
             className={cx(
-              "flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold",
+              "flex h-9 items-center gap-2 rounded-lg border px-3 text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-60",
               sending ? "border-good/30 bg-good-50 text-good" : "border-bad/30 bg-bad-50 text-bad",
             )}
-            title="Pauses all sending and all agents in this workspace"
+            title={
+              account && !can(account.role, "pause_sending")
+                ? "Only admins and growth managers can pause sending"
+                : "Pauses all sending and all agents in this workspace"
+            }
           >
             <span className={cx("h-2 w-2 rounded-full", sending ? "bg-good" : "bg-bad")} />
             {sending ? "Sending on" : "All sending paused"}
           </button>
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[13px] font-bold text-white"
-            title="Priya S., Growth manager"
-          >
-            PS
-          </div>
+          {account ? (
+            <AccountMenu account={account} onSwitch={onSwitchWorkspace} />
+          ) : (
+            <div
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-teal-600 text-[13px] font-bold text-white"
+              title="Priya S., Growth manager"
+            >
+              PS
+            </div>
+          )}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1400px] px-4 py-7 sm:px-8">{children}</main>
+      <main className="mx-auto max-w-[1400px] px-4 py-7 sm:px-8">
+        {notice && (
+          <p
+            role="status"
+            className="mb-5 rounded-lg border border-amber-100 bg-amber-50 px-4 py-3 text-[13.5px] text-amber-700"
+          >
+            {notice}
+          </p>
+        )}
+        <AccountProvider value={account ?? null}>{children}</AccountProvider>
+      </main>
     </div>
   );
 }

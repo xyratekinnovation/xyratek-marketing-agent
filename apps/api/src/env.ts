@@ -25,7 +25,12 @@ export const env = createEnv({
           .filter(Boolean),
       ),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
-    // Until sign-in (roadmap PR 8), development requests act on this workspace. Defaults to the seeded sample.
+    // Local development without Google sign-in: requests with no session act as an admin of
+    // DEV_WORKSPACE_ID (the seeded sample by default). Refused in production.
+    AUTH_DEV_BYPASS: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
     DEV_WORKSPACE_ID: z.uuid().optional(),
     // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
     SENTRY_DSN: z.url().optional(),
@@ -39,6 +44,7 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
     LOG_LEVEL: process.env.LOG_LEVEL,
+    AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS || undefined,
     DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
     SENTRY_DSN: process.env.SENTRY_DSN || undefined,
     SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,
@@ -47,3 +53,7 @@ export const env = createEnv({
 });
 
 export type Env = typeof env;
+
+if (env.AUTH_DEV_BYPASS && env.NODE_ENV === "production") {
+  throw new Error("AUTH_DEV_BYPASS must not be set in production.");
+}

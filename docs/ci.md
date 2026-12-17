@@ -19,7 +19,7 @@ So that nothing merges with red checks:
 2. Name it `main`, set **Enforcement status** to **Active**.
 3. Under **Targets**, **Add target**, **Include default branch**.
 4. Tick **Restrict deletions**, **Block force pushes**, **Require a pull request before merging**, and **Require status checks to pass**.
-5. Under status checks, **Add checks** and pick **Checks** and **Tests** (they appear after CI has run once on a pull request).
+5. Under status checks, **Add checks** and add three separate checks, each picked from the list (they appear after CI has run once on a pull request): **Checks**, **Tests** and **Docker images**. Each must match a job name exactly; a typed name such as "Checks and Tests" never reports and blocks every merge.
 6. **Create**.
 
 ## When CI fails

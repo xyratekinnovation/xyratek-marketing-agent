@@ -7,6 +7,9 @@ export type { components, paths };
 export type Schemas = components["schemas"];
 export type ApiService = Schemas["ServiceDto"];
 export type ApiError = Schemas["ErrorResponse"];
+export type ApiMe = Schemas["MeResponse"];
+export type ApiTeam = Schemas["TeamResponse"];
+export type ApiRole = Schemas["MemberDto"]["role"];
 
 /** A client bound to one API base URL, for example http://localhost:4000. */
 export function createApiClient(baseUrl: string, init: { headers?: Record<string, string> } = {}) {

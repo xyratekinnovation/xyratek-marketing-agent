@@ -38,6 +38,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The signed-in person, their role and workspaces */
+    get: operations["getMe"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/services": {
     parameters: {
       query?: never;
@@ -53,6 +70,75 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/team": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Members and open invitations */
+    get: operations["getTeam"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/team/invitations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Invite someone by email (they then sign in with Google) */
+    post: operations["invite"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/team/invitations/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Withdraw an invitation that has not been used */
+    delete: operations["revokeInvitation"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/team/members/{userId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove someone from the workspace */
+    delete: operations["removeMember"];
+    options?: never;
+    head?: never;
+    /** Change a member's role */
+    patch: operations["changeRole"];
     trace?: never;
   };
 }
@@ -87,6 +173,23 @@ export interface components {
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
     };
+    WorkspaceDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      slug: string;
+      /** @enum {string} */
+      role: "admin" | "growth_manager" | "reviewer" | "viewer";
+    };
+    MeResponse: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      name: string;
+      /** @description The workspace this request acts on. */
+      workspace: components["schemas"]["WorkspaceDto"];
+      workspaces: components["schemas"]["WorkspaceDto"][];
+    };
     ServiceDto: {
       /** Format: uuid */
       id: string;
@@ -106,6 +209,46 @@ export interface components {
     };
     ServicesResponse: {
       data: components["schemas"]["ServiceDto"][];
+    };
+    MemberDto: {
+      /** Format: uuid */
+      userId: string;
+      name: string;
+      /** @description Masked (k•••@example.com) for Viewers, except their own. */
+      email: string;
+      /** @enum {string} */
+      role: "admin" | "growth_manager" | "reviewer" | "viewer";
+      isYou: boolean;
+      /** Format: date-time */
+      joinedAt: string;
+    };
+    InvitationDto: {
+      /** Format: uuid */
+      id: string;
+      /** @description Masked for Viewers. */
+      email: string;
+      /** @enum {string} */
+      role: "admin" | "growth_manager" | "reviewer" | "viewer";
+      /** Format: date-time */
+      invitedAt: string;
+    };
+    TeamResponse: {
+      members: components["schemas"]["MemberDto"][];
+      /** @description Invitations not yet used. */
+      invitations: components["schemas"]["InvitationDto"][];
+    };
+    InviteBody: {
+      /** @example colleague@xyratek.in */
+      email: string;
+      /**
+       * @default viewer
+       * @enum {string}
+       */
+      role: "admin" | "growth_manager" | "reviewer" | "viewer";
+    };
+    RoleBody: {
+      /** @enum {string} */
+      role: "admin" | "growth_manager" | "reviewer" | "viewer";
     };
   };
   responses: never;
@@ -162,6 +305,33 @@ export interface operations {
       };
     };
   };
+  getMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   listServices: {
     parameters: {
       query?: never;
@@ -180,6 +350,151 @@ export interface operations {
         };
       };
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getTeam: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TeamResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  invite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InviteBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InvitationDto"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  revokeInvitation: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  removeMember: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  changeRole: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RoleBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RoleBody"];
+        };
+      };
+      403: {
         headers: {
           [name: string]: unknown;
         };

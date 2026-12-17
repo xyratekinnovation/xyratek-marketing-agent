@@ -20,16 +20,13 @@ To see real data on the Services screen, set `NEXT_PUBLIC_API_URL=http://localho
 - **Errors** always have the shape `{ "error": { "code", "message", "requestId" } }`. Unexpected errors are logged in full; the client only gets a generic message.
 - **Request ids**: every response carries `x-request-id`. An incoming one from the proxy is kept if it is well formed. The id is in every log line for that request.
 - **Logs** are JSON (pino); `pnpm dev` pretty-prints them. Authorization headers and cookies are redacted.
-- **Workspace data** goes through `withWorkspace()` (AGENTS.md rule 7). Controllers get the workspace from `@WorkspaceId()` behind `WorkspaceGuard`.
+- **Workspace data** goes through `withWorkspace()` (AGENTS.md rule 7), with the workspace from `@CurrentCaller()`.
 
-## Workspaces before sign-in
+## Sign-in and workspaces
 
-Sign-in arrives in roadmap PR 8. Until then `WorkspaceGuard`:
+Every `/v1` route uses `AuthGuard`: the caller must send a session (from the web app's sign-in) as `Authorization: Bearer <token>` or the session cookie, and be a member of the workspace (the `x-workspace-id` header, or their first). Admin-only routes add `@Roles("admin")`. Controllers read the caller with `@CurrentCaller()`: user, workspace and role. See `docs/sign-in.md`.
 
-- in development and test, uses `DEV_WORKSPACE_ID`, or the seeded sample workspace (`SAMPLE_WORKSPACE_ID` from `@xyratek/db`) if unset;
-- in production, refuses every workspace route with 401, so nothing is exposed before auth exists.
-
-If your local database was seeded before this change, the sample workspace has a random id: run `pnpm infra:reset`, `pnpm infra:up`, `pnpm db:migrate` and `pnpm db:seed` to recreate it.
+Endpoints so far: `GET /v1/me`, `GET /v1/services`, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
 
 ## Typed client (packages/api-client)
 
