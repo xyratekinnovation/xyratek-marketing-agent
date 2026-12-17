@@ -20,7 +20,7 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 
 ## Rules
 
-1. **Run `pnpm check` before every commit.** It runs the format check, lint and typecheck across the repo.
+1. **Run `pnpm check` before every commit.** It runs the format check, lint and typecheck across the repo. CI runs it again, plus the build and all tests, on every pull request; `main` only takes green pull requests (see `docs/ci.md`).
 2. **Every environment variable** is declared in that app's `src/env.ts` (validated with Zod at start-up) and documented in the root `.env.example`. Never read `process.env` anywhere else.
 3. **Never commit secrets.** `.env` is git-ignored; keys live in the server's secrets store.
 4. **No personal data to free-tier AI.** Prospect names, emails and phone numbers only go to models whose terms do not use inputs for training (Claude API). Gemini's free tier is for public page text and content drafts only. The model gateway enforces this: mark every call's `dataClass` honestly, and use the `bulk` role for high-volume public work so it runs on the free tier.

@@ -32,7 +32,7 @@ describe("system processor", () => {
     const { gw, records } = gateway();
     const run = systemProcessor(gw);
     const result = await run({ name: "model-smoke-test", data: { workspaceId: WS }, id: "7" } as never);
-    expect(result).toMatchObject({ text: "OK", provider: "anthropic", model: "claude-haiku-5-5" });
+    expect(result).toMatchObject({ skipped: false, text: "OK", provider: "anthropic", model: "claude-haiku-5-5" });
     expect(records).toEqual([
       expect.objectContaining({ status: "ok", purpose: "smoke_test", jobId: "7", dataClass: "public" }),
     ]);
@@ -44,6 +44,17 @@ describe("system processor", () => {
     await expect(run({ name: "model-smoke-test", data: { workspaceId: WS } } as never)).rejects.toBeInstanceOf(
       UnrecoverableError,
     );
+  });
+
+  it("reports a role with no API key as skipped, not failed", async () => {
+    const { records } = gateway();
+    const gw = new ModelGateway({
+      providers: {},
+      store: { record: async (r) => void records.push(r), monthToDateMicroUsd: async () => 0 },
+      monthlyBudgetUsd: 5,
+    });
+    const result = await systemProcessor(gw)({ name: "model-smoke-test", data: { workspaceId: WS } } as never);
+    expect(result).toMatchObject({ skipped: true, reason: expect.stringContaining("No anthropic provider") });
   });
 
   it("rejects unknown jobs without retrying", async () => {

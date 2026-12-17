@@ -19,6 +19,7 @@ const ROLES = [
 ] as const;
 
 let failures = 0;
+let skipped = 0;
 try {
   await events.waitUntilReady();
   for (const { role, label } of ROLES) {
@@ -26,6 +27,11 @@ try {
     const job = await queue.add("model-smoke-test", data, { ...DEFAULT_JOB_OPTIONS, attempts: 1 });
     try {
       const result = (await job.waitUntilFinished(events, 60_000)) as Smoke["result"];
+      if (result.skipped) {
+        skipped++;
+        console.warn(`${label}: skipped. ${result.reason}`);
+        continue;
+      }
       console.warn(
         `${label}: "${result.text}" from ${result.provider} ${result.model}, cost $${result.costUsd.toFixed(6)}`,
       );
@@ -35,11 +41,15 @@ try {
       console.error(`${label}: failed. ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  if (failures === ROLES.length) console.error("Is the worker running (pnpm dev), and are the API keys in .env?");
+  if (failures === ROLES.length)
+    console.error("Is the worker running (pnpm dev), and is the database migrated (pnpm db:migrate)?");
+  if (skipped === ROLES.length)
+    console.error("No model API keys are set. Add GEMINI_API_KEY (free) to .env; see docs/workers.md.");
 } finally {
   // Connections passed in are ours to close; BullMQ leaves them open.
   await queue.close();
   await events.close();
   await Promise.all([connection.quit(), eventsConnection.quit()]);
 }
-process.exitCode = failures > 0 ? 1 : 0;
+// Skipped roles (no API key yet) are fine; it fails only if a call failed or nothing could be tested.
+process.exitCode = failures > 0 || skipped === ROLES.length ? 1 : 0;
