@@ -8,8 +8,13 @@ export type DataClass = "public" | "personal";
 
 export type ProviderName = "anthropic" | "gemini";
 
-/** Roles rather than model names, so swapping a model is a one-line change in MODELS. */
-export type ModelRole = "fast" | "smart" | "best";
+/**
+ * Roles rather than model names, so swapping a model is a one-line change in MODELS.
+ * - bulk: high-volume work on public data (research, extraction, scoring, content drafts). Free Gemini first.
+ * - fast: cheap paid model, safe for personal data (replies, classification).
+ * - smart / best: higher quality for outreach drafts and hard reasoning.
+ */
+export type ModelRole = "bulk" | "fast" | "smart" | "best";
 
 export interface Message {
   role: "user" | "assistant";
@@ -48,11 +53,14 @@ export interface Provider {
   name: ProviderName;
   /** True when the provider's terms let it use inputs for training (for example free tiers). */
   trainsOnInputs: boolean;
+  /** True on a free tier: calls cost nothing, so they are recorded with zero cost. */
+  free?: boolean;
   complete(request: ProviderRequest): Promise<ProviderResponse>;
 }
 
 export interface CompletionResult {
   text: string;
+  provider: ProviderName;
   model: string;
   usage: Usage;
   costUsd: number;

@@ -5,7 +5,7 @@ type Smoke = JobTypes["model-smoke-test"];
 
 /**
  * Proves the whole path works: queue, worker, model gateway, Claude, cost record and trace.
- * Uses the fast model with a tiny prompt; costs a fraction of a cent.
+ * Uses a tiny prompt: free on Gemini, a fraction of a cent on Claude.
  */
 export async function modelSmokeTest(
   gateway: ModelGateway,
@@ -16,11 +16,17 @@ export async function modelSmokeTest(
     workspaceId: data.workspaceId,
     purpose: "smoke_test",
     dataClass: "public",
-    model: "fast",
+    model: data.role ?? "fast",
     system: "You are a health check. Answer with exactly one word.",
     messages: [{ role: "user", content: "Reply with OK." }],
     maxTokens: 10,
     jobId,
   });
-  return { text: result.text.trim(), model: result.model, costUsd: result.costUsd, traceId: result.traceId };
+  return {
+    text: result.text.trim(),
+    provider: result.provider,
+    model: result.model,
+    costUsd: result.costUsd,
+    traceId: result.traceId,
+  };
 }

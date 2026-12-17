@@ -11,8 +11,9 @@ export const QUEUES = {
 
 export interface JobTypes {
   "model-smoke-test": {
-    data: { workspaceId: string };
-    result: { text: string; model: string; costUsd: number; traceId?: string };
+    /** role defaults to "fast" (Claude Haiku); "bulk" tries free Gemini first. */
+    data: { workspaceId: string; role?: "bulk" | "fast" };
+    result: { text: string; provider: string; model: string; costUsd: number; traceId?: string };
   };
 }
 

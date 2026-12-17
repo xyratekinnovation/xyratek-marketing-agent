@@ -1,7 +1,7 @@
-// Model prices in US dollars per million tokens. Check against https://platform.claude.com/docs/en/about-claude/pricing
+// Model prices in US dollars per million tokens. Claude: https://platform.claude.com/docs/en/about-claude/pricing
 // and update PRICES_CHECKED when prices change. Unknown models cost nothing here but the gateway refuses them,
 // so every model in use has a price.
-export const PRICES_CHECKED = "2026-12-14";
+export const PRICES_CHECKED = "2026-12-17";
 
 export interface ModelPrice {
   input: number;
@@ -22,6 +22,9 @@ export const PRICES: Record<string, ModelPrice> = {
   },
   "claude-sonnet-5-5": { input: 2, output: 10, cacheWrite: 2.5, cacheRead: 0.1 },
   "claude-opus-5-5": { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 },
+  // Paid-tier price; on the free tier (GEMINI_TIER=free) calls are recorded at $0.
+  // Check https://ai.google.dev/gemini-api/docs/pricing
+  "gemini-3.1-flash-lite": { input: 0.25, output: 1.5, cacheWrite: 0.25, cacheRead: 0.025 },
 };
 
 export interface Usage {

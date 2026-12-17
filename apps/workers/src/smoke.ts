@@ -1,4 +1,4 @@
-// Sends one model-smoke-test job and waits for the running worker to finish it.
+// Sends one model-smoke-test job per model role and waits for the running worker to finish them.
 // Usage: start the workers (pnpm dev), then run `pnpm smoke` in another terminal.
 import { SAMPLE_WORKSPACE_ID } from "@xyratek/db";
 import { Queue, QueueEvents } from "bullmq";
@@ -6,26 +6,40 @@ import { redis } from "./connections.js";
 import { env } from "./env.js";
 import { DEFAULT_JOB_OPTIONS, type JobTypes, QUEUE_PREFIX, QUEUES } from "./queues.js";
 
+type Smoke = JobTypes["model-smoke-test"];
+
 const connection = redis();
 const eventsConnection = redis();
 const queue = new Queue(QUEUES.system, { connection, prefix: QUEUE_PREFIX });
 const events = new QueueEvents(QUEUES.system, { connection: eventsConnection, prefix: QUEUE_PREFIX });
 
+const ROLES = [
+  { role: "fast", label: "fast (Claude Haiku)" },
+  { role: "bulk", label: "bulk (free Gemini, Claude as fallback)" },
+] as const;
+
+let failures = 0;
 try {
   await events.waitUntilReady();
-  const data: JobTypes["model-smoke-test"]["data"] = { workspaceId: env.DEV_WORKSPACE_ID ?? SAMPLE_WORKSPACE_ID };
-  const job = await queue.add("model-smoke-test", data, { ...DEFAULT_JOB_OPTIONS, attempts: 1 });
-  console.warn(`Queued job ${job.id}; waiting for a worker (start one with pnpm dev)...`);
-  const result = (await job.waitUntilFinished(events, 60_000)) as JobTypes["model-smoke-test"]["result"];
-  console.warn(`Claude answered "${result.text}" using ${result.model} for $${result.costUsd.toFixed(6)}.`);
-  console.warn(result.traceId ? `Langfuse trace: ${result.traceId}` : "Tracing is off (no Langfuse keys).");
-  process.exitCode = 0;
-} catch (err) {
-  console.error(`Smoke test failed: ${err instanceof Error ? err.message : String(err)}`);
-  process.exitCode = 1;
+  for (const { role, label } of ROLES) {
+    const data: Smoke["data"] = { workspaceId: env.DEV_WORKSPACE_ID ?? SAMPLE_WORKSPACE_ID, role };
+    const job = await queue.add("model-smoke-test", data, { ...DEFAULT_JOB_OPTIONS, attempts: 1 });
+    try {
+      const result = (await job.waitUntilFinished(events, 60_000)) as Smoke["result"];
+      console.warn(
+        `${label}: "${result.text}" from ${result.provider} ${result.model}, cost $${result.costUsd.toFixed(6)}`,
+      );
+      if (result.traceId) console.warn(`  Langfuse trace: ${result.traceId}`);
+    } catch (err) {
+      failures++;
+      console.error(`${label}: failed. ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  if (failures === ROLES.length) console.error("Is the worker running (pnpm dev), and are the API keys in .env?");
 } finally {
   // Connections passed in are ours to close; BullMQ leaves them open.
   await queue.close();
   await events.close();
   await Promise.all([connection.quit(), eventsConnection.quit()]);
 }
+process.exitCode = failures > 0 ? 1 : 0;
