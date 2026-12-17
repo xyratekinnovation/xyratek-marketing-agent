@@ -1,4 +1,5 @@
-// Worker process. Start the tracing first, so every model call is traced.
+// Worker process. Start error reporting and tracing first, so nothing runs unobserved.
+import { Sentry } from "./sentry.js";
 import { startTracing } from "./tracing.js";
 import { createDb } from "@xyratek/db";
 import { Worker } from "bullmq";
@@ -20,13 +21,21 @@ const worker = new Worker(QUEUES.system, systemProcessor(gateway), {
 });
 
 worker.on("completed", (job) => logger.info({ queue: job.queueName, job: job.name, jobId: job.id }, "job completed"));
-worker.on("failed", (job, err) =>
+worker.on("failed", (job, err) => {
   logger.warn(
     { queue: job?.queueName, job: job?.name, jobId: job?.id, attempt: job?.attemptsMade, err: err.message },
     "job failed",
-  ),
-);
-worker.on("error", (err) => logger.error({ err }, "worker error"));
+  );
+  // Report a job once, when it has given up: after its last attempt, or at once if it cannot succeed.
+  const finalAttempt = !job || err.name === "UnrecoverableError" || job.attemptsMade >= (job.opts.attempts ?? 1);
+  if (finalAttempt) {
+    Sentry.captureException(err, { tags: { queue: job?.queueName, job: job?.name, jobId: job?.id } });
+  }
+});
+worker.on("error", (err) => {
+  logger.error({ err }, "worker error");
+  Sentry.captureException(err);
+});
 
 logger.info(
   {
@@ -50,6 +59,7 @@ async function shutdown(signal: string) {
   logger.info({ signal }, "workers stopping");
   await worker.close();
   await tracing.shutdown();
+  await Sentry.close(2000);
   await closeDb();
   await connection.quit();
   process.exit(0);

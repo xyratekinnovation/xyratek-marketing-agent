@@ -17,6 +17,7 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 - `packages/sample-data`: the fictional sample data and its types, shared by the web mock and the seed.
 - `apps/workers`: background jobs on BullMQ (Valkey). See `docs/workers.md`.
 - `packages/ai`: the model gateway. Every AI model call goes through it.
+- `deploy`: production Docker images, the server's Compose file, Caddy (HTTPS) and the deploy script. See `docs/deploy.md`.
 
 ## Rules
 
@@ -31,3 +32,4 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 9. **Sample data** (`packages/sample-data`) is fictional. Real brands and people never go into the repo.
 10. **Packages that Node runs directly use `.js` in relative imports** (`packages/db`, `packages/ai`, `apps/api`, `apps/workers`), because they are native ES modules. Packages that only Next.js and tsx load as source (`packages/sample-data`, `packages/api-client`) import other files as types only.
 11. **Every AI model call goes through `ModelGateway`** from `@xyratek/ai`, never a provider SDK directly. The gateway applies the data rules, the monthly budget, the cost record and tracing. New models need a price in `packages/ai/src/prices.ts`.
+12. **Errors go to Sentry through the shared scrubbing** in `@xyratek/config/sentry`. Never log or report prompts, message bodies, or a person's details; Sentry gets errors only, never performance traces with payloads.

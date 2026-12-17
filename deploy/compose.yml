@@ -1,0 +1,154 @@
+# The whole platform on one server (staging now, production later):
+#   docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build
+# Only Caddy is reachable from the internet (ports 80 and 443). Everything else talks on the
+# private "internal" network. Copy deploy/.env.example to deploy/.env on the server and fill it in.
+name: xyratek
+
+x-app: &app
+  restart: unless-stopped
+  networks: [internal]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+x-database-url: &database-url postgresql://${POSTGRES_USER:-xyratek}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-xyratek}
+x-redis-url: &redis-url redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@valkey:6379
+
+services:
+  postgres:
+    <<: *app
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-xyratek}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-xyratek}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ../infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    shm_size: 256mb
+    mem_limit: 2g
+
+  valkey:
+    <<: *app
+    image: valkey/valkey:8-alpine
+    command:
+      [
+        "valkey-server",
+        "--appendonly",
+        "yes",
+        "--requirepass",
+        "${REDIS_PASSWORD}",
+        "--maxmemory",
+        "512mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", 'valkey-cli -a "$$REDIS_PASSWORD" --no-auth-warning ping | grep PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    mem_limit: 768m
+
+  # Database migrations run from this image before it starts: deploy/deploy.sh does
+  # `run --rm api node node_modules/@xyratek/db/dist/migrate.js`.
+  api:
+    <<: *app
+    build: { context: .., dockerfile: deploy/Dockerfile, target: api }
+    image: xyratek-api
+    environment:
+      NODE_ENV: production
+      API_PORT: "4000"
+      DATABASE_URL: *database-url
+      CORS_ORIGINS: https://${APP_DOMAIN:?Set APP_DOMAIN}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-staging}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 1g
+
+  workers:
+    <<: *app
+    build: { context: .., dockerfile: deploy/Dockerfile, target: workers }
+    image: xyratek-workers
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: *database-url
+      REDIS_URL: *redis-url
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_TIER: ${GEMINI_TIER:-free}
+      GEMINI_MAX_RPM: ${GEMINI_MAX_RPM:-10}
+      MODEL_MONTHLY_BUDGET_USD: ${MODEL_MONTHLY_BUDGET_USD:-5}
+      LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-staging}
+      SENTRY_RELEASE: ${SENTRY_RELEASE:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+    stop_grace_period: 60s
+    mem_limit: 1g
+
+  web:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: web
+      args:
+        NEXT_PUBLIC_APP_URL: https://${APP_DOMAIN}
+        NEXT_PUBLIC_API_URL: https://${API_DOMAIN:?Set API_DOMAIN}
+        NEXT_PUBLIC_SENTRY_DSN: ${SENTRY_DSN:-}
+        NEXT_PUBLIC_SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-staging}
+    image: xyratek-web
+    environment:
+      # The server-side address of the API, on the private network.
+      API_URL: http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 1g
+
+  # HTTPS (certificates from Let's Encrypt, renewed automatically) and the staging password.
+  caddy:
+    <<: *app
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+      API_DOMAIN: ${API_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL}
+      STAGING_USER: ${STAGING_USER:-xyratek}
+      STAGING_PASSWORD_HASH: ${STAGING_PASSWORD_HASH:?Set STAGING_PASSWORD_HASH}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, api]
+    mem_limit: 256m
+
+networks:
+  internal:
+
+volumes:
+  postgres-data:
+  valkey-data:
+  caddy-data:
+  caddy-config:

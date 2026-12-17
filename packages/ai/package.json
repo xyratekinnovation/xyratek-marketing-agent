@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Model gateway: one place for every AI model call, with data-class rules, budgets, cost records and tracing.",
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -20,6 +23,7 @@
     "@anthropic-ai/sdk": "^1.20.0",
     "@google/genai": "^3.11.1",
     "@langfuse/tracing": "^6.2.0",
+    "@opentelemetry/api": "~1.9.1",
     "@xyratek/db": "workspace:*",
     "drizzle-orm": "^0.45.4"
   },

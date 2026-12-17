@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.2.0",
+    "@sentry/nextjs": "^11.27.0",
     "@xyratek/api-client": "workspace:*",
     "@xyratek/sample-data": "workspace:*",
     "lucide-react": "^1.89.0",

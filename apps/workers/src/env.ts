@@ -34,6 +34,11 @@ export const env = createEnv({
     LANGFUSE_BASE_URL: z.url().default("https://cloud.langfuse.com"),
     // Until sign-in (PR 8), jobs started from the command line act on this workspace (default: the seeded sample).
     DEV_WORKSPACE_ID: z.uuid().optional(),
+    // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
+    SENTRY_DSN: z.url().optional(),
+    SENTRY_ENVIRONMENT: z.string().min(1).optional(),
+    // Usually the git commit, set by the deploy, so errors show which version they came from.
+    SENTRY_RELEASE: z.string().min(1).optional(),
   },
   runtimeEnv: {
     NODE_ENV: process.env.NODE_ENV,
@@ -50,5 +55,8 @@ export const env = createEnv({
     LANGFUSE_SECRET_KEY: process.env.LANGFUSE_SECRET_KEY || undefined,
     LANGFUSE_BASE_URL: process.env.LANGFUSE_BASE_URL || undefined,
     DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
+    SENTRY_DSN: process.env.SENTRY_DSN || undefined,
+    SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,
+    SENTRY_RELEASE: process.env.SENTRY_RELEASE || undefined,
   },
 });

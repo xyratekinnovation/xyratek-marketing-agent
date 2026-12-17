@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Background jobs on BullMQ: agents, crawls, sends and scheduled work.",
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -24,6 +27,7 @@
     "@opentelemetry/exporter-trace-otlp-http": "^0.223.2",
     "@opentelemetry/otlp-exporter-base": "^0.223.2",
     "@opentelemetry/sdk-trace-base": "^2.12.0",
+    "@sentry/node": "^11.27.0",
     "@xyratek/ai": "workspace:*",
     "@xyratek/config": "workspace:*",
     "@xyratek/db": "workspace:*",
