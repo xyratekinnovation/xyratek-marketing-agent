@@ -204,6 +204,8 @@ export async function loadCompany(id: string): Promise<CompanyState> {
 }
 
 export const leadsApi = {
+  requestWebsiteCheck: (id: string) =>
+    act((api) => api.POST("/v1/companies/{id}/website-check", { params: { path: { id } } })),
   act: (leadIds: string[], action: "assign_to_me" | "unassign" | "do_not_contact") =>
     act((api) => api.POST("/v1/leads/actions", { body: { leadIds, action } })),
   async export(query: LeadQuery): Promise<{ csv?: string; rows?: number; error?: string }> {

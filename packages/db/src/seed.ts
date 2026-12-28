@@ -132,6 +132,7 @@ try {
             sourceUrl: g.source,
             seenAt: new Date(g.seen),
             supports: g.supports,
+            origin: "sample",
           })),
         );
         signals += c.signals.length;

@@ -38,6 +38,12 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     meaning:
       "The automatic check before every send: is the person allowed to be contacted, opted out, in the right country rules, within limits? If any check fails, the email is not sent.",
   },
+  crawler: {
+    term: "Crawler",
+    meaning:
+      "The part of the system that reads a brand's public website to fill in its store profile: platform, products, prices, marketplaces. It uses fixed rules, not AI, and leaves alone any site that asks bots not to read it.",
+    also: ["website check"],
+  },
   d2c: {
     term: "D2C",
     meaning: "Direct to consumer: a brand that sells to shoppers through its own website, not only through shops.",

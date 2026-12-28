@@ -1,5 +1,9 @@
 import { ModelCallRefused, type ModelGateway } from "@xyratek/ai";
-import { type Job, UnrecoverableError } from "bullmq";
+import type { Database } from "@xyratek/db";
+import { type Job, type Queue, UnrecoverableError } from "bullmq";
+import type { Fetcher } from "./crawler/fetch.js";
+import { crawlCompany } from "./jobs/crawl-company.js";
+import { crawlSweep } from "./jobs/crawl-sweep.js";
 import { modelSmokeTest } from "./jobs/model-smoke-test.js";
 import type { JobName, JobTypes } from "./queues.js";
 
@@ -16,6 +20,26 @@ export function systemProcessor(gateway: ModelGateway) {
     } catch (err) {
       if (err instanceof ModelCallRefused) throw new UnrecoverableError(err.message);
       throw err;
+    }
+  };
+}
+
+/** Runs a job of the crawl queue. */
+export function crawlProcessor(deps: {
+  db: Database;
+  fetcher: Fetcher;
+  queue: Queue;
+  perSweep: number;
+  refreshDays: number;
+}) {
+  return async (job: Job) => {
+    switch (job.name as JobName) {
+      case "crawl-company":
+        return crawlCompany(deps.db, deps.fetcher, job.data as JobTypes["crawl-company"]["data"]);
+      case "crawl-sweep":
+        return crawlSweep(deps.db, deps.queue, deps);
+      default:
+        throw new UnrecoverableError(`Unknown job "${job.name}" on the crawl queue`);
     }
   };
 }

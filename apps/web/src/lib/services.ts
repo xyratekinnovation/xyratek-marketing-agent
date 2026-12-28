@@ -110,7 +110,7 @@ export const PLATFORM_NAMES: Record<Platform, string> = {
   woocommerce: "WooCommerce",
   magento: "Magento",
   custom: "Custom build",
-  unknown: "Not yet known",
+  unknown: "Not known yet",
 };
 
 const andList = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} or ${xs.at(-1)}`);

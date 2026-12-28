@@ -4,11 +4,25 @@
 
 Background jobs run on [BullMQ](https://docs.bullmq.io) with Valkey (from `pnpm infra:up`) as the queue store. `pnpm dev` starts a worker process next to the web app and the API.
 
-- **Queues** and job types are listed in `apps/workers/src/queues.ts`. Today there is one queue, `system`, with one job, `model-smoke-test`.
+- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`) and `crawl` (`crawl-sweep`, `crawl-company`).
 - **Retries**: jobs try 3 times with exponential backoff (5 s, 10 s, 20 s). A model call the gateway refuses (budget spent, personal data to a training provider, no API key) is not retried, because retrying cannot change the answer.
 - **Clean-up**: finished jobs are kept 7 days, failed jobs 30 days.
 - **Keys** in Valkey start with `xyratek:`.
 - **Shutdown**: on SIGTERM the worker finishes running jobs, sends waiting traces, then exits.
+
+### The store crawler (`crawl` queue)
+
+The crawler reads each brand's public website and fills in the facts the ideal-customer rules check: store platform, number of products, variants per product, typical product price and currency, marketplace links, WhatsApp, cash on delivery, and whether a 3D or AR viewer is already there. It is plain rules, no AI and no cost.
+
+- **When:** `crawl-sweep` runs every 5 minutes and queues up to `CRAWL_PER_SWEEP` brands: first those someone pressed **Check website now** on (Company 360), then brands never read, then brands not read for `CRAWL_REFRESH_DAYS`. Brands on the do-not-contact list and sample brands are skipped. A brand already waiting is not queued twice.
+- **What it reads:** `robots.txt`, the home page, one product page, and the store's public product list when there is one (Shopify `/products.json`, WooCommerce Store API), at most two pages of it. A second between requests, at most 6 brands a minute.
+- **Manners:** it identifies itself as `XyratekBot`, respects `robots.txt` (a site that asks bots to stay away is left alone and marked so), waits at most 15 seconds and reads at most 2 MB per request.
+- **Safety:** only `http`/`https` on ports 80 and 443, and only public addresses. A domain that points at a private or internal address is refused at connect time, so imported domains cannot be used to reach the server's own network.
+- **What it keeps:** facts on the company, and signals with `origin = "crawler"` linking to the page they came from. A new crawl replaces the crawler's own signals and leaves research and manual ones alone. Page text is never stored. Each crawl is in the audit log as `company.crawled` (status and number of signals).
+- **Typical order value** is the median product price until real order data exists.
+- `CRAWL_ENABLED=false` stops it, for example on a laptop.
+
+The detection rules are in `apps/workers/src/crawler/detect.ts` and have unit tests; add a platform or marketplace there.
 
 ### Check the whole path
 

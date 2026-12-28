@@ -32,6 +32,15 @@ export const env = createEnv({
     LANGFUSE_PUBLIC_KEY: z.string().startsWith("pk-lf-").optional(),
     LANGFUSE_SECRET_KEY: z.string().startsWith("sk-lf-").optional(),
     LANGFUSE_BASE_URL: z.url().default("https://cloud.langfuse.com"),
+    // The store crawler: reads brands' public websites. "false" stops it (for example on a laptop).
+    CRAWL_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    // Brands queued per sweep (every 5 minutes), across all workspaces.
+    CRAWL_PER_SWEEP: z.coerce.number().int().min(1).max(500).default(20),
+    // Read each website again after this many days.
+    CRAWL_REFRESH_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     // Until sign-in (PR 8), jobs started from the command line act on this workspace (default: the seeded sample).
     DEV_WORKSPACE_ID: z.uuid().optional(),
     // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
@@ -54,6 +63,9 @@ export const env = createEnv({
     LANGFUSE_PUBLIC_KEY: process.env.LANGFUSE_PUBLIC_KEY || undefined,
     LANGFUSE_SECRET_KEY: process.env.LANGFUSE_SECRET_KEY || undefined,
     LANGFUSE_BASE_URL: process.env.LANGFUSE_BASE_URL || undefined,
+    CRAWL_ENABLED: process.env.CRAWL_ENABLED || undefined,
+    CRAWL_PER_SWEEP: process.env.CRAWL_PER_SWEEP || undefined,
+    CRAWL_REFRESH_DAYS: process.env.CRAWL_REFRESH_DAYS || undefined,
     DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
     SENTRY_DSN: process.env.SENTRY_DSN || undefined,
     SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,

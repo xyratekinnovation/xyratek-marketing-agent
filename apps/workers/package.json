@@ -32,8 +32,10 @@
     "@xyratek/config": "workspace:*",
     "@xyratek/db": "workspace:*",
     "bullmq": "^6.7.14",
+    "drizzle-orm": "^0.45.4",
     "ioredis": "^6.1.1",
-    "pino": "^10.0.0"
+    "pino": "^10.0.0",
+    "undici": "^7.30.5"
   },
   "devDependencies": {
     "@types/node": "^22",

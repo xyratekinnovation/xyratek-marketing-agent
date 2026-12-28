@@ -7,6 +7,8 @@ export const QUEUE_PREFIX = "xyratek";
 export const QUEUES = {
   /** Housekeeping and checks. */
   system: "system",
+  /** Reading brands' public websites (apps/workers/src/crawler). */
+  crawl: "crawl",
 } as const;
 
 export interface JobTypes {
@@ -17,6 +19,17 @@ export interface JobTypes {
       | { skipped: false; text: string; provider: string; model: string; costUsd: number; traceId?: string }
       /** No provider for the role has an API key: nothing to test yet. */
       | { skipped: true; reason: string };
+  };
+  "crawl-company": {
+    data: { workspaceId: string; companyId: string };
+    result:
+      | { skipped: false; status: "ok" | "blocked_by_robots" | "unreachable" | "error"; signals: number }
+      | { skipped: true; reason: string };
+  };
+  /** Runs every few minutes and queues brands that are due a crawl. */
+  "crawl-sweep": {
+    data: Record<string, never>;
+    result: { queued: number };
   };
 }
 

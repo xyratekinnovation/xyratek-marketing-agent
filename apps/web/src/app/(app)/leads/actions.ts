@@ -15,3 +15,9 @@ export async function leadAction(leadIds: string[], action: "assign_to_me" | "un
 export async function exportLeadsAction(query: LeadQuery) {
   return leadsApi.export(query);
 }
+
+export async function websiteCheckAction(companyId: string) {
+  const r = await leadsApi.requestWebsiteCheck(companyId);
+  if (!r.error) revalidatePath(`/leads/${companyId}`);
+  return r;
+}

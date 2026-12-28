@@ -29,6 +29,13 @@
       "when": 1797496244851,
       "tag": "0003_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798439427814,
+      "tag": "0004_crawler",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Ban, ExternalLink, ShieldAlert, ShieldCheck, UserCheck } from "lucide-react";
+import { ArrowLeft, Ban, ExternalLink, RefreshCw, ShieldAlert, ShieldCheck, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -26,7 +26,15 @@ type Action = "assign_to_me" | "do_not_contact";
 
 export interface CompanyEditor {
   act: (leadIds: string[], action: Action) => Promise<{ error?: string }>;
+  checkWebsite: (companyId: string) => Promise<{ error?: string }>;
 }
+
+const CHECK_STATUS: Record<string, string> = {
+  ok: "Read",
+  blocked_by_robots: "Left alone: the site asks bots not to read it",
+  unreachable: "Could not be reached",
+  error: "Could not be read",
+};
 
 const VERIFIED: Record<
   CompanyView["contacts"][number]["verified"],
@@ -47,6 +55,19 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
   const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string }>();
   const scored = c.recommended && c.fit[c.recommended] != null;
+
+  function checkWebsite() {
+    if (!editor) return;
+    start(async () => {
+      const r = await editor.checkWebsite(c.id);
+      setMessage(
+        r.error
+          ? { tone: "bad", text: r.error }
+          : { tone: "ok", text: "Website check asked for. The crawler reads it within about 5 minutes." },
+      );
+      if (!r.error) router.refresh();
+    });
+  }
 
   function run(action: Action) {
     if (!editor) return;
@@ -190,7 +211,32 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
             )}
           </Panel>
 
-          <Panel title="Store profile">
+          <Panel
+            title="Store profile"
+            action={
+              canEdit &&
+              c.websiteCheck &&
+              (c.websiteCheck.requested ? (
+                <span className="text-[13px] text-muted">Check asked for; within about 5 minutes</span>
+              ) : (
+                <Button size="sm" onClick={checkWebsite} disabled={pending}>
+                  <RefreshCw size={14} /> Check website now
+                </Button>
+              ))
+            }
+          >
+            {c.websiteCheck && (
+              <p className="-mt-1 mb-4 text-[13px] text-muted">
+                {c.websiteCheck.checkedAt ? (
+                  <>
+                    Website last checked {c.websiteCheck.checkedAt.slice(0, 10)}:{" "}
+                    {CHECK_STATUS[c.websiteCheck.status ?? ""] ?? c.websiteCheck.status}. {c.websiteCheck.note}
+                  </>
+                ) : (
+                  "The website has not been checked yet. New brands are checked within a few minutes of being added."
+                )}
+              </p>
+            )}
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
               {c.facts.map(([k, v]) => (
                 <div key={k}>
