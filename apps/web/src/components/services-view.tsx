@@ -16,6 +16,7 @@ import {
   type ServiceCard,
   type ServicesData,
 } from "@/lib/services";
+import { Term } from "@/components/help";
 
 type Result = { error?: string };
 
@@ -65,6 +66,8 @@ export function ServicesView({
   return (
     <>
       <PageHeader
+        guide="services"
+        sample={sample}
         title="Services and ICPs"
         description="What we sell and who we sell it to. The agents read this page: change it here and the next run looks for different brands and cites different proof."
         actions={
@@ -119,7 +122,11 @@ function LeadServiceCard({ service: s, editor }: { service: ServiceCard; editor?
   return (
     <Panel
       title={s.offer ? <OfferDot offer={s.offer} label={false} /> : s.name}
-      action={<Badge tone="teal">Lead offer</Badge>}
+      action={
+        <Badge tone="teal">
+          <Term k="leadOffer">Lead offer</Term>
+        </Badge>
+      }
     >
       {mode === "service" && editor ? (
         <ServiceForm service={s} editor={editor} onDone={() => setMode("view")} />
@@ -141,7 +148,9 @@ function LeadServiceCard({ service: s, editor }: { service: ServiceCard; editor?
           {activeIcps.map((icp) => (
             <div key={icp.id} className="mt-5">
               <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-[13px] font-semibold">{activeIcps.length > 1 ? icp.name : "Ideal customer"}</h3>
+                <h3 className="text-[13px] font-semibold">
+                  {activeIcps.length > 1 ? icp.name : <Term k="icp">Ideal customer</Term>}
+                </h3>
                 {editor && (
                   <button
                     type="button"

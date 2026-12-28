@@ -18,6 +18,7 @@ import {
 } from "@/components/ui";
 import { COUNTRIES, OFFERS, STATUS_LABEL, companies } from "@/lib/mock-data";
 import type { Country, LeadStatus, Offer, Tier } from "@/lib/types";
+import { Term } from "@/components/help";
 
 type SortKey = "fit" | "name" | "added";
 
@@ -70,6 +71,7 @@ export default function Leads() {
   return (
     <>
       <PageHeader
+        guide="leads"
         title="Leads"
         description={`${companies.length} D2C brands in the sample. Each bar group shows fit for configurator, 3D website and automation.`}
         actions={
@@ -202,9 +204,13 @@ export default function Leads() {
                 <th className="px-3 py-3 font-semibold">Country</th>
                 <th className="px-3 py-3 font-semibold">Category</th>
                 <th className="px-3 py-3 font-semibold">Store</th>
-                <th className="px-3 py-3 font-semibold">Fit by offer</th>
+                <th className="px-3 py-3 font-semibold">
+                  <Term k="fitScore">Fit by offer</Term>
+                </th>
                 <th className="px-3 py-3 font-semibold">Recommended</th>
-                <th className="px-3 py-3 font-semibold">Tier</th>
+                <th className="px-3 py-3 font-semibold">
+                  <Term k="tier" />
+                </th>
                 <th className="px-3 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Owner</th>
               </tr>

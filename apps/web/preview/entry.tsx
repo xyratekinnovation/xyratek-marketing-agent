@@ -16,6 +16,7 @@ import Agents from "@/app/(app)/agents/page";
 import { ServicesView } from "@/components/services-view";
 import ImportPage from "@/app/(app)/import/page";
 import { SettingsView } from "@/components/settings-view";
+import { GlossaryView, HandbookView } from "@/components/help-pages";
 import { LoginView } from "@/components/login-view";
 import { Panel } from "@/components/ui";
 import { companies } from "@/lib/mock-data";
@@ -64,6 +65,8 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/services": Services,
   "/import": ImportPage,
   "/settings": Settings,
+  "/help": HandbookView,
+  "/help/glossary": GlossaryView,
 };
 
 function render(path: string) {

@@ -70,6 +70,7 @@ export default function NewCampaign() {
   return (
     <>
       <PageHeader
+        guide="newCampaign"
         title="New campaign"
         description="Pick the offer, choose who to reach, set the sequence. The agents write each message for each brand."
       />

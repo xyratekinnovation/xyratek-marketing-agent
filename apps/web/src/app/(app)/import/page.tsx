@@ -24,6 +24,7 @@ export default function ImportPage() {
   return (
     <>
       <PageHeader
+        guide="import"
         title="Import leads"
         description="Bring in brands from a file or a data provider. Duplicates are matched by website, and every email is verified before it can be contacted."
       />

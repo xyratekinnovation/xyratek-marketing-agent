@@ -11,6 +11,7 @@ export default function Pipeline() {
   return (
     <>
       <PageHeader
+        guide="pipeline"
         title="Pipeline"
         description={`${open.length} open opportunities worth ${inrLakh(open.reduce((a, d) => a + d.valueInr, 0))}. ${won.length} won so far, worth ${inrLakh(won.reduce((a, d) => a + d.valueInr, 0))}.`}
       />

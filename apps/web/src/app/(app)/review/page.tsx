@@ -120,7 +120,7 @@ export default function ReviewQueue() {
   if (!current || !company || !contact) {
     return (
       <>
-        <PageHeader title="Review queue" />
+        <PageHeader title="Review queue" guide="review" />
         <EmptyState
           title="Queue cleared"
           body={`You approved ${done.approved} and rejected ${done.rejected} drafts. New drafts arrive as the Content agent finishes research.`}
@@ -137,6 +137,7 @@ export default function ReviewQueue() {
   return (
     <>
       <PageHeader
+        guide="review"
         title="Review queue"
         description="Every first message is checked by a person before it is sent. Approve, edit or reject; your edits teach the Content agent."
         actions={

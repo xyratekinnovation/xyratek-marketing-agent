@@ -59,6 +59,7 @@ export default function InboxPage() {
   return (
     <>
       <PageHeader
+        guide="inbox"
         title="Inbox"
         description="Replies from every mailbox in one place. The Outreach agent sorts each one and drafts an answer; you send it."
       />

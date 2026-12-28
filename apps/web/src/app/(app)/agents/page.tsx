@@ -61,6 +61,7 @@ export default function Agents() {
   return (
     <>
       <PageHeader
+        guide="agents"
         title="Agent console"
         description="What each agent is doing, what it costs and when it last failed. Any agent can be paused without stopping the others."
       />

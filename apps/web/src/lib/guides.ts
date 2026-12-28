@@ -1,0 +1,370 @@
+// The help shown on every page: what it is for, who uses it, step by step, and what AI does there.
+// Written for teammates who are not technical. Edit the words here; every page, the Team handbook
+// and the "AI on this page" labels read from this one file.
+//
+// Keep it true: say "Not built yet" for work that is still planned, and give the PR that builds it.
+import type { ModelRole } from "@xyratek/ai/catalog";
+import type { Role } from "@/components/account";
+
+export type GuideKey =
+  | "dashboard"
+  | "review"
+  | "inbox"
+  | "leads"
+  | "company"
+  | "pipeline"
+  | "campaigns"
+  | "newCampaign"
+  | "content"
+  | "analytics"
+  | "agents"
+  | "services"
+  | "import"
+  | "settings";
+
+export interface AiTask {
+  /** What the AI does, in a few words. */
+  task: string;
+  /** Which model role does it; the label shows the models from the gateway's own list. */
+  role: ModelRole;
+  /** "personal": sees names or job titles, so only models that do not train on inputs may do it. */
+  data: "public" | "personal";
+  /** One sentence: what it reads and what it produces. */
+  detail: string;
+  /** Not built yet: the pull request that builds it. */
+  plannedIn?: string;
+}
+
+export interface Guide {
+  title: string;
+  /** One sentence: why this page exists. */
+  purpose: string;
+  /** Who works here and how often. */
+  who: { roles: Role[]; when: string };
+  /** What to do, in order. Each step starts with a verb. */
+  steps: string[];
+  /** AI used on this page. Empty means no AI: say what does the work instead in noAi. */
+  ai: AiTask[];
+  noAi?: string;
+  /** Common problems and what to do. */
+  problems?: { if: string; then: string }[];
+  /** Whether the page shows real data yet. */
+  data: "live" | "partly" | "sample" | "none";
+  /** For "partly": which parts are live. */
+  liveNote?: string;
+}
+
+export const GUIDES: Record<GuideKey, Guide> = {
+  dashboard: {
+    title: "Dashboard",
+    purpose: "Your starting point: what needs you today, and whether everything else is running.",
+    who: { roles: ["admin", "growth_manager", "reviewer", "viewer"], when: "Every morning, 2 minutes" },
+    steps: [
+      "Read the My work today list. It changes with your role.",
+      "Open the first item and finish it before starting the next.",
+      "Glance at the numbers. A sudden drop in replies or a rise in bounces is worth telling the growth manager.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. It counts what the other pages hold.",
+    data: "sample",
+  },
+
+  review: {
+    title: "Review queue",
+    purpose:
+      "Check every first email the AI writes before it can be sent. Nothing reaches a brand without a person's approval.",
+    who: { roles: ["reviewer", "growth_manager", "admin"], when: "Every working day, about 20 minutes" },
+    steps: [
+      "Open the first draft. The brand's facts and their sources are beside it.",
+      "Check every claim in the email against those sources. If a fact has no source, remove it.",
+      "Check the person: right company, sensible job title, email marked verified.",
+      "Fix the wording if needed. Keep it short, polite and specific to the brand.",
+      "Press Approve. The email waits for the next send window; it is not sent at once.",
+      "If the brand or person is wrong, press Reject and pick the reason. Reasons teach the system.",
+    ],
+    ai: [
+      {
+        task: "Writes each draft",
+        role: "fast",
+        data: "personal",
+        detail:
+          "Reads the brand research, the offer's proof points and the contact's name and job title, and writes a first email.",
+        plannedIn: "PR 19",
+      },
+    ],
+    problems: [
+      {
+        if: "A draft claims something you cannot find in the sources",
+        then: "Delete the claim, or reject with “Wrong facts”.",
+      },
+      { if: "The contact is a generic inbox or the wrong role", then: "Reject with “Wrong person”." },
+      { if: "The email is marked risky", then: "Do not approve. Press Re-verify and it comes back when it passes." },
+      { if: "You are unsure", then: "Leave it in the queue and ask the growth manager. Unsent is always safe." },
+    ],
+    data: "sample",
+  },
+
+  inbox: {
+    title: "Inbox",
+    purpose: "Answer replies from brands quickly. Every mailbox's replies arrive here, already sorted.",
+    who: { roles: ["growth_manager", "admin"], when: "Twice a day, morning and afternoon" },
+    steps: [
+      "Start with replies marked Interested: answer them the same day.",
+      "Read the suggested answer. Change it so it sounds like you, then send it.",
+      "For “Not now”, set a follow-up date instead of answering.",
+      "Opt-outs are handled automatically: the address is blocked from all future sending. Do not reply to argue.",
+      "If someone is upset, reply politely, apologise once, and confirm they will not hear from us again.",
+    ],
+    ai: [
+      {
+        task: "Sorts each reply",
+        role: "fast",
+        data: "personal",
+        detail: "Reads the reply and labels it Interested, Not now, Wrong person, Opt-out or Other.",
+        plannedIn: "PR 23",
+      },
+      {
+        task: "Suggests an answer",
+        role: "fast",
+        data: "personal",
+        detail: "Writes a draft answer from the conversation and the offer. A person always sends it.",
+        plannedIn: "after launch",
+      },
+    ],
+    problems: [
+      { if: "A reply is sorted wrongly", then: "Change the label. The correction is recorded." },
+      {
+        if: "Someone asks how we got their email",
+        then: "Say where it came from (shown on the contact), and offer to remove them.",
+      },
+    ],
+    data: "sample",
+  },
+
+  leads: {
+    title: "Leads",
+    purpose: "Every brand the system has found, with how well it fits each of our three offers.",
+    who: {
+      roles: ["growth_manager", "admin", "reviewer", "viewer"],
+      when: "When planning a campaign, or checking quality",
+    },
+    steps: [
+      "Filter by country, offer or tier to see one group.",
+      "Sort by fit score to see the strongest brands first.",
+      "Open a brand to see its research, signals and contacts (Company 360).",
+      "If a brand clearly does not fit, mark it so it is never contacted.",
+    ],
+    ai: [
+      {
+        task: "Researches each brand",
+        role: "bulk",
+        data: "public",
+        detail: "Reads the brand's public website and listings and writes a short summary with sources.",
+        plannedIn: "PR 15",
+      },
+      {
+        task: "Scores fit for each offer",
+        role: "bulk",
+        data: "public",
+        detail: "Compares the research with the ideal customer rules and gives a score from 0 to 100 with reasons.",
+        plannedIn: "PR 16",
+      },
+    ],
+    problems: [
+      {
+        if: "A score looks wrong",
+        then: "Open the brand and read the reasons. If the rules are the problem, change them in Services and ICPs.",
+      },
+    ],
+    data: "sample",
+  },
+
+  company: {
+    title: "Company 360",
+    purpose: "Everything we know about one brand: research, buying signals, contacts, scores and history.",
+    who: {
+      roles: ["growth_manager", "reviewer", "admin", "viewer"],
+      when: "Before approving a draft or answering a reply",
+    },
+    steps: [
+      "Read the research summary, then open at least one source link.",
+      "Check the signals: each has a date and a source.",
+      "Check the contacts: verified email, and the reason we may contact them (lawful basis).",
+      "Read the score reasons for the recommended offer.",
+    ],
+    ai: [
+      {
+        task: "Research summary and scores",
+        role: "bulk",
+        data: "public",
+        detail: "The same research and scoring as on the Leads page, shown in full for one brand.",
+        plannedIn: "PR 15–16",
+      },
+    ],
+    problems: [
+      {
+        if: "A contact says “Blocked: consent required”",
+        then: "Do not contact them. UK rules need consent for that person.",
+      },
+    ],
+    data: "sample",
+  },
+
+  pipeline: {
+    title: "Pipeline",
+    purpose: "Brands that replied with interest, from first meeting to signed project.",
+    who: { roles: ["growth_manager", "admin"], when: "Weekly review, and after every call" },
+    steps: [
+      "After each call, move the card to its new stage.",
+      "Add the expected value and the next step with a date.",
+      "Close cards as Won or Lost, with the reason. Reasons improve targeting.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. People move every card.",
+    data: "sample",
+  },
+
+  campaigns: {
+    title: "Campaigns",
+    purpose: "One campaign is one offer, sent to one group of brands in one country, with a set sequence of emails.",
+    who: { roles: ["growth_manager", "admin"], when: "Weekly" },
+    steps: [
+      "Check each running campaign's sent, reply and bounce numbers.",
+      "Pause a campaign whose bounces go above 3% or whose replies are mostly negative, and tell the admin.",
+      "Start a new campaign with New campaign.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. It shows results; the AI writes the messages in the Review queue.",
+    data: "sample",
+  },
+
+  newCampaign: {
+    title: "New campaign",
+    purpose: "Set up who to reach, with which offer, and how many follow-ups.",
+    who: { roles: ["growth_manager", "admin"], when: "When starting a new offer or country" },
+    steps: [
+      "Pick the offer and the country.",
+      "Pick the ideal customer profile. The count shows how many brands fit.",
+      "Choose the sequence: usually a first email and two follow-ups, 4 and 9 days later.",
+      "Set the daily limit. Start low: 15–20 a day per mailbox.",
+      "Create it as a draft. Drafts appear in the Review queue; nothing is sent until they are approved.",
+    ],
+    ai: [
+      {
+        task: "Suggests the audience and sequence",
+        role: "fast",
+        data: "public",
+        detail: "Looks at the offer, the rules and past results and suggests who to reach and when to follow up.",
+        plannedIn: "PR 18",
+      },
+    ],
+    data: "sample",
+  },
+
+  content: {
+    title: "Content studio",
+    purpose: "LinkedIn posts, proposals and briefs written from our service sheets and results.",
+    who: { roles: ["growth_manager", "admin"], when: "Weekly" },
+    steps: [
+      "Pick what you need: a post, a proposal or a brief.",
+      "Read the draft and check every claim is true for our work.",
+      "Edit it into your own voice, then copy it out to publish. Nothing is published from here.",
+    ],
+    ai: [
+      {
+        task: "Drafts posts, proposals and briefs",
+        role: "bulk",
+        data: "public",
+        detail:
+          "Writes from the service pitch, proof points and anonymous campaign results. Never sees prospects' details.",
+        plannedIn: "after launch",
+      },
+    ],
+    problems: [{ if: "A draft names a client", then: "Remove the name unless the client has agreed in writing." }],
+    data: "sample",
+  },
+
+  analytics: {
+    title: "Analytics",
+    purpose: "Whether outreach is working: sends, replies, meetings and cost, by offer and country.",
+    who: { roles: ["admin", "growth_manager"], when: "Weekly" },
+    steps: [
+      "Compare reply rates by offer and country. At the start, 0.5–1% positive replies is a realistic target.",
+      "Check cost per meeting against the budget.",
+      "Share one finding at the weekly meeting, and decide one change.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. It adds up what happened.",
+    data: "sample",
+  },
+
+  agents: {
+    title: "Agent console",
+    purpose: "Every AI run: what it did, which model it used, what it cost and whether it failed.",
+    who: { roles: ["admin"], when: "Daily glance, and whenever something looks wrong" },
+    steps: [
+      "Look for red Failed runs. Open one to see the error.",
+      "Check this month's AI spend against the limit in Settings.",
+      "Pause one agent if it misbehaves; the others keep running.",
+    ],
+    ai: [],
+    noAi: "This page shows the AI's work; it does none itself. Each row names the model that ran.",
+    data: "sample",
+  },
+
+  services: {
+    title: "Services and ICPs",
+    purpose: "What we sell and who we sell it to. The agents read this page to choose brands and the proof to cite.",
+    who: { roles: ["admin", "growth_manager"], when: "When an offer changes, or results show the wrong brands" },
+    steps: [
+      "Read each lead offer's ideal customer rules.",
+      "To change who is targeted, press Edit ICP and change the rules.",
+      "Press Check matches to see how many brands fit before you save.",
+      "Save. The next agent run uses the new rules.",
+      "Keep proof points true and checkable: drafts quote them as facts.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. Check matches compares the rules with the brands; it is plain logic, not AI.",
+    problems: [
+      {
+        if: "Check matches finds 0 brands",
+        then: "A rule is too strict. Read the “Left out by one rule” list to see which one.",
+      },
+      { if: "You cannot see the Edit buttons", then: "Only admins and growth managers can change this page." },
+    ],
+    data: "live",
+  },
+
+  import: {
+    title: "Import leads",
+    purpose: "Bring in brands from a spreadsheet or a data provider.",
+    who: { roles: ["growth_manager", "admin"], when: "When you have a new list" },
+    steps: [
+      "Save your sheet as CSV with a website column. Website is how duplicates are found.",
+      "Upload it and match each column to a field.",
+      "Read the preview: new brands, duplicates and rows with problems.",
+      "Import. Emails are verified before anyone can be contacted.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. Matching and checks are rules.",
+    problems: [{ if: "Many rows are duplicates", then: "That is fine: existing brands are updated, not added twice." }],
+    data: "sample",
+  },
+
+  settings: {
+    title: "Settings",
+    purpose:
+      "Team and roles, sending mailboxes, compliance rules, opt-outs, spending limits and the record of every change.",
+    who: { roles: ["admin"], when: "When someone joins or leaves, or a limit needs changing" },
+    steps: [
+      "Invite teammates with their Google account email and the right role.",
+      "Remove people the day they leave.",
+      "Check the spending limits each month.",
+      "Use the audit log to see who changed what.",
+    ],
+    ai: [],
+    noAi: "No AI on this page.",
+    data: "partly",
+    liveNote: "Team and roles is live; the other sections still show sample data.",
+  },
+};

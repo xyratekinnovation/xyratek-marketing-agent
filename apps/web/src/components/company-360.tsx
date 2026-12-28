@@ -51,6 +51,7 @@ export function Company360({ id }: { id: string }) {
         <ArrowLeft size={15} /> All leads
       </Link>
       <PageHeader
+        guide="company"
         title={c.name}
         description={`${c.category} brand in ${c.city}, ${COUNTRIES[c.country].name}. ${c.domain}`}
         actions={

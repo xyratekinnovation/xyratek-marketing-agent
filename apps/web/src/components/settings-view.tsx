@@ -27,6 +27,7 @@ export function SettingsView({ team }: { team: ReactNode }) {
   return (
     <>
       <PageHeader
+        guide="settings"
         title="Settings"
         description="Who can do what, where email is sent from, and the rules every message must pass."
       />

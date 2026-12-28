@@ -11,6 +11,7 @@ export default function Analytics() {
   return (
     <>
       <PageHeader
+        guide="analytics"
         title="Analytics"
         description="Results since the first send on 9 November. Cost includes data, tools, mailboxes and AI usage."
       />

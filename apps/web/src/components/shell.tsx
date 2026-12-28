@@ -5,9 +5,11 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
   BarChart3,
+  BookOpen,
   Bot,
   Boxes,
   CheckCheck,
+  CircleHelp,
   Gauge,
   Inbox,
   KanbanSquare,
@@ -21,6 +23,7 @@ import {
   X,
 } from "lucide-react";
 import { type Account, AccountMenu, AccountProvider, can } from "./account";
+import { SampleOnlyProvider } from "./help";
 import { cx, Logo } from "./ui";
 import { drafts, replies } from "@/lib/mock-data";
 
@@ -60,11 +63,19 @@ const NAV: {
       { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
+  {
+    group: "Help",
+    items: [
+      { href: "/help", label: "Team handbook", icon: BookOpen },
+      { href: "/help/glossary", label: "Glossary", icon: CircleHelp },
+    ],
+  },
 ];
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const path = usePathname();
-  const isActive = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
+  const isActive = (href: string) =>
+    href === "/" || href === "/help" ? path === href : path === href || path.startsWith(href + "/");
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 pb-6">
       {NAV.map((g) => (
@@ -184,9 +195,6 @@ export function Shell({
           />
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <span className="hidden rounded-md border border-amber-100 bg-amber-50 px-2 py-1 text-[12px] font-semibold text-amber-700 md:inline">
-            Sample data
-          </span>
           <button
             onClick={() => setSending((s) => !s)}
             disabled={account ? !can(account.role, "pause_sending") : false}
@@ -227,7 +235,9 @@ export function Shell({
             {notice}
           </p>
         )}
-        <AccountProvider value={account ?? null}>{children}</AccountProvider>
+        <AccountProvider value={account ?? null}>
+          <SampleOnlyProvider value={!account}>{children}</SampleOnlyProvider>
+        </AccountProvider>
       </main>
     </div>
   );
