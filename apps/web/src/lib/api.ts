@@ -218,3 +218,30 @@ export const leadsApi = {
     }
   },
 };
+
+export type ImportPreview = Schemas["PreviewResponse"];
+export type ImportResult = Schemas["ImportResponse"];
+export type ImportRequest = Schemas["ImportBody"];
+
+export const importsApi = {
+  async preview(body: ImportRequest): Promise<{ data?: ImportPreview; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/imports/preview", { body });
+      return data ? { data } : { error: error?.error.message ?? "Could not read the file." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+  async run(body: ImportRequest): Promise<{ data?: ImportResult; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/imports", { body });
+      return data ? { data } : { error: error?.error.message ?? "Could not import the file." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+};

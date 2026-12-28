@@ -26,7 +26,7 @@ To see real data on the Services screen, set `NEXT_PUBLIC_API_URL=http://localho
 
 Every `/v1` route uses `AuthGuard`: the caller must send a session (from the web app's sign-in) as `Authorization: Bearer <token>` or the session cookie, and be a member of the workspace (the `x-workspace-id` header, or their first). Admin-only routes add `@Roles("admin")`. Controllers read the caller with `@CurrentCaller()`: user, workspace and role. See `docs/sign-in.md`.
 
-Endpoints so far: `GET /v1/me`, the services, ICP, leads and company endpoints below, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
+Endpoints so far: `GET /v1/me`, the services, ICP, leads, company and import endpoints below, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
 
 ## Services and ideal customer profiles (ICPs)
 
@@ -55,6 +55,15 @@ Nothing is deleted: services and ICPs are switched off, so past leads keep their
 | `POST /v1/leads/export`  | admin, growth manager | The filtered list as CSV, up to 5,000 rows, never with contact details                                                                               |
 
 "Do not contact" adds the brand's domain to the suppression list, which the compliance gate checks before every send. Viewers see contact emails masked. Assignments, do-not-contact and exports are written to the audit log (an export records the row count and which filters were used, not the rows). CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets do not run them as formulas.
+
+## Lead imports
+
+| Endpoint                   | Who                   | What                                                                                                |
+| -------------------------- | --------------------- | --------------------------------------------------------------------------------------------------- |
+| `POST /v1/imports/preview` | admin, growth manager | What importing a CSV would do: guessed columns, counts, per-row results. Saves nothing              |
+| `POST /v1/imports`         | admin, growth manager | Import it: new brands (each with a Discovered lead), new contacts, blanks filled on existing brands |
+
+The body carries the file text (up to 5,000 rows; JSON requests may be up to 4 MB), a `sourceNote` saying where the list came from, an optional column `mapping`, a `defaultCountry` and `ukCorporate`. Brands are matched by normalised website; rows without a website, outside India, the UAE and the UK, or on the do-not-contact list are skipped with a reason. Contacts get a lawful basis by fixed rules: legitimate interest in India and the UAE; in the UK only when the importer confirms they are corporate subscribers, and never for free webmail. Each contact's `basisNote` records the file, the date and the source. One import runs at a time per workspace. The audit entry holds the file name and counts, never rows. The rules live in `apps/api/src/imports/plan.ts` and have unit tests; the privacy-law review (team task 9) should confirm them.
 
 ## Typed client (packages/api-client)
 

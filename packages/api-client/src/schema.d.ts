@@ -38,6 +38,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/imports/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** What importing this file would do; saves nothing */
+    post: operations["previewImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/imports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Import the file: add new brands and contacts, fill blanks */
+    post: operations["runImport"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/me": {
     parameters: {
       query?: never;
@@ -315,6 +349,83 @@ export interface components {
     };
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
+    };
+    MappingDto: {
+      name?: number | null;
+      website?: number | null;
+      country?: number | null;
+      city?: number | null;
+      category?: number | null;
+      platform?: number | null;
+      contactName?: number | null;
+      contactTitle?: number | null;
+      contactEmail?: number | null;
+    };
+    ImportBody: {
+      /** @example trade-fair-dec.csv */
+      fileName: string;
+      /** @description The file's text. Up to 5,000 rows. */
+      csv: string;
+      /** @description Where the list came from, in words. Saved with every contact for data requests. */
+      sourceNote: string;
+      /** @description Column per field. Left out: guessed from the headers. */
+      mapping?: components["schemas"]["MappingDto"];
+      /** @enum {string|null} */
+      defaultCountry?: "IN" | "AE" | "GB" | null;
+      /** @description UK contacts work for limited companies (corporate subscribers). */
+      ukCorporate?: boolean;
+    };
+    FieldDto: {
+      /** @enum {string} */
+      field:
+        | "name"
+        | "website"
+        | "country"
+        | "city"
+        | "category"
+        | "platform"
+        | "contactName"
+        | "contactTitle"
+        | "contactEmail";
+      label: string;
+      required: boolean;
+    };
+    SummaryDto: {
+      rows: number;
+      newBrands: number;
+      existingBrands: number;
+      skipped: number;
+      newContacts: number;
+      /** @description UK contacts saved but blocked until consent is recorded. */
+      blockedContacts: number;
+    };
+    RowResultDto: {
+      row: number;
+      /** @enum {string} */
+      status: "new" | "existing" | "merged" | "skipped";
+      name: string;
+      domain: string | null;
+      /** @enum {string} */
+      country?: "IN" | "AE" | "GB";
+      /** @description Why the row was skipped. */
+      reason?: string;
+      /** @description Anything to know about the row's contact. */
+      note?: string;
+    };
+    PreviewResponse: {
+      headers: string[];
+      mapping: components["schemas"]["MappingDto"];
+      fields: components["schemas"]["FieldDto"][];
+      /** @description The first three rows, to help choose columns. */
+      sample: string[][];
+      summary: components["schemas"]["SummaryDto"];
+      /** @description Skipped rows first, then rows with notes, up to 200. */
+      rows: components["schemas"]["RowResultDto"][];
+    };
+    ImportResponse: {
+      summary: components["schemas"]["SummaryDto"];
+      /** @description Blank fields filled on brands already in the workspace. */
+      updatedBrands: number;
     };
     WorkspaceDto: {
       /** Format: uuid */
@@ -725,6 +836,84 @@ export interface operations {
         };
       };
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  previewImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PreviewResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  runImport: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ImportBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ImportResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
         headers: {
           [name: string]: unknown;
         };

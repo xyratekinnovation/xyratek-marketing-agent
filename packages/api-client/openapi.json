@@ -51,6 +51,106 @@
         "tags": ["health"]
       }
     },
+    "/v1/imports/preview": {
+      "post": {
+        "operationId": "previewImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What importing this file would do; saves nothing",
+        "tags": ["imports"]
+      }
+    },
+    "/v1/imports": {
+      "post": {
+        "operationId": "runImport",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Import the file: add new brands and contacts, fill blanks",
+        "tags": ["imports"]
+      }
+    },
     "/v1/me": {
       "get": {
         "operationId": "getMe",
@@ -953,6 +1053,219 @@
           }
         },
         "required": ["error"]
+      },
+      "MappingDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "number",
+            "nullable": true
+          },
+          "website": {
+            "type": "number",
+            "nullable": true
+          },
+          "country": {
+            "type": "number",
+            "nullable": true
+          },
+          "city": {
+            "type": "number",
+            "nullable": true
+          },
+          "category": {
+            "type": "number",
+            "nullable": true
+          },
+          "platform": {
+            "type": "number",
+            "nullable": true
+          },
+          "contactName": {
+            "type": "number",
+            "nullable": true
+          },
+          "contactTitle": {
+            "type": "number",
+            "nullable": true
+          },
+          "contactEmail": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      },
+      "ImportBody": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "trade-fair-dec.csv"
+          },
+          "csv": {
+            "type": "string",
+            "description": "The file's text. Up to 5,000 rows."
+          },
+          "sourceNote": {
+            "type": "string",
+            "description": "Where the list came from, in words. Saved with every contact for data requests."
+          },
+          "mapping": {
+            "description": "Column per field. Left out: guessed from the headers.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingDto"
+              }
+            ]
+          },
+          "defaultCountry": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"],
+            "nullable": true
+          },
+          "ukCorporate": {
+            "type": "boolean",
+            "description": "UK contacts work for limited companies (corporate subscribers)."
+          }
+        },
+        "required": ["fileName", "csv", "sourceNote"]
+      },
+      "FieldDto": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "name",
+              "website",
+              "country",
+              "city",
+              "category",
+              "platform",
+              "contactName",
+              "contactTitle",
+              "contactEmail"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          }
+        },
+        "required": ["field", "label", "required"]
+      },
+      "SummaryDto": {
+        "type": "object",
+        "properties": {
+          "rows": {
+            "type": "number"
+          },
+          "newBrands": {
+            "type": "number"
+          },
+          "existingBrands": {
+            "type": "number"
+          },
+          "skipped": {
+            "type": "number"
+          },
+          "newContacts": {
+            "type": "number"
+          },
+          "blockedContacts": {
+            "type": "number",
+            "description": "UK contacts saved but blocked until consent is recorded."
+          }
+        },
+        "required": ["rows", "newBrands", "existingBrands", "skipped", "newContacts", "blockedContacts"]
+      },
+      "RowResultDto": {
+        "type": "object",
+        "properties": {
+          "row": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["new", "existing", "merged", "skipped"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the row was skipped."
+          },
+          "note": {
+            "type": "string",
+            "description": "Anything to know about the row's contact."
+          }
+        },
+        "required": ["row", "status", "name", "domain"]
+      },
+      "PreviewResponse": {
+        "type": "object",
+        "properties": {
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mapping": {
+            "$ref": "#/components/schemas/MappingDto"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FieldDto"
+            }
+          },
+          "sample": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "The first three rows, to help choose columns."
+          },
+          "summary": {
+            "$ref": "#/components/schemas/SummaryDto"
+          },
+          "rows": {
+            "description": "Skipped rows first, then rows with notes, up to 200.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RowResultDto"
+            }
+          }
+        },
+        "required": ["headers", "mapping", "fields", "sample", "summary", "rows"]
+      },
+      "ImportResponse": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/SummaryDto"
+          },
+          "updatedBrands": {
+            "type": "number",
+            "description": "Blank fields filled on brands already in the workspace."
+          }
+        },
+        "required": ["summary", "updatedBrands"]
       },
       "WorkspaceDto": {
         "type": "object",
