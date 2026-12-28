@@ -81,6 +81,287 @@
         "tags": ["me"]
       }
     },
+    "/v1/leads": {
+      "get": {
+        "operationId": "listLeads",
+        "parameters": [
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["fit", "newest", "name"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Name, domain, city or category contains",
+            "schema": {}
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "discovered",
+                "researched",
+                "qualified",
+                "drafted",
+                "approved",
+                "in_sequence",
+                "replied",
+                "meeting",
+                "closed"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "name": "tier",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["A", "B", "C"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "offer",
+            "required": false,
+            "in": "query",
+            "description": "Recommended offer",
+            "schema": {
+              "enum": ["configurator", "site3d", "automation"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "country",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["IN", "AE", "GB"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Leads with their latest fit scores, filtered, sorted and paged",
+        "tags": ["leads"]
+      }
+    },
+    "/v1/leads/export": {
+      "post": {
+        "description": "Takes the same filters as listLeads in the body. Up to 5,000 rows. Recorded in the audit log.",
+        "operationId": "exportLeads",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The filtered leads as CSV, without contact details",
+        "tags": ["leads"]
+      }
+    },
+    "/v1/leads/actions": {
+      "post": {
+        "operationId": "leadAction",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeadActionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadActionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Assign, unassign or mark leads do not contact",
+        "tags": ["leads"]
+      }
+    },
+    "/v1/companies/{id}": {
+      "get": {
+        "operationId": "getCompany",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Everything about one brand: facts, leads and scores, people, signals",
+        "tags": ["leads"]
+      }
+    },
     "/v1/services": {
       "get": {
         "operationId": "listServices",
@@ -722,6 +1003,510 @@
           }
         },
         "required": ["id", "email", "name", "workspace", "workspaces"]
+      },
+      "FitDto": {
+        "type": "object",
+        "properties": {
+          "configurator": {
+            "type": "number",
+            "nullable": true
+          },
+          "site3d": {
+            "type": "number",
+            "nullable": true
+          },
+          "automation": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": ["configurator", "site3d", "automation"]
+      },
+      "LeadRowDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["shopify", "woocommerce", "magento", "custom", "unknown"]
+          },
+          "fit": {
+            "description": "Latest score per offer, 0 to 100; null when not scored yet.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FitDto"
+              }
+            ]
+          },
+          "recommendedOffer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"],
+            "nullable": true
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["A", "B", "C"],
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "discovered",
+              "researched",
+              "qualified",
+              "drafted",
+              "approved",
+              "in_sequence",
+              "replied",
+              "meeting",
+              "closed"
+            ]
+          },
+          "ownerUserId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "doNotContact": {
+            "type": "boolean",
+            "description": "The brand's domain is on the suppression list."
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "name",
+          "domain",
+          "country",
+          "city",
+          "category",
+          "platform",
+          "fit",
+          "recommendedOffer",
+          "tier",
+          "status",
+          "ownerUserId",
+          "ownerName",
+          "doNotContact",
+          "addedAt"
+        ]
+      },
+      "LeadListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeadRowDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Leads matching the filters, before paging."
+          },
+          "limit": {
+            "type": "number"
+          },
+          "offset": {
+            "type": "number"
+          }
+        },
+        "required": ["data", "total", "limit", "offset"]
+      },
+      "ExportResponse": {
+        "type": "object",
+        "properties": {
+          "csv": {
+            "type": "string",
+            "description": "CSV text: brands, scores and status. No contact details."
+          },
+          "rows": {
+            "type": "number"
+          }
+        },
+        "required": ["csv", "rows"]
+      },
+      "LeadActionBody": {
+        "type": "object",
+        "properties": {
+          "leadIds": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": ["assign_to_me", "unassign", "do_not_contact"]
+          }
+        },
+        "required": ["leadIds", "action"]
+      },
+      "LeadActionResponse": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number",
+            "description": "Leads the action applied to."
+          }
+        },
+        "required": ["updated"]
+      },
+      "ScoreDto": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "score": {
+            "type": "number"
+          },
+          "reasons": {
+            "description": "Why, in words.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modelVersion": {
+            "type": "string",
+            "description": "Rules version and model that produced the score."
+          },
+          "scoredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["offer", "score", "reasons", "modelVersion", "scoredAt"]
+      },
+      "CompanyLeadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "icpName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The ICP this lead is worked for."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "discovered",
+              "researched",
+              "qualified",
+              "drafted",
+              "approved",
+              "in_sequence",
+              "replied",
+              "meeting",
+              "closed"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["A", "B", "C"],
+            "nullable": true
+          },
+          "recommendedOffer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"],
+            "nullable": true
+          },
+          "ownerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "scores": {
+            "description": "Latest score per offer.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScoreDto"
+            }
+          }
+        },
+        "required": ["id", "icpName", "status", "tier", "recommendedOffer", "ownerName", "scores"]
+      },
+      "ContactDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "description": "Masked (k•••@brand.example) for Viewers."
+          },
+          "emailStatus": {
+            "type": "string",
+            "enum": ["unverified", "valid", "risky", "invalid"]
+          },
+          "lawfulBasis": {
+            "type": "string",
+            "enum": ["legitimate_interest", "consent", "blocked_consent_required"]
+          },
+          "basisNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "title", "email", "emailStatus", "lawfulBasis", "basisNote", "source"]
+      },
+      "SignalDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "label": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          },
+          "seenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supports": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["configurator", "site3d", "automation"]
+            }
+          }
+        },
+        "required": ["id", "label", "detail", "sourceUrl", "seenAt", "supports"]
+      },
+      "PitchDto": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "pitch": {
+            "type": "string"
+          }
+        },
+        "required": ["offer", "serviceName", "pitch"]
+      },
+      "EventDto": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["at", "text"]
+      },
+      "CompanyDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "city": {
+            "type": "string",
+            "nullable": true
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "platform": {
+            "type": "string",
+            "enum": ["shopify", "woocommerce", "magento", "custom", "unknown"]
+          },
+          "skuCount": {
+            "type": "number",
+            "nullable": true
+          },
+          "variantsPerProduct": {
+            "type": "number",
+            "nullable": true
+          },
+          "typicalOrderValue": {
+            "type": "number",
+            "nullable": true,
+            "description": "In the local currency."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "monthlyOrdersEstimate": {
+            "type": "number",
+            "nullable": true
+          },
+          "employeesRange": {
+            "type": "string",
+            "nullable": true
+          },
+          "marketplaces": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hasArViewer": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "offersCod": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "hasWhatsapp": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "source": {
+            "type": "string"
+          },
+          "doNotContact": {
+            "type": "boolean"
+          },
+          "addedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "leads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CompanyLeadDto"
+            }
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContactDto"
+            }
+          },
+          "signals": {
+            "description": "Newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SignalDto"
+            }
+          },
+          "pitch": {
+            "nullable": true,
+            "description": "The recommended offer's pitch from Services.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PitchDto"
+              }
+            ]
+          },
+          "timeline": {
+            "description": "What happened to this brand, newest first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EventDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "domain",
+          "country",
+          "city",
+          "category",
+          "platform",
+          "skuCount",
+          "variantsPerProduct",
+          "typicalOrderValue",
+          "currency",
+          "monthlyOrdersEstimate",
+          "employeesRange",
+          "marketplaces",
+          "hasArViewer",
+          "offersCod",
+          "hasWhatsapp",
+          "source",
+          "doNotContact",
+          "addedAt",
+          "leads",
+          "contacts",
+          "signals",
+          "pitch",
+          "timeline"
+        ]
       },
       "OrderValueDto": {
         "type": "object",

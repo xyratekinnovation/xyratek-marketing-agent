@@ -5,6 +5,16 @@ import { type ApiMe, type ApiRole, type ApiTeam, createApiClient, type Schemas }
 import { cookies, headers } from "next/headers";
 import { env } from "@/env";
 import { getAuth } from "@/lib/auth";
+import {
+  type CompanyView,
+  companyFromApi,
+  type LeadQuery,
+  type LeadsData,
+  leadsFromApi,
+  PAGE_SIZE,
+  sampleCompany,
+  sampleLeads,
+} from "@/lib/leads";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
 
 const TIMEOUT_MS = 3000;
@@ -136,6 +146,73 @@ export const servicesApi = {
     try {
       const { data, error } = await api.POST("/v1/icps/preview", { body: { rules: rules ?? {} } });
       return data ? { data } : { error: error?.error.message ?? "Could not check the rules." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+};
+
+/** The Leads page, filtered and paged by the API; sample data when the API cannot be reached. */
+export async function loadLeads(query: LeadQuery): Promise<LeadsData> {
+  const api = await client();
+  if (!api)
+    return sampleLeads(query, "Showing sample data. Set NEXT_PUBLIC_API_URL (or API_URL) in .env to load leads.");
+  try {
+    const { data, error } = await api.GET("/v1/leads", {
+      params: {
+        query: {
+          country: query.country,
+          offer: query.offer,
+          tier: query.tier,
+          status: query.status,
+          q: query.q,
+          sort: query.sort,
+          limit: PAGE_SIZE,
+          offset: query.offset,
+        },
+      },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (error) return sampleLeads(query, `Showing sample data. The API answered: ${error.error.message}`);
+    return leadsFromApi(data, query);
+  } catch {
+    return sampleLeads(query, `Showing sample data. The API at ${API_BASE} is not reachable; start it with pnpm dev.`);
+  }
+}
+
+export type CompanyState =
+  { state: "ok"; company: CompanyView } | { state: "not_found" } | { state: "error"; message: string };
+
+/** One brand for Company 360. Sample ids (co_…) always show sample data. */
+export async function loadCompany(id: string): Promise<CompanyState> {
+  const sample = sampleCompany(id);
+  if (sample) return { state: "ok", company: sample };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { state: "not_found" };
+  const api = await client();
+  if (!api) return { state: "error", message: "Sign in and set NEXT_PUBLIC_API_URL to see this brand." };
+  try {
+    const { data, error, response } = await api.GET("/v1/companies/{id}", {
+      params: { path: { id } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (data) return { state: "ok", company: companyFromApi(data) };
+    if (response.status === 404) return { state: "not_found" };
+    return { state: "error", message: error?.error.message ?? "Could not load this brand." };
+  } catch {
+    return { state: "error", message: `The API at ${API_BASE} is not reachable; start it with pnpm dev.` };
+  }
+}
+
+export const leadsApi = {
+  act: (leadIds: string[], action: "assign_to_me" | "unassign" | "do_not_contact") =>
+    act((api) => api.POST("/v1/leads/actions", { body: { leadIds, action } })),
+  async export(query: LeadQuery): Promise<{ csv?: string; rows?: number; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { offset: _offset, ...filters } = query;
+      const { data, error } = await api.POST("/v1/leads/export", { body: filters });
+      return data ? { csv: data.csv, rows: data.rows } : { error: error?.error.message ?? "Could not export." };
     } catch {
       return { error: "The API is not reachable. Try again in a moment." };
     }

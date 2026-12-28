@@ -26,7 +26,7 @@ To see real data on the Services screen, set `NEXT_PUBLIC_API_URL=http://localho
 
 Every `/v1` route uses `AuthGuard`: the caller must send a session (from the web app's sign-in) as `Authorization: Bearer <token>` or the session cookie, and be a member of the workspace (the `x-workspace-id` header, or their first). Admin-only routes add `@Roles("admin")`. Controllers read the caller with `@CurrentCaller()`: user, workspace and role. See `docs/sign-in.md`.
 
-Endpoints so far: `GET /v1/me`, the services and ICP endpoints below, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
+Endpoints so far: `GET /v1/me`, the services, ICP, leads and company endpoints below, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
 
 ## Services and ideal customer profiles (ICPs)
 
@@ -44,6 +44,17 @@ What we sell and who to sell it to. Everyone in the workspace can read them; adm
 Nothing is deleted: services and ICPs are switched off, so past leads keep their history. Rules are checked strictly (an unknown rule name is a 400, not a rule that silently does nothing), and empty lists are dropped. Every change writes an audit entry naming who changed which fields; pitches, proof and notes are never copied into the log.
 
 **How agents use them.** `loadTargeting(db, workspaceId)` from `@xyratek/db` returns the active lead offers with their active ICPs. `matchIcp(rules, company)` says whether a company fits, which rules it breaks, and which could not be checked yet because the fact is unknown (unknown facts never count against a brand; research fills them in). Rules such as `requiredSignals`, `exclude` and `targetRoles` are guidance for the research and drafting agents and do not filter. The rule types are `IcpRules` in `packages/db/src/schema/offer.ts`; they are stored as JSON, so a new rule type needs no migration.
+
+## Leads and companies
+
+| Endpoint                 | Who                   | What                                                                                                                                                 |
+| ------------------------ | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/leads`          | everyone              | Leads with their latest fit per offer. Filters `country`, `offer`, `tier`, `status`, `q`; `sort` fit, newest or name; `limit` (max 500) and `offset` |
+| `GET /v1/companies/:id`  | everyone              | One brand: facts, leads with latest scores and reasons, people, signals, timeline                                                                    |
+| `POST /v1/leads/actions` | admin, growth manager | `assign_to_me`, `unassign` or `do_not_contact` for up to 500 leads                                                                                   |
+| `POST /v1/leads/export`  | admin, growth manager | The filtered list as CSV, up to 5,000 rows, never with contact details                                                                               |
+
+"Do not contact" adds the brand's domain to the suppression list, which the compliance gate checks before every send. Viewers see contact emails masked. Assignments, do-not-contact and exports are written to the audit log (an export records the row count and which filters were used, not the rows). CSV cells that start with `=`, `+`, `-` or `@` are prefixed so spreadsheets do not run them as formulas.
 
 ## Typed client (packages/api-client)
 

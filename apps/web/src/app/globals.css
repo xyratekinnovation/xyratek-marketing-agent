@@ -3,7 +3,7 @@
 /* Xyratek Growth Engine design tokens.
    Canvas is a cool viewport grey (like a 3D editor), teal is the brand action colour,
    amber always means "a human needs to look at this". */
-@theme {
+@theme static {
   --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-canvas: #eef1f4;

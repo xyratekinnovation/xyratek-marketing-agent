@@ -89,7 +89,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
         data: "personal",
         detail:
           "Reads the brand research, the offer's proof points and the contact's name and job title, and writes a first email.",
-        plannedIn: "PR 19",
+        plannedIn: "PR 20",
       },
     ],
     problems: [
@@ -121,7 +121,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
         role: "fast",
         data: "personal",
         detail: "Reads the reply and labels it Interested, Not now, Wrong person, Opt-out or Other.",
-        plannedIn: "PR 23",
+        plannedIn: "PR 24",
       },
       {
         task: "Suggests an answer",
@@ -149,10 +149,12 @@ export const GUIDES: Record<GuideKey, Guide> = {
       when: "When planning a campaign, or checking quality",
     },
     steps: [
-      "Filter by country, offer or tier to see one group.",
-      "Sort by fit score to see the strongest brands first.",
-      "Open a brand to see its research, signals and contacts (Company 360).",
-      "If a brand clearly does not fit, mark it so it is never contacted.",
+      "Filter by country, offer, tier or status, or type part of a name, website, city or category.",
+      "Sort by best fit to see the strongest brands first.",
+      "Open a brand to see its research, signals, people and why it scored what it did (Company 360).",
+      "Tick brands and press Assign to me for the ones you will follow up yourself.",
+      "If a brand must never be emailed (an existing client, a competitor, a complaint), tick it and press Do not contact.",
+      "Export CSV gives the list as a spreadsheet, without anyone's contact details. Every export is recorded.",
     ],
     ai: [
       {
@@ -160,14 +162,14 @@ export const GUIDES: Record<GuideKey, Guide> = {
         role: "bulk",
         data: "public",
         detail: "Reads the brand's public website and listings and writes a short summary with sources.",
-        plannedIn: "PR 15",
+        plannedIn: "PR 16",
       },
       {
         task: "Scores fit for each offer",
         role: "bulk",
         data: "public",
         detail: "Compares the research with the ideal customer rules and gives a score from 0 to 100 with reasons.",
-        plannedIn: "PR 16",
+        plannedIn: "PR 17",
       },
     ],
     problems: [
@@ -175,22 +177,29 @@ export const GUIDES: Record<GuideKey, Guide> = {
         if: "A score looks wrong",
         then: "Open the brand and read the reasons. If the rules are the problem, change them in Services and ICPs.",
       },
+      { if: "A brand shows “Not scored yet”", then: "It has not been researched yet. Scores appear after research." },
+      { if: "You cannot tick brands or export", then: "Only admins and growth managers can change leads." },
+      {
+        if: "You marked the wrong brand do not contact",
+        then: "Tell the admin. Removing a brand from the list is admin-only and not built yet.",
+      },
     ],
-    data: "sample",
+    data: "live",
   },
 
   company: {
     title: "Company 360",
-    purpose: "Everything we know about one brand: research, buying signals, contacts, scores and history.",
+    purpose: "Everything we know about one brand: research, buying signals, people, scores and history.",
     who: {
       roles: ["growth_manager", "reviewer", "admin", "viewer"],
       when: "Before approving a draft or answering a reply",
     },
     steps: [
-      "Read the research summary, then open at least one source link.",
-      "Check the signals: each has a date and a source.",
-      "Check the contacts: verified email, and the reason we may contact them (lawful basis).",
-      "Read the score reasons for the recommended offer.",
+      "Read the fit scores and the reasons under them.",
+      "Check the signals: each has a date and a source link. Open at least one.",
+      "Check the people: verified email, and the reason we may contact them (lawful basis).",
+      "Press Assign to me if you will handle this brand, or Do not contact if it must never be emailed.",
+      "Read the timeline to see what has already happened.",
     ],
     ai: [
       {
@@ -198,7 +207,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
         role: "bulk",
         data: "public",
         detail: "The same research and scoring as on the Leads page, shown in full for one brand.",
-        plannedIn: "PR 15–16",
+        plannedIn: "PR 16–17",
       },
     ],
     problems: [
@@ -206,8 +215,9 @@ export const GUIDES: Record<GuideKey, Guide> = {
         if: "A contact says “Blocked: consent required”",
         then: "Do not contact them. UK rules need consent for that person.",
       },
+      { if: "Emails show as k•••@brand.example", then: "Viewers see emails hidden. Ask an admin if you need one." },
     ],
-    data: "sample",
+    data: "live",
   },
 
   pipeline: {
@@ -255,7 +265,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
         role: "fast",
         data: "public",
         detail: "Looks at the offer, the rules and past results and suggests who to reach and when to follow up.",
-        plannedIn: "PR 18",
+        plannedIn: "PR 19",
       },
     ],
     data: "sample",

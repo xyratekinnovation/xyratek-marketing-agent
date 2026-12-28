@@ -1,13 +1,21 @@
 import { notFound } from "next/navigation";
 import { Company360 } from "@/components/company-360";
-import { companies } from "@/lib/mock-data";
+import { Panel } from "@/components/ui";
+import { loadCompany } from "@/lib/api";
+import { leadAction } from "../actions";
 
-export function generateStaticParams() {
-  return companies.map((c) => ({ id: c.id }));
-}
+export const dynamic = "force-dynamic";
 
 export default async function Company360Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!companies.some((x) => x.id === id)) notFound();
-  return <Company360 id={id} />;
+  const result = await loadCompany(id);
+  if (result.state === "not_found") notFound();
+  if (result.state === "error") {
+    return (
+      <Panel title="Could not load this brand">
+        <p className="text-[14px] text-muted">{result.message}</p>
+      </Panel>
+    );
+  }
+  return <Company360 company={result.company} editor={{ act: leadAction }} />;
 }

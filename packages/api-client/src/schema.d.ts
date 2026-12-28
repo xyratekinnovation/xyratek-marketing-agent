@@ -55,6 +55,77 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/leads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Leads with their latest fit scores, filtered, sorted and paged */
+    get: operations["listLeads"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/leads/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * The filtered leads as CSV, without contact details
+     * @description Takes the same filters as listLeads in the body. Up to 5,000 rows. Recorded in the audit log.
+     */
+    post: operations["exportLeads"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/leads/actions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Assign, unassign or mark leads do not contact */
+    post: operations["leadAction"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/companies/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Everything about one brand: facts, leads and scores, people, signals */
+    get: operations["getCompany"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/services": {
     parameters: {
       query?: never;
@@ -261,6 +332,175 @@ export interface components {
       /** @description The workspace this request acts on. */
       workspace: components["schemas"]["WorkspaceDto"];
       workspaces: components["schemas"]["WorkspaceDto"][];
+    };
+    FitDto: {
+      configurator: number | null;
+      site3d: number | null;
+      automation: number | null;
+    };
+    LeadRowDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      companyId: string;
+      name: string;
+      domain: string;
+      /** @enum {string} */
+      country: "IN" | "AE" | "GB";
+      city: string | null;
+      category: string | null;
+      /** @enum {string} */
+      platform: "shopify" | "woocommerce" | "magento" | "custom" | "unknown";
+      /** @description Latest score per offer, 0 to 100; null when not scored yet. */
+      fit: components["schemas"]["FitDto"];
+      /** @enum {string|null} */
+      recommendedOffer: "configurator" | "site3d" | "automation" | null;
+      /** @enum {string|null} */
+      tier: "A" | "B" | "C" | null;
+      /** @enum {string} */
+      status:
+        | "discovered"
+        | "researched"
+        | "qualified"
+        | "drafted"
+        | "approved"
+        | "in_sequence"
+        | "replied"
+        | "meeting"
+        | "closed";
+      /** Format: uuid */
+      ownerUserId: string | null;
+      ownerName: string | null;
+      /** @description The brand's domain is on the suppression list. */
+      doNotContact: boolean;
+      /** Format: date-time */
+      addedAt: string;
+    };
+    LeadListResponse: {
+      data: components["schemas"]["LeadRowDto"][];
+      /** @description Leads matching the filters, before paging. */
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    ExportResponse: {
+      /** @description CSV text: brands, scores and status. No contact details. */
+      csv: string;
+      rows: number;
+    };
+    LeadActionBody: {
+      leadIds: string[];
+      /** @enum {string} */
+      action: "assign_to_me" | "unassign" | "do_not_contact";
+    };
+    LeadActionResponse: {
+      /** @description Leads the action applied to. */
+      updated: number;
+    };
+    ScoreDto: {
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      score: number;
+      /** @description Why, in words. */
+      reasons: string[];
+      /** @description Rules version and model that produced the score. */
+      modelVersion: string;
+      /** Format: date-time */
+      scoredAt: string;
+    };
+    CompanyLeadDto: {
+      /** Format: uuid */
+      id: string;
+      /** @description The ICP this lead is worked for. */
+      icpName: string | null;
+      /** @enum {string} */
+      status:
+        | "discovered"
+        | "researched"
+        | "qualified"
+        | "drafted"
+        | "approved"
+        | "in_sequence"
+        | "replied"
+        | "meeting"
+        | "closed";
+      /** @enum {string|null} */
+      tier: "A" | "B" | "C" | null;
+      /** @enum {string|null} */
+      recommendedOffer: "configurator" | "site3d" | "automation" | null;
+      ownerName: string | null;
+      /** @description Latest score per offer. */
+      scores: components["schemas"]["ScoreDto"][];
+    };
+    ContactDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      title: string | null;
+      /** @description Masked (k•••@brand.example) for Viewers. */
+      email: string | null;
+      /** @enum {string} */
+      emailStatus: "unverified" | "valid" | "risky" | "invalid";
+      /** @enum {string} */
+      lawfulBasis: "legitimate_interest" | "consent" | "blocked_consent_required";
+      basisNote: string | null;
+      source: string;
+    };
+    SignalDto: {
+      /** Format: uuid */
+      id: string;
+      label: string;
+      detail: string;
+      sourceUrl: string;
+      /** Format: date-time */
+      seenAt: string;
+      supports: ("configurator" | "site3d" | "automation")[];
+    };
+    PitchDto: {
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      serviceName: string;
+      pitch: string;
+    };
+    EventDto: {
+      /** Format: date-time */
+      at: string;
+      text: string;
+    };
+    CompanyDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      domain: string;
+      /** @enum {string} */
+      country: "IN" | "AE" | "GB";
+      city: string | null;
+      category: string | null;
+      /** @enum {string} */
+      platform: "shopify" | "woocommerce" | "magento" | "custom" | "unknown";
+      skuCount: number | null;
+      variantsPerProduct: number | null;
+      /** @description In the local currency. */
+      typicalOrderValue: number | null;
+      currency: string | null;
+      monthlyOrdersEstimate: number | null;
+      employeesRange: string | null;
+      marketplaces: string[];
+      hasArViewer: boolean | null;
+      offersCod: boolean | null;
+      hasWhatsapp: boolean | null;
+      source: string;
+      doNotContact: boolean;
+      /** Format: date-time */
+      addedAt: string;
+      leads: components["schemas"]["CompanyLeadDto"][];
+      contacts: components["schemas"]["ContactDto"][];
+      /** @description Newest first. */
+      signals: components["schemas"]["SignalDto"][];
+      /** @description The recommended offer's pitch from Services. */
+      pitch: components["schemas"]["PitchDto"] | null;
+      /** @description What happened to this brand, newest first. */
+      timeline: components["schemas"]["EventDto"][];
     };
     OrderValueDto: {
       /** @description Rupees */
@@ -512,6 +752,186 @@ export interface operations {
         };
       };
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listLeads: {
+    parameters: {
+      query?: {
+        offset?: number;
+        limit?: number;
+        sort?: "fit" | "newest" | "name";
+        /** @description Name, domain, city or category contains */
+        q?: unknown;
+        status?:
+          | "discovered"
+          | "researched"
+          | "qualified"
+          | "drafted"
+          | "approved"
+          | "in_sequence"
+          | "replied"
+          | "meeting"
+          | "closed";
+        tier?: "A" | "B" | "C";
+        /** @description Recommended offer */
+        offer?: "configurator" | "site3d" | "automation";
+        country?: "IN" | "AE" | "GB";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadListResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  exportLeads: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          [key: string]: unknown;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ExportResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  leadAction: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LeadActionBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadActionResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getCompany: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CompanyDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };
