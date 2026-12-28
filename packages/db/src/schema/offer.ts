@@ -25,16 +25,30 @@ export const services = pgTable(
   (t) => [index("services_workspace").on(t.workspaceId), workspaceIsolation(t.workspaceId)],
 ).enableRLS();
 
-/** Rules for an ideal customer profile. Kept as JSON so new rule types need no migration. */
+/**
+ * Rules for an ideal customer profile. Kept as JSON so new rule types need no migration.
+ * Checked by matchIcp() in src/targeting.ts; any rule left out does not filter.
+ */
 export type IcpRules = {
-  countries?: string[];
+  countries?: ("IN" | "AE" | "GB")[];
+  /** Matched case-insensitively against the company's category, either way round ("Jewellery" ~ "Fine jewellery"). */
   categories?: string[];
-  platforms?: string[];
+  platforms?: ("shopify" | "woocommerce" | "magento" | "custom" | "unknown")[];
   minVariantsPerProduct?: number;
-  minOrderValueInr?: number;
+  /** Minimum typical order value in each country's currency (INR, AED, GBP). */
+  minOrderValue?: { IN?: number; AE?: number; GB?: number };
   monthlyOrders?: { min?: number; max?: number };
+  /** True when the brand must also sell on at least one marketplace (Amazon, Flipkart, Noon…). */
+  needsMarketplace?: boolean;
+  /** Signals the research agent should look for, e.g. "COD offered". Guidance; not checked by matchIcp. */
   requiredSignals?: string[];
+  /** Reasons to leave a brand out, in words, e.g. "Already runs a full configurator". Guidance for agents. */
   exclude?: string[];
+  /** Domains never to select (existing clients, competitors). Checked by matchIcp. */
+  excludeDomains?: string[];
+  /** Who to contact, in order, e.g. "Founder", "Head of e-commerce". */
+  targetRoles?: string[];
+  notes?: string;
 };
 
 export const icps = pgTable(

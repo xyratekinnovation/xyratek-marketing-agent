@@ -105,9 +105,325 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         },
-        "summary": "Active services, lead offers first",
+        "summary": "All services with their ICPs, lead offers first",
+        "tags": ["services"]
+      },
+      "post": {
+        "operationId": "createService",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a service",
+        "tags": ["services"]
+      }
+    },
+    "/v1/services/{id}": {
+      "patch": {
+        "operationId": "updateService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServicePatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a service",
+        "tags": ["services"]
+      }
+    },
+    "/v1/services/{id}/icps": {
+      "post": {
+        "operationId": "createIcp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IcpBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcpDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an ideal customer profile to a service",
+        "tags": ["services"]
+      }
+    },
+    "/v1/icps/{id}": {
+      "patch": {
+        "operationId": "updateIcp",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IcpPatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IcpDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change an ideal customer profile",
+        "tags": ["services"]
+      }
+    },
+    "/v1/icps/preview": {
+      "post": {
+        "description": "Checks the rules without saving them, so an edit can be tried before it steers the agents.",
+        "operationId": "previewIcp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchPreviewResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How many companies in the workspace fit these rules",
         "tags": ["services"]
       }
     },
@@ -407,6 +723,136 @@
         },
         "required": ["id", "email", "name", "workspace", "workspaces"]
       },
+      "OrderValueDto": {
+        "type": "object",
+        "properties": {
+          "IN": {
+            "type": "number",
+            "description": "Rupees"
+          },
+          "AE": {
+            "type": "number",
+            "description": "Dirhams"
+          },
+          "GB": {
+            "type": "number",
+            "description": "Pounds"
+          }
+        }
+      },
+      "RangeDto": {
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number"
+          },
+          "max": {
+            "type": "number"
+          }
+        }
+      },
+      "IcpRulesDto": {
+        "type": "object",
+        "properties": {
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["IN", "AE", "GB"]
+            }
+          },
+          "categories": {
+            "example": ["Furniture", "Jewellery"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "platforms": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["shopify", "woocommerce", "magento", "custom", "unknown"]
+            }
+          },
+          "minVariantsPerProduct": {
+            "type": "number",
+            "example": 4
+          },
+          "minOrderValue": {
+            "description": "Minimum typical order value, in each country's currency.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderValueDto"
+              }
+            ]
+          },
+          "monthlyOrders": {
+            "$ref": "#/components/schemas/RangeDto"
+          },
+          "needsMarketplace": {
+            "type": "boolean"
+          },
+          "requiredSignals": {
+            "description": "Signals the research agent looks for.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "exclude": {
+            "description": "Reasons to leave a brand out, in words.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "excludeDomains": {
+            "description": "Domains never selected.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "targetRoles": {
+            "example": ["Founder", "Head of e-commerce"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "string"
+          }
+        }
+      },
+      "IcpDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/IcpRulesDto"
+          },
+          "active": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": ["id", "serviceId", "name", "rules", "active", "updatedAt"]
+      },
       "ServiceDto": {
         "type": "object",
         "properties": {
@@ -440,10 +886,20 @@
             "example": 250000
           },
           "isLeadOffer": {
+            "type": "boolean",
+            "description": "Agents prospect for lead offers only."
+          },
+          "active": {
             "type": "boolean"
+          },
+          "icps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IcpDto"
+            }
           }
         },
-        "required": ["id", "name", "offer", "pitch", "proofPoints", "startingPriceInr", "isLeadOffer"]
+        "required": ["id", "name", "offer", "pitch", "proofPoints", "startingPriceInr", "isLeadOffer", "active", "icps"]
       },
       "ServicesResponse": {
         "type": "object",
@@ -456,6 +912,186 @@
           }
         },
         "required": ["data"]
+      },
+      "ServiceBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"],
+            "nullable": true
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "proofPoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startingPriceInr": {
+            "type": "number",
+            "nullable": true
+          },
+          "isLeadOffer": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name"]
+      },
+      "ServicePatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"],
+            "nullable": true
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "proofPoints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "startingPriceInr": {
+            "type": "number",
+            "nullable": true
+          },
+          "isLeadOffer": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "IcpBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Configurator: furniture, India"
+          },
+          "rules": {
+            "$ref": "#/components/schemas/IcpRulesDto"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": ["name"]
+      },
+      "IcpPatch": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "rules": {
+            "description": "Replaces the rules as a whole.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/IcpRulesDto"
+              }
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PreviewBody": {
+        "type": "object",
+        "properties": {
+          "rules": {
+            "$ref": "#/components/schemas/IcpRulesDto"
+          }
+        },
+        "required": ["rules"]
+      },
+      "MatchExampleDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "unknown": {
+            "description": "Rules not yet checkable for this brand.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["companyId", "name", "unknown"]
+      },
+      "NearMissDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["companyId", "name", "failed"]
+      },
+      "MatchPreviewResponse": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "number",
+            "description": "Companies in the workspace."
+          },
+          "matching": {
+            "type": "number",
+            "description": "Companies that break no rule."
+          },
+          "matchingWithUnknowns": {
+            "type": "number",
+            "description": "Of those, how many still have rules the research agent must check."
+          },
+          "examples": {
+            "description": "Up to 10 matching companies.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MatchExampleDto"
+            }
+          },
+          "nearMisses": {
+            "description": "Up to 5 companies that break exactly one rule.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NearMissDto"
+            }
+          }
+        },
+        "required": ["total", "matching", "matchingWithUnknowns", "examples", "nearMisses"]
       },
       "MemberDto": {
         "type": "object",

@@ -26,7 +26,24 @@ To see real data on the Services screen, set `NEXT_PUBLIC_API_URL=http://localho
 
 Every `/v1` route uses `AuthGuard`: the caller must send a session (from the web app's sign-in) as `Authorization: Bearer <token>` or the session cookie, and be a member of the workspace (the `x-workspace-id` header, or their first). Admin-only routes add `@Roles("admin")`. Controllers read the caller with `@CurrentCaller()`: user, workspace and role. See `docs/sign-in.md`.
 
-Endpoints so far: `GET /v1/me`, `GET /v1/services`, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
+Endpoints so far: `GET /v1/me`, the services and ICP endpoints below, and the team endpoints under `/v1/team` (list; invite, withdraw, change role, remove: admins only).
+
+## Services and ideal customer profiles (ICPs)
+
+What we sell and who to sell it to. Everyone in the workspace can read them; admins and growth managers change them.
+
+| Endpoint                     | Who                   | What                                                   |
+| ---------------------------- | --------------------- | ------------------------------------------------------ |
+| `GET /v1/services`           | everyone              | All services with their ICPs, lead offers first        |
+| `POST /v1/services`          | admin, growth manager | Add a service                                          |
+| `PATCH /v1/services/:id`     | admin, growth manager | Change a service (switch it off with `active: false`)  |
+| `POST /v1/services/:id/icps` | admin, growth manager | Add an ICP to a service                                |
+| `PATCH /v1/icps/:id`         | admin, growth manager | Change an ICP; `rules` replaces the rules as a whole   |
+| `POST /v1/icps/preview`      | everyone              | How many companies fit some rules, without saving them |
+
+Nothing is deleted: services and ICPs are switched off, so past leads keep their history. Rules are checked strictly (an unknown rule name is a 400, not a rule that silently does nothing), and empty lists are dropped. Every change writes an audit entry naming who changed which fields; pitches, proof and notes are never copied into the log.
+
+**How agents use them.** `loadTargeting(db, workspaceId)` from `@xyratek/db` returns the active lead offers with their active ICPs. `matchIcp(rules, company)` says whether a company fits, which rules it breaks, and which could not be checked yet because the fact is unknown (unknown facts never count against a brand; research fills them in). Rules such as `requiredSignals`, `exclude` and `targetRoles` are guidance for the research and drafting agents and do not filter. The rule types are `IcpRules` in `packages/db/src/schema/offer.ts`; they are stored as JSON, so a new rule type needs no migration.
 
 ## Typed client (packages/api-client)
 

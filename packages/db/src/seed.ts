@@ -70,7 +70,7 @@ try {
               workspaceId: workspace.id,
               serviceId: sv.id,
               name: `${sv.name}: D2C India, UAE, UK`,
-              rules: { countries: ["IN", "AE", "GB"] } satisfies s.IcpRules,
+              rules: (sampleServices.find((x) => x.offer === sv.offer)?.rules ?? {}) satisfies s.IcpRules,
             })),
         )
         .returning();

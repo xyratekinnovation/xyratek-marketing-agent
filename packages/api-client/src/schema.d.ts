@@ -62,10 +62,82 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Active services, lead offers first */
+    /** All services with their ICPs, lead offers first */
     get: operations["listServices"];
     put?: never;
+    /** Add a service */
+    post: operations["createService"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/services/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change a service */
+    patch: operations["updateService"];
+    trace?: never;
+  };
+  "/v1/services/{id}/icps": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Add an ideal customer profile to a service */
+    post: operations["createIcp"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/icps/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /** Change an ideal customer profile */
+    patch: operations["updateIcp"];
+    trace?: never;
+  };
+  "/v1/icps/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * How many companies in the workspace fit these rules
+     * @description Checks the rules without saving them, so an edit can be tried before it steers the agents.
+     */
+    post: operations["previewIcp"];
     delete?: never;
     options?: never;
     head?: never;
@@ -190,6 +262,60 @@ export interface components {
       workspace: components["schemas"]["WorkspaceDto"];
       workspaces: components["schemas"]["WorkspaceDto"][];
     };
+    OrderValueDto: {
+      /** @description Rupees */
+      IN?: number;
+      /** @description Dirhams */
+      AE?: number;
+      /** @description Pounds */
+      GB?: number;
+    };
+    RangeDto: {
+      min?: number;
+      max?: number;
+    };
+    IcpRulesDto: {
+      countries?: ("IN" | "AE" | "GB")[];
+      /**
+       * @example [
+       *       "Furniture",
+       *       "Jewellery"
+       *     ]
+       */
+      categories?: string[];
+      platforms?: ("shopify" | "woocommerce" | "magento" | "custom" | "unknown")[];
+      /** @example 4 */
+      minVariantsPerProduct?: number;
+      /** @description Minimum typical order value, in each country's currency. */
+      minOrderValue?: components["schemas"]["OrderValueDto"];
+      monthlyOrders?: components["schemas"]["RangeDto"];
+      needsMarketplace?: boolean;
+      /** @description Signals the research agent looks for. */
+      requiredSignals?: string[];
+      /** @description Reasons to leave a brand out, in words. */
+      exclude?: string[];
+      /** @description Domains never selected. */
+      excludeDomains?: string[];
+      /**
+       * @example [
+       *       "Founder",
+       *       "Head of e-commerce"
+       *     ]
+       */
+      targetRoles?: string[];
+      notes?: string;
+    };
+    IcpDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      serviceId: string;
+      name: string;
+      rules: components["schemas"]["IcpRulesDto"];
+      active: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
     ServiceDto: {
       /** Format: uuid */
       id: string;
@@ -205,10 +331,73 @@ export interface components {
       proofPoints: string[];
       /** @example 250000 */
       startingPriceInr: number | null;
+      /** @description Agents prospect for lead offers only. */
       isLeadOffer: boolean;
+      active: boolean;
+      icps: components["schemas"]["IcpDto"][];
     };
     ServicesResponse: {
       data: components["schemas"]["ServiceDto"][];
+    };
+    ServiceBody: {
+      name: string;
+      /** @enum {string|null} */
+      offer?: "configurator" | "site3d" | "automation" | null;
+      pitch?: string;
+      proofPoints?: string[];
+      startingPriceInr?: number | null;
+      isLeadOffer?: boolean;
+      active?: boolean;
+    };
+    ServicePatch: {
+      name?: string;
+      /** @enum {string|null} */
+      offer?: "configurator" | "site3d" | "automation" | null;
+      pitch?: string;
+      proofPoints?: string[];
+      startingPriceInr?: number | null;
+      isLeadOffer?: boolean;
+      active?: boolean;
+    };
+    IcpBody: {
+      /** @example Configurator: furniture, India */
+      name: string;
+      rules?: components["schemas"]["IcpRulesDto"];
+      active?: boolean;
+    };
+    IcpPatch: {
+      name?: string;
+      /** @description Replaces the rules as a whole. */
+      rules?: components["schemas"]["IcpRulesDto"];
+      active?: boolean;
+    };
+    PreviewBody: {
+      rules: components["schemas"]["IcpRulesDto"];
+    };
+    MatchExampleDto: {
+      /** Format: uuid */
+      companyId: string;
+      name: string;
+      /** @description Rules not yet checkable for this brand. */
+      unknown: string[];
+    };
+    NearMissDto: {
+      /** Format: uuid */
+      companyId: string;
+      name: string;
+      failed: string[];
+    };
+    MatchPreviewResponse: {
+      /** @description Companies in the workspace. */
+      total: number;
+      /** @description Companies that break no rule. */
+      matching: number;
+      /** @description Of those, how many still have rules the research agent must check. */
+      matchingWithUnknowns: number;
+      /** @description Up to 10 matching companies. */
+      examples: components["schemas"]["MatchExampleDto"][];
+      /** @description Up to 5 companies that break exactly one rule. */
+      nearMisses: components["schemas"]["NearMissDto"][];
     };
     MemberDto: {
       /** Format: uuid */
@@ -350,6 +539,239 @@ export interface operations {
         };
       };
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  createService: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceBody"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateService: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServicePatch"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  createIcp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IcpBody"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IcpDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateIcp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["IcpPatch"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IcpDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  previewIcp: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PreviewBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MatchPreviewResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
         headers: {
           [name: string]: unknown;
         };

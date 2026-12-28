@@ -14,14 +14,14 @@ pnpm db:seed        # load the fictional "Xyratek (sample)" workspace: 48 brands
 
 ## Tables
 
-| Area          | Tables                               | Notes                                                                                                                                                                    |
-| ------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Access        | `workspaces`, `users`, `memberships` | Roles: admin, growth_manager, reviewer, viewer. Users are global; memberships link them to workspaces.                                                                   |
-| Offer         | `services`, `icps`                   | Agents read pitch, proof points and ICP rules from here.                                                                                                                 |
-| Prospects     | `companies`, `contacts`, `signals`   | Companies are unique per workspace by domain (case-insensitive). Every signal stores the page it came from. `companies.embedding` holds a 1,024-dimension Voyage vector. |
-| Compliance    | `suppressions`                       | Emails and domains we must never contact. Each contact also carries its lawful basis.                                                                                    |
-| Qualification | `leads`, `lead_scores`               | One score per offer per run, versioned and never overwritten; scores are checked to be 0–100.                                                                            |
-| Governance    | `audit_log`                          | Append-only: a trigger rejects UPDATE and DELETE, even from the database owner.                                                                                          |
+| Area          | Tables                               | Notes                                                                                                                                                                                         |
+| ------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Access        | `workspaces`, `users`, `memberships` | Roles: admin, growth_manager, reviewer, viewer. Users are global; memberships link them to workspaces.                                                                                        |
+| Offer         | `services`, `icps`                   | Agents read pitch, proof points and ICP rules from here.                                                                                                                                      |
+| Prospects     | `companies`, `contacts`, `signals`   | Companies are unique per workspace by domain (case-insensitive). Every signal stores the page it came from. `companies.embedding` holds a 1,024-dimension Voyage vector.                      |
+| Compliance    | `suppressions`                       | Emails and domains we must never contact. Each contact also carries its lawful basis.                                                                                                         |
+| Qualification | `leads`, `lead_scores`               | One score per offer per run, versioned and never overwritten; scores are checked to be 0–100.                                                                                                 |
+| Governance    | `audit_log`                          | Append-only: a trigger rejects UPDATE and DELETE, even from the database owner. Write with `recordAudit()` in the same transaction as the change. A workspace with entries cannot be deleted. |
 
 ## Workspace isolation
 

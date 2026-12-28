@@ -1,7 +1,7 @@
 // Server-side calls to apps/api, as the signed-in person. Read loaders fall back to sample data with
 // a notice, so the dashboard still works when the API is not running.
 import "server-only";
-import { type ApiMe, type ApiRole, type ApiTeam, createApiClient } from "@xyratek/api-client";
+import { type ApiMe, type ApiRole, type ApiTeam, createApiClient, type Schemas } from "@xyratek/api-client";
 import { cookies, headers } from "next/headers";
 import { env } from "@/env";
 import { getAuth } from "@/lib/auth";
@@ -113,4 +113,31 @@ export const teamApi = {
   changeRole: (userId: string, role: ApiRole) =>
     act((api) => api.PATCH("/v1/team/members/{userId}", { params: { path: { userId } }, body: { role } })),
   remove: (userId: string) => act((api) => api.DELETE("/v1/team/members/{userId}", { params: { path: { userId } } })),
+};
+
+type ServiceBody = Schemas["ServiceBody"];
+type ServicePatch = Schemas["ServicePatch"];
+type IcpBody = Schemas["IcpBody"];
+type IcpPatch = Schemas["IcpPatch"];
+export type MatchPreview = Schemas["MatchPreviewResponse"];
+
+export const servicesApi = {
+  create: (body: ServiceBody) => act((api) => api.POST("/v1/services", { body })),
+  update: (id: string, body: ServicePatch) =>
+    act((api) => api.PATCH("/v1/services/{id}", { params: { path: { id } }, body })),
+  createIcp: (serviceId: string, body: IcpBody) =>
+    act((api) => api.POST("/v1/services/{id}/icps", { params: { path: { id: serviceId } }, body })),
+  updateIcp: (id: string, body: IcpPatch) =>
+    act((api) => api.PATCH("/v1/icps/{id}", { params: { path: { id } }, body })),
+  /** How many companies fit some rules, without saving them. */
+  async preview(rules: IcpBody["rules"]): Promise<{ data?: MatchPreview; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/icps/preview", { body: { rules: rules ?? {} } });
+      return data ? { data } : { error: error?.error.message ?? "Could not check the rules." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
 };

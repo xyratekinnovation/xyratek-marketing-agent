@@ -13,6 +13,7 @@ import type {
   LeadStatus,
   Offer,
   Reply,
+  SampleIcpRules,
   Signal,
   Tier,
 } from "./types.js";
@@ -846,6 +847,15 @@ export const services = [
       "AR placement on iOS and Android",
     ],
     icp: "Variant-heavy D2C: furniture, decor, jewellery, eyewear, footwear, watches",
+    rules: {
+      countries: ["IN", "AE", "GB"],
+      categories: ["Furniture", "Home decor", "Jewellery", "Eyewear", "Footwear", "Watches", "Kitchen"],
+      platforms: ["shopify", "woocommerce", "magento"],
+      minVariantsPerProduct: 4,
+      minOrderValue: { IN: 5000, AE: 400, GB: 100 },
+      exclude: ["Already runs a full 3D configurator"],
+      targetRoles: ["Founder", "Head of e-commerce", "Head of growth"],
+    } as SampleIcpRules,
   },
   {
     id: "sv_2",
@@ -856,6 +866,13 @@ export const services = [
     startingAtInr: 400000,
     proof: ["Watch launch page with exploded-view scroll", "Skincare site with 3D ingredient story"],
     icp: "Premium or newly funded brands planning a launch or refresh",
+    rules: {
+      countries: ["IN", "AE", "GB"],
+      categories: ["Watches", "Jewellery", "Beauty", "Skincare", "Footwear", "Home decor"],
+      requiredSignals: ["Funding news", "Product launch", "Brand refresh", "New marketing hire"],
+      exclude: ["Site already has 3D or WebGL product views"],
+      targetRoles: ["Founder", "Head of brand", "Head of marketing"],
+    } as SampleIcpRules,
   },
   {
     id: "sv_3",
@@ -870,6 +887,13 @@ export const services = [
       "Abandoned cart and CRM dashboard",
     ],
     icp: "300–5,000 orders a month across two or more channels",
+    rules: {
+      countries: ["IN", "AE"],
+      monthlyOrders: { min: 300, max: 5000 },
+      needsMarketplace: true,
+      requiredSignals: ["COD offered", "WhatsApp chat", "Hiring for operations or support"],
+      targetRoles: ["Founder", "Head of operations", "Head of e-commerce"],
+    } as SampleIcpRules,
   },
 ];
 
