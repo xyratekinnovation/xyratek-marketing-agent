@@ -1585,6 +1585,32 @@
         },
         "required": ["checkedAt", "status", "note", "requested"]
       },
+      "ResearchDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "nullable": true,
+            "description": "The research agent's summary, from public pages."
+          },
+          "researchedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["ok", "no_pages", "refused", "error"]
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "The model that wrote it."
+          }
+        },
+        "required": ["summary", "researchedAt", "status", "model"]
+      },
       "ScoreDto": {
         "type": "object",
         "properties": {
@@ -1726,9 +1752,13 @@
               "type": "string",
               "enum": ["configurator", "site3d", "automation"]
             }
+          },
+          "origin": {
+            "type": "string",
+            "description": "Who found it: crawler, research, manual or sample."
           }
         },
-        "required": ["id", "label", "detail", "sourceUrl", "seenAt", "supports"]
+        "required": ["id", "label", "detail", "sourceUrl", "seenAt", "supports", "origin"]
       },
       "PitchDto": {
         "type": "object",
@@ -1844,6 +1874,9 @@
           "websiteCheck": {
             "$ref": "#/components/schemas/WebsiteCheckDto"
           },
+          "research": {
+            "$ref": "#/components/schemas/ResearchDto"
+          },
           "leads": {
             "type": "array",
             "items": {
@@ -1903,6 +1936,7 @@
           "doNotContact",
           "addedAt",
           "websiteCheck",
+          "research",
           "leads",
           "contacts",
           "signals",

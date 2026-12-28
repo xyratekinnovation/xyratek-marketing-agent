@@ -4,6 +4,8 @@ import { type Job, type Queue, UnrecoverableError } from "bullmq";
 import type { Fetcher } from "./crawler/fetch.js";
 import { crawlCompany } from "./jobs/crawl-company.js";
 import { crawlSweep } from "./jobs/crawl-sweep.js";
+import { researchCompany } from "./jobs/research-company.js";
+import { researchSweep } from "./jobs/research-sweep.js";
 import { modelSmokeTest } from "./jobs/model-smoke-test.js";
 import type { JobName, JobTypes } from "./queues.js";
 
@@ -40,6 +42,32 @@ export function crawlProcessor(deps: {
         return crawlSweep(deps.db, deps.queue, deps);
       default:
         throw new UnrecoverableError(`Unknown job "${job.name}" on the crawl queue`);
+    }
+  };
+}
+
+/** Runs a job of the agents queue. */
+export function agentsProcessor(deps: {
+  db: Database;
+  gateway: ModelGateway;
+  fetcher: Fetcher;
+  queue: Queue;
+  perSweep: number;
+}) {
+  return async (job: Job) => {
+    switch (job.name as JobName) {
+      case "research-company":
+        return researchCompany(
+          deps.db,
+          deps.gateway,
+          deps.fetcher,
+          job.data as JobTypes["research-company"]["data"],
+          job.id,
+        );
+      case "research-sweep":
+        return researchSweep(deps.db, deps.queue, deps);
+      default:
+        throw new UnrecoverableError(`Unknown job "${job.name}" on the agents queue`);
     }
   };
 }

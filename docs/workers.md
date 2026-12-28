@@ -4,7 +4,7 @@
 
 Background jobs run on [BullMQ](https://docs.bullmq.io) with Valkey (from `pnpm infra:up`) as the queue store. `pnpm dev` starts a worker process next to the web app and the API.
 
-- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`) and `crawl` (`crawl-sweep`, `crawl-company`).
+- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`).
 - **Retries**: jobs try 3 times with exponential backoff (5 s, 10 s, 20 s). A model call the gateway refuses (budget spent, personal data to a training provider, no API key) is not retried, because retrying cannot change the answer.
 - **Clean-up**: finished jobs are kept 7 days, failed jobs 30 days.
 - **Keys** in Valkey start with `xyratek:`.
@@ -23,6 +23,17 @@ The crawler reads each brand's public website and fills in the facts the ideal-c
 - `CRAWL_ENABLED=false` stops it, for example on a laptop.
 
 The detection rules are in `apps/workers/src/crawler/detect.ts` and have unit tests; add a platform or marketplace there.
+
+### The research agent (`agents` queue)
+
+After a successful website check, the research agent reads the brand's home page, its "about" page and one product page (same manners as the crawler), removes email addresses and phone numbers, and asks the `bulk` model (free Gemini) for a short summary, a category and up to six findings. Every finding must cite one of the pages it was given; findings that cite anything else are dropped, as are services that do not exist. The summary goes on the company with the model's name, findings become signals with `origin = "research"` (replacing earlier research signals), and Discovered leads become Researched.
+
+- **When:** `research-sweep` runs every 10 minutes and queues up to `RESEARCH_PER_SWEEP` brands whose website was read successfully and not researched since. A new website check therefore leads to new research.
+- **Only with an AI key:** without `GEMINI_API_KEY` (or `ANTHROPIC_API_KEY`) the agent stays off. A refusal (no key, budget spent) is recorded on the brand as `refused` and the earlier research is kept.
+- **Data:** public page text only, marked `dataClass: "public"`, with emails and phone numbers removed before the call (AGENTS.md rule 4). The prompt also tells the model never to output people's details, and the output is redacted again.
+- One brand at a time, so the free Gemini rate holds; the gateway also paces calls to `GEMINI_MAX_RPM`. Each run is audited as `company.researched` with counts, never text.
+
+The prompt and the check on the answer are in `apps/workers/src/research/prompt.ts`.
 
 ### Check the whole path
 

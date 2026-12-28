@@ -9,6 +9,8 @@ export const QUEUES = {
   system: "system",
   /** Reading brands' public websites (apps/workers/src/crawler). */
   crawl: "crawl",
+  /** AI agents working on public data (research now; scoring next). */
+  agents: "agents",
 } as const;
 
 export interface JobTypes {
@@ -28,6 +30,17 @@ export interface JobTypes {
   };
   /** Runs every few minutes and queues brands that are due a crawl. */
   "crawl-sweep": {
+    data: Record<string, never>;
+    result: { queued: number };
+  };
+  "research-company": {
+    data: { workspaceId: string; companyId: string };
+    result:
+      | { skipped: false; status: "ok" | "no_pages" | "refused" | "error"; findings: number }
+      | { skipped: true; reason: string };
+  };
+  /** Runs every 10 minutes and queues brands due research. */
+  "research-sweep": {
     data: Record<string, never>;
     result: { queued: number };
   };

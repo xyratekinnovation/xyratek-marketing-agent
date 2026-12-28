@@ -161,8 +161,8 @@ export const GUIDES: Record<GuideKey, Guide> = {
         task: "Researches each brand",
         role: "bulk",
         data: "public",
-        detail: "Reads the brand's public website and listings and writes a short summary with sources.",
-        plannedIn: "PR 16",
+        detail:
+          "Reads the brand's home, about and product pages (emails and phone numbers removed first) and writes a short summary and up to six findings, each linked to the page it came from.",
       },
       {
         task: "Scores fit for each offer",
@@ -195,7 +195,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
       when: "Before approving a draft or answering a reply",
     },
     steps: [
-      "Read the fit scores and the reasons under them.",
+      "Read the research summary, then the fit scores and the reasons under them.",
       "Check the signals: each has a date and a source link. Open at least one.",
       "Check the people: verified email, and the reason we may contact them (lawful basis).",
       "Read the store profile. The crawler fills it in from the brand's public website; press Check website now if it looks out of date.",
@@ -205,11 +205,18 @@ export const GUIDES: Record<GuideKey, Guide> = {
     noAi: "The store profile and the signals marked from the website come from the crawler: fixed rules, not AI.",
     ai: [
       {
-        task: "Research summary and scores",
+        task: "Writes the research summary",
         role: "bulk",
         data: "public",
-        detail: "The same research and scoring as on the Leads page, shown in full for one brand.",
-        plannedIn: "PR 16–17",
+        detail:
+          "Reads the brand's public pages, with emails and phone numbers removed, and writes the summary and findings. A finding that does not cite a page it read is thrown away.",
+      },
+      {
+        task: "Scores fit for each offer",
+        role: "bulk",
+        data: "public",
+        detail: "Compares the research with the ideal customer rules and explains each score.",
+        plannedIn: "PR 17",
       },
     ],
     problems: [
