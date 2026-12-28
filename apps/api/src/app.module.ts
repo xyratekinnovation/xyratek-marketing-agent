@@ -7,6 +7,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { env } from "./env.js";
 import { HealthController } from "./health/health.controller.js";
 import { MeController } from "./me/me.controller.js";
+import { LeadsController } from "./leads/leads.controller.js";
 import { ServicesController } from "./services/services.controller.js";
 import { TeamController } from "./team/team.controller.js";
 
@@ -32,7 +33,7 @@ import { TeamController } from "./team/team.controller.js";
     }),
     DatabaseModule,
   ],
-  controllers: [HealthController, MeController, ServicesController, TeamController],
+  controllers: [HealthController, MeController, LeadsController, ServicesController, TeamController],
   providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
 })
 export class AppModule {}

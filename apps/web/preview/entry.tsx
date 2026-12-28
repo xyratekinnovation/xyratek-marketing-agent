@@ -5,7 +5,7 @@ import { Shell } from "@/components/shell";
 import { Company360 } from "@/components/company-360";
 import Dashboard from "@/app/(app)/page";
 import Review from "@/app/(app)/review/page";
-import Leads from "@/app/(app)/leads/page";
+import { LeadsView } from "@/components/leads-view";
 import Campaigns from "@/app/(app)/campaigns/page";
 import NewCampaign from "@/app/(app)/campaigns/new/page";
 import Inbox from "@/app/(app)/inbox/page";
@@ -19,8 +19,8 @@ import { SettingsView } from "@/components/settings-view";
 import { GlossaryView, HandbookView } from "@/components/help-pages";
 import { LoginView } from "@/components/login-view";
 import { Panel } from "@/components/ui";
-import { companies } from "@/lib/mock-data";
 import { sampleServices } from "@/lib/services";
+import { parseLeadQuery, sampleCompany, sampleLeads } from "@/lib/leads";
 
 // The preview has no API or sign-in: screens show sample data.
 const SAMPLE_TEAM = [
@@ -50,6 +50,7 @@ const Settings = () => (
 );
 const Login = () => <LoginView />;
 const Services = () => <ServicesView {...sampleServices()} />;
+const Leads = () => <LeadsView data={sampleLeads(parseLeadQuery({}))} />;
 
 const PAGES: Record<string, () => React.ReactNode> = {
   "/": Dashboard,
@@ -75,7 +76,9 @@ function render(path: string) {
   const Page = PAGES[path] ?? Dashboard;
   return (
     <Shell>
-      <div key={path}>{lead && companies.some((c) => c.id === lead[1]) ? <Company360 id={lead[1]} /> : <Page />}</div>
+      <div key={path}>
+        {lead && sampleCompany(lead[1]) ? <Company360 company={sampleCompany(lead[1])!} /> : <Page />}
+      </div>
     </Shell>
   );
 }

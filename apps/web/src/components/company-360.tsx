@@ -1,9 +1,16 @@
+"use client";
+
+import { ArrowLeft, Ban, ExternalLink, ShieldAlert, ShieldCheck, UserCheck } from "lucide-react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, ShieldAlert, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { can, useAccount } from "@/components/account";
+import { Term } from "@/components/help";
 import {
   Badge,
   Button,
   CountryTag,
+  cx,
   FitMeter,
   OfferDot,
   PageHeader,
@@ -11,36 +18,53 @@ import {
   StatusPill,
   TierBadge,
 } from "@/components/ui";
-import { COUNTRIES, OFFERS, companies, deals, drafts, formatMoney, inrLakh, replies } from "@/lib/mock-data";
+import type { CompanyView } from "@/lib/leads";
+import { inrLakh, OFFERS } from "@/lib/mock-data";
+import type { Offer } from "@/lib/types";
 
-export function Company360({ id }: { id: string }) {
-  const c = companies.find((x) => x.id === id)!;
+type Action = "assign_to_me" | "do_not_contact";
 
-  const deal = deals.find((d) => d.companyId === c.id);
-  const draft = drafts.find((d) => d.companyId === c.id);
-  const reply = replies.find((r) => r.companyId === c.id);
+export interface CompanyEditor {
+  act: (leadIds: string[], action: Action) => Promise<{ error?: string }>;
+}
 
-  const timeline = [
-    { date: c.addedOn, text: "Found by the Lead Generation agent from the licensed data provider" },
-    { date: "2026-12-02", text: `Research agent read the storefront and logged ${c.signals.length} signals` },
-    { date: "2026-12-03", text: `Qualified as tier ${c.tier}; recommended offer: ${OFFERS[c.recommended].label}` },
-    ...(draft ? [{ date: "2026-12-10", text: "First email drafted; waiting in the review queue" }] : []),
-    ...(c.lastTouch ? [{ date: c.lastTouch, text: "Email 1 sent from priya@xyratek-studio.example" }] : []),
-    ...(reply ? [{ date: reply.receivedAt.slice(0, 10), text: `Reply classified as "${reply.intent}"` }] : []),
-    ...(deal ? [{ date: deal.due, text: `Pipeline: ${deal.stage}, ${inrLakh(deal.valueInr)}` }] : []),
-  ].sort((a, b) => b.date.localeCompare(a.date));
+const VERIFIED: Record<
+  CompanyView["contacts"][number]["verified"],
+  { text: string; tone: "good" | "amber" | "bad" | "neutral" }
+> = {
+  valid: { text: "Email verified", tone: "good" },
+  risky: { text: "Email risky", tone: "amber" },
+  invalid: { text: "Email invalid", tone: "bad" },
+  unverified: { text: "Not verified yet", tone: "neutral" },
+};
 
-  const facts: [string, string][] = [
-    ["Store platform", c.platform],
-    ["Products", `${c.skuCount}, about ${c.variantsPerProduct} variants each`],
-    ["Typical order", formatMoney(c.aov, c.country)],
-    ["Orders a month (est.)", c.monthlyOrders.toLocaleString("en-IN")],
-    ["Team size", c.employees],
-    ["Marketplaces", c.marketplaces.length ? c.marketplaces.join(", ") : "None found"],
-    ["3D or AR viewer", c.hasAR ? "Yes, basic" : "No"],
-    ["Cash on delivery", c.cod ? "Yes" : "No"],
-    ["WhatsApp chat", c.whatsapp ? "Yes" : "No"],
-  ];
+/** Company 360: everything known about one brand. */
+export function Company360({ company: c, editor }: { company: CompanyView; editor?: CompanyEditor }) {
+  const router = useRouter();
+  const account = useAccount();
+  const canEdit = Boolean(editor && !c.sample && c.leadIds.length && can(account?.role, "edit_targeting"));
+  const [pending, start] = useTransition();
+  const [confirming, setConfirming] = useState(false);
+  const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string }>();
+  const scored = c.recommended && c.fit[c.recommended] != null;
+
+  function run(action: Action) {
+    if (!editor) return;
+    setConfirming(false);
+    start(async () => {
+      const r = await editor.act(c.leadIds, action);
+      setMessage(
+        r.error
+          ? { tone: "bad", text: r.error }
+          : {
+              tone: "ok",
+              text:
+                action === "assign_to_me" ? "Assigned to you." : "Marked do not contact. Nobody will email this brand.",
+            },
+      );
+      if (!r.error) router.refresh();
+    });
+  }
 
   return (
     <>
@@ -52,71 +76,128 @@ export function Company360({ id }: { id: string }) {
       </Link>
       <PageHeader
         guide="company"
+        sample={c.sample}
         title={c.name}
-        description={`${c.category} brand in ${c.city}, ${COUNTRIES[c.country].name}. ${c.domain}`}
+        description={c.description}
         actions={
-          <>
-            <Button variant="danger">Do not contact</Button>
-            <Button>Add to campaign</Button>
-            <Link
-              href="/review"
-              className="inline-flex h-10 items-center rounded-lg bg-teal-600 px-4 text-[14px] font-semibold text-white hover:bg-teal-700"
-            >
-              {draft ? "Review draft" : "Draft outreach"}
-            </Link>
-          </>
+          canEdit && (
+            <>
+              {!c.doNotContact &&
+                (confirming ? (
+                  <>
+                    <span className="text-[13.5px] text-muted">Never email this brand again?</span>
+                    <Button variant="danger" onClick={() => run("do_not_contact")} disabled={pending}>
+                      Yes, do not contact
+                    </Button>
+                    <Button variant="ghost" onClick={() => setConfirming(false)}>
+                      Cancel
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="danger" onClick={() => setConfirming(true)} disabled={pending}>
+                    <Ban size={16} /> Do not contact
+                  </Button>
+                ))}
+              <Button onClick={() => run("assign_to_me")} disabled={pending}>
+                <UserCheck size={16} /> Assign to me
+              </Button>
+            </>
+          )
         }
       />
+      {message && (
+        <div
+          role="status"
+          className={cx(
+            "mb-4 rounded-lg border px-4 py-2.5 text-[14px] font-medium",
+            message.tone === "ok" ? "border-teal-100 bg-teal-50 text-teal-700" : "border-bad/30 bg-bad-50 text-bad",
+          )}
+        >
+          {message.text}
+        </div>
+      )}
+      {c.doNotContact && (
+        <p className="mb-4 flex items-center gap-2 rounded-lg border border-bad/30 bg-bad-50 px-4 py-2.5 text-[14px] text-bad">
+          <Ban size={16} aria-hidden /> This brand is on the do-not-contact list. Nothing will be sent to anyone here.
+        </p>
+      )}
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <TierBadge tier={c.tier} />
-        <StatusPill status={c.status} />
+        {c.tier && <TierBadge tier={c.tier} />}
+        {c.status && <StatusPill status={c.status} />}
         <CountryTag country={c.country} withName />
-        <Badge>Owner: {c.owner}</Badge>
+        <Badge>Owner: {c.owner ?? "Unassigned"}</Badge>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
-          <Panel title="Fit by offer">
-            <FitMeter fit={c.fit} recommended={c.recommended} size="lg" />
-            <div className="mt-5 rounded-lg border border-teal-100 bg-teal-50 px-4 py-3 text-[14px]">
-              <div className="mb-0.5 font-semibold text-teal-900">
-                Lead with <OfferDot offer={c.recommended} label={false} /> {OFFERS[c.recommended].label}
-              </div>
-              <div className="text-teal-900/80">{OFFERS[c.recommended].pitch}</div>
-            </div>
+          <Panel title={<Term k="fitScore">Fit by offer</Term>}>
+            {scored ? (
+              <>
+                <FitMeter fit={c.fit} recommended={c.recommended} size="lg" />
+                {c.pitch && c.recommended && (
+                  <div className="mt-5 rounded-lg border border-teal-100 bg-teal-50 px-4 py-3 text-[14px]">
+                    <div className="mb-0.5 font-semibold text-teal-900">
+                      Lead with <OfferDot offer={c.recommended} label={false} /> {c.pitch.title}
+                    </div>
+                    <div className="text-teal-900/80">{c.pitch.text}</div>
+                  </div>
+                )}
+                <ScoreReasons reasons={c.reasons} recommended={c.recommended} />
+                {c.scoredBy && c.scoredBy !== "sample" && (
+                  <p className="mt-3 text-[12.5px] text-faint">Scored by {c.scoredBy}.</p>
+                )}
+              </>
+            ) : (
+              <p className="text-[14px] text-muted">
+                Not scored yet. Scores appear after the brand is researched (research and scoring are being built).
+              </p>
+            )}
           </Panel>
 
-          <Panel title={`What the Research agent found (${c.signals.length})`} pad={false}>
-            <ul>
-              {c.signals.map((s) => (
-                <li
-                  key={s.label}
-                  className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-line px-5 py-3.5 first:border-t-0"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-semibold">{s.label}</div>
-                    <div className="text-[13.5px] text-muted">{s.detail}</div>
-                    <span className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-teal-700">
-                      {s.source.replace("https://", "")} <ExternalLink size={12} />
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap gap-2 pt-0.5">
-                    {s.supports.map((o) => (
-                      <OfferDot key={o} offer={o} />
-                    ))}
-                  </div>
-                  <div className="w-full text-[12px] text-faint">Seen {s.seen}</div>
-                </li>
-              ))}
-            </ul>
+          <Panel title={`What the research found (${c.signals.length})`} pad={false}>
+            {c.signals.length === 0 ? (
+              <p className="px-5 py-4 text-[14px] text-muted">
+                No signals yet. Each signal will have a date and a source link.
+              </p>
+            ) : (
+              <ul>
+                {c.signals.map((s) => (
+                  <li
+                    key={s.id}
+                    className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-line px-5 py-3.5 first:border-t-0"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14px] font-semibold">{s.label}</div>
+                      <div className="text-[13.5px] text-muted">{s.detail}</div>
+                      <a
+                        href={s.source}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="mt-0.5 inline-flex items-center gap-1 text-[12.5px] font-semibold text-teal-700 hover:underline"
+                      >
+                        {s.source.replace(/^https?:\/\//, "")} <ExternalLink size={12} aria-hidden />
+                      </a>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-0.5">
+                      {s.supports.map((o) => (
+                        <OfferDot key={o} offer={o} />
+                      ))}
+                    </div>
+                    <div className="w-full text-[12px] text-faint">Seen {s.seen}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
 
           <Panel title="Store profile">
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-              {facts.map(([k, v]) => (
+              {c.facts.map(([k, v]) => (
                 <div key={k}>
                   <dt className="text-[12.5px] text-muted">{k}</dt>
-                  <dd className="text-[14px] font-semibold">{v}</dd>
+                  <dd className={cx("text-[14px] font-semibold", v === "Not known yet" && "font-normal text-faint")}>
+                    {v}
+                  </dd>
                 </div>
               ))}
             </dl>
@@ -125,47 +206,52 @@ export function Company360({ id }: { id: string }) {
 
         <div className="space-y-6">
           <Panel title="People" pad={false}>
-            <ul>
-              {c.contacts.map((p) => {
-                const blocked = p.basis.startsWith("Blocked");
-                return (
-                  <li key={p.id} className="border-t border-line px-5 py-3.5 first:border-t-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="text-[14px] font-semibold">{p.name}</div>
-                      <Badge tone={p.verified === "valid" ? "good" : "amber"}>
-                        {p.verified === "valid" ? "Email verified" : "Email risky"}
-                      </Badge>
-                    </div>
-                    <div className="text-[13px] text-muted">{p.title}</div>
-                    <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px]">
-                      {blocked ? (
-                        <ShieldAlert size={14} className="text-bad" />
-                      ) : (
-                        <ShieldCheck size={14} className="text-good" />
-                      )}
-                      <span className={blocked ? "text-bad" : "text-muted"}>{p.basis}</span>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
+            {c.contacts.length === 0 ? (
+              <p className="px-5 py-4 text-[14px] text-muted">No contacts yet.</p>
+            ) : (
+              <ul>
+                {c.contacts.map((p) => {
+                  const v = VERIFIED[p.verified];
+                  return (
+                    <li key={p.id} className="border-t border-line px-5 py-3.5 first:border-t-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[14px] font-semibold">{p.name}</div>
+                        <Badge tone={v.tone}>{v.text}</Badge>
+                      </div>
+                      <div className="text-[13px] text-muted">{p.title ?? "Job title not known"}</div>
+                      {p.email && <div className="text-[13px] text-muted">{p.email}</div>}
+                      <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px]">
+                        {p.blocked ? (
+                          <ShieldAlert size={14} className="text-bad" />
+                        ) : (
+                          <ShieldCheck size={14} className="text-good" />
+                        )}
+                        <span className={p.blocked ? "text-bad" : "text-muted"}>
+                          <Term k="lawfulBasis">{p.basis}</Term>
+                        </span>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </Panel>
 
-          {deal && (
+          {c.deal && (
             <Panel title="Opportunity">
               <div className="flex items-baseline justify-between">
-                <span className="text-[14px] font-semibold">{deal.stage}</span>
-                <span className="tabular text-[20px] font-bold">{inrLakh(deal.valueInr)}</span>
+                <span className="text-[14px] font-semibold">{c.deal.stage}</span>
+                <span className="tabular text-[20px] font-bold">{inrLakh(c.deal.valueInr)}</span>
               </div>
               <div className="mt-1 text-[13px] text-muted">
-                Next: {deal.nextStep}, by {deal.due}
+                Next: {c.deal.nextStep}, by {c.deal.due}
               </div>
             </Panel>
           )}
 
           <Panel title="Timeline">
             <ol className="relative space-y-4 border-l border-line pl-5">
-              {timeline.map((t, i) => (
+              {c.timeline.map((t, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-panel bg-teal-600" />
                   <div className="text-[12px] text-faint">{t.date}</div>
@@ -177,5 +263,30 @@ export function Company360({ id }: { id: string }) {
         </div>
       </div>
     </>
+  );
+}
+
+function ScoreReasons({ reasons, recommended }: { reasons: CompanyView["reasons"]; recommended: Offer | null }) {
+  const offers = (Object.keys(reasons) as Offer[]).filter((o) => reasons[o]?.length);
+  if (!offers.length) return null;
+  offers.sort((a, b) => (a === recommended ? -1 : b === recommended ? 1 : 0));
+  return (
+    <div className="mt-5">
+      <h3 className="text-[13px] font-semibold">Why these scores</h3>
+      <dl className="mt-2 space-y-2 text-[13.5px]">
+        {offers.map((o) => (
+          <div key={o}>
+            <dt className="font-semibold">{OFFERS[o].label}</dt>
+            <dd>
+              <ul className="list-disc pl-5 text-muted">
+                {reasons[o]!.map((r) => (
+                  <li key={r}>{r}</li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

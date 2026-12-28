@@ -223,11 +223,13 @@ export function FitMeter({
   recommended,
   size = "sm",
 }: {
-  fit: Record<Offer, number>;
-  recommended?: Offer;
+  /** Null: not scored yet. */
+  fit: Record<Offer, number | null>;
+  recommended?: Offer | null;
   size?: "sm" | "lg";
 }) {
   const order: Offer[] = ["configurator", "site3d", "automation"];
+  const show = (o: Offer) => fit[o] ?? "–";
   if (size === "lg") {
     return (
       <div className="space-y-3">
@@ -238,12 +240,12 @@ export function FitMeter({
                 {OFFERS[o].label}
                 {o === recommended && <span className="ml-2 font-semibold text-teal-700">Recommended</span>}
               </span>
-              <span className="tabular font-bold text-ink">{fit[o]}</span>
+              <span className="tabular font-bold text-ink">{show(o)}</span>
             </div>
             <div className="h-2 rounded-full bg-canvas">
               <div
                 className="h-2 rounded-full"
-                style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.45 }}
+                style={{ width: `${fit[o] ?? 0}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.45 }}
               />
             </div>
           </div>
@@ -254,14 +256,14 @@ export function FitMeter({
   return (
     <div
       className="flex w-[92px] flex-col gap-[3px]"
-      aria-label={order.map((o) => `${OFFERS[o].short} ${fit[o]}`).join(", ")}
-      title={order.map((o) => `${OFFERS[o].short}: ${fit[o]}`).join("\n")}
+      aria-label={order.map((o) => `${OFFERS[o].short} ${show(o)}`).join(", ")}
+      title={order.map((o) => `${OFFERS[o].short}: ${show(o)}`).join("\n")}
     >
       {order.map((o) => (
         <div key={o} className="h-[5px] rounded-full bg-canvas">
           <div
             className="h-[5px] rounded-full"
-            style={{ width: `${fit[o]}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.4 }}
+            style={{ width: `${fit[o] ?? 0}%`, background: OFFERS[o].color, opacity: o === recommended ? 1 : 0.4 }}
           />
         </div>
       ))}
