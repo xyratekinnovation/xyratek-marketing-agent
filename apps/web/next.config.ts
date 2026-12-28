@@ -11,7 +11,11 @@ const nextConfig: NextConfig = {
   agentRules: false,
   // Workspace packages ship TypeScript source; let Next compile them.
   transpilePackages: ["@xyratek/sample-data", "@xyratek/api-client"],
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // Lead imports send the file text (up to 4 MB) through a server action; the default is 1 MB.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
   // A self-contained server in .next/standalone, for the Docker image (deploy/Dockerfile).
   output: "standalone",
   // The monorepo root, so the standalone build includes workspace packages.

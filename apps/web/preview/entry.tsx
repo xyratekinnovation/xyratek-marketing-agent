@@ -14,7 +14,7 @@ import Content from "@/app/(app)/content/page";
 import Analytics from "@/app/(app)/analytics/page";
 import Agents from "@/app/(app)/agents/page";
 import { ServicesView } from "@/components/services-view";
-import ImportPage from "@/app/(app)/import/page";
+import { ImportView } from "@/components/import-view";
 import { SettingsView } from "@/components/settings-view";
 import { GlossaryView, HandbookView } from "@/components/help-pages";
 import { LoginView } from "@/components/login-view";
@@ -64,7 +64,7 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/analytics": Analytics,
   "/agents": Agents,
   "/services": Services,
-  "/import": ImportPage,
+  "/import": () => <ImportView />,
   "/settings": Settings,
   "/help": HandbookView,
   "/help/glossary": GlossaryView,

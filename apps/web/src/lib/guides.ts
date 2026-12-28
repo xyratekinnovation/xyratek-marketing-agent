@@ -347,18 +347,34 @@ export const GUIDES: Record<GuideKey, Guide> = {
 
   import: {
     title: "Import leads",
-    purpose: "Bring in brands from a spreadsheet or a data provider.",
+    purpose: "Bring in brands and contacts from a spreadsheet, without adding anything twice.",
     who: { roles: ["growth_manager", "admin"], when: "When you have a new list" },
     steps: [
-      "Save your sheet as CSV with a website column. Website is how duplicates are found.",
-      "Upload it and match each column to a field.",
-      "Read the preview: new brands, duplicates and rows with problems.",
-      "Import. Emails are verified before anyone can be contacted.",
+      "Save your sheet as CSV (Excel or Google Sheets: File, then Download or Save as, then CSV). Download a template if unsure of the columns.",
+      "Choose the file and say where the list came from. This is saved with every contact.",
+      "Pick a country for rows without one, or leave it empty to skip them.",
+      "Tick the UK box only if every UK contact works for a limited company, at their work email.",
+      "Press Check the file. Fix any column the guess got wrong.",
+      "Read the skipped rows and their reasons, then press Import.",
     ],
     ai: [],
-    noAi: "No AI on this page. Matching and checks are rules.",
-    problems: [{ if: "Many rows are duplicates", then: "That is fine: existing brands are updated, not added twice." }],
-    data: "sample",
+    noAi: "No AI on this page. Matching, checks and the lawful basis are fixed rules.",
+    problems: [
+      {
+        if: "Many rows say “Already in the system”",
+        then: "That is fine: existing brands are not added twice; only their blank details are filled in.",
+      },
+      {
+        if: "Rows are skipped for “No website”",
+        then: "Add the brand's website to the sheet and import that file again.",
+      },
+      {
+        if: "UK contacts show as blocked",
+        then: "They are saved but never emailed until consent is recorded. Tick the UK box only when you are sure.",
+      },
+      { if: "The file is too big", then: "Split it into files of up to 5,000 rows." },
+    ],
+    data: "live",
   },
 
   settings: {
