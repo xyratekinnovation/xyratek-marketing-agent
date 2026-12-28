@@ -46,7 +46,8 @@ if (env.CRAWL_ENABLED) {
   await crawlQueue.removeJobScheduler("crawl-sweep");
 }
 
-// The research agent: needs an AI key (free Gemini, or Claude Haiku as fallback). Without one it stays off.
+// Agents: research needs an AI key (free Gemini, or Claude Haiku as fallback); scoring works without one,
+// from the rules alone. One job at a time keeps within the free Gemini rate.
 const aiConfigured = Boolean(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY);
 const agentsQueue = new Queue(QUEUES.agents, {
   connection,
@@ -54,18 +55,28 @@ const agentsQueue = new Queue(QUEUES.agents, {
   defaultJobOptions: DEFAULT_JOB_OPTIONS,
 });
 const researchOn = env.CRAWL_ENABLED && aiConfigured && env.RESEARCH_PER_SWEEP > 0;
-const agentsWorker = researchOn
-  ? new Worker(
-      QUEUES.agents,
-      agentsProcessor({ db, gateway, fetcher: createFetcher(), queue: agentsQueue, perSweep: env.RESEARCH_PER_SWEEP }),
-      // One at a time keeps within the free Gemini rate; the gateway also paces calls to GEMINI_MAX_RPM.
-      { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
-    )
-  : null;
-if (researchOn) {
-  await agentsQueue.upsertJobScheduler("research-sweep", { every: 10 * 60_000 }, { name: "research-sweep", data: {} });
-} else {
-  await agentsQueue.removeJobScheduler("research-sweep");
+const scoringOn = env.CRAWL_ENABLED && env.SCORE_PER_SWEEP > 0;
+const agentsWorker =
+  researchOn || scoringOn
+    ? new Worker(
+        QUEUES.agents,
+        agentsProcessor({
+          db,
+          gateway: aiConfigured ? gateway : null,
+          fetcher: createFetcher(),
+          queue: agentsQueue,
+          perSweep: env.RESEARCH_PER_SWEEP,
+          scorePerSweep: env.SCORE_PER_SWEEP,
+        }),
+        { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
+      )
+    : null;
+for (const [name, on] of [
+  ["research-sweep", researchOn],
+  ["score-sweep", scoringOn],
+] as const) {
+  if (on) await agentsQueue.upsertJobScheduler(name, { every: 10 * 60_000 }, { name, data: {} });
+  else await agentsQueue.removeJobScheduler(name);
 }
 
 for (const w of [worker, crawlWorker, agentsWorker]) {
@@ -95,6 +106,9 @@ logger.info(
       ? `on (${env.CRAWL_PER_SWEEP} per sweep, refresh every ${env.CRAWL_REFRESH_DAYS} days)`
       : "off",
     research: researchOn ? `on (${env.RESEARCH_PER_SWEEP} per sweep)` : aiConfigured ? "off" : "off (no AI key)",
+    scoring: scoringOn
+      ? `on (${env.SCORE_PER_SWEEP} per sweep, ${aiConfigured ? "rules and AI" : "rules only"})`
+      : "off",
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
     gemini: env.GEMINI_API_KEY

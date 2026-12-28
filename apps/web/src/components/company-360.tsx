@@ -158,22 +158,30 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
             {scored ? (
               <>
                 <FitMeter fit={c.fit} recommended={c.recommended} size="lg" />
-                {c.pitch && c.recommended && (
-                  <div className="mt-5 rounded-lg border border-teal-100 bg-teal-50 px-4 py-3 text-[14px]">
-                    <div className="mb-0.5 font-semibold text-teal-900">
-                      Lead with <OfferDot offer={c.recommended} label={false} /> {c.pitch.title}
-                    </div>
-                    <div className="text-teal-900/80">{c.pitch.text}</div>
+                {c.tier === "C" && !c.sample ? (
+                  <div className="mt-5 rounded-lg border border-line bg-canvas px-4 py-3 text-[14px] text-muted">
+                    Not a strong fit for any offer yet. Tier C brands are not contacted; read why below.
                   </div>
+                ) : (
+                  c.pitch &&
+                  c.recommended && (
+                    <div className="mt-5 rounded-lg border border-teal-100 bg-teal-50 px-4 py-3 text-[14px]">
+                      <div className="mb-0.5 font-semibold text-teal-900">
+                        Lead with <OfferDot offer={c.recommended} label={false} /> {c.pitch.title}
+                      </div>
+                      <div className="text-teal-900/80">{c.pitch.text}</div>
+                    </div>
+                  )
                 )}
                 <ScoreReasons reasons={c.reasons} recommended={c.recommended} />
                 {c.scoredBy && c.scoredBy !== "sample" && (
-                  <p className="mt-3 text-[12.5px] text-faint">Scored by {c.scoredBy}.</p>
+                  <p className="mt-3 text-[12.5px] text-muted">{scoredByWords(c.scoredBy)}</p>
                 )}
               </>
             ) : (
               <p className="text-[14px] text-muted">
-                Not scored yet. Scoring is being built; scores will appear here after research.
+                Not scored yet. Scores appear within about 10 minutes of the website check (after research, when AI is
+                on).
               </p>
             )}
           </Panel>
@@ -315,6 +323,13 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
       </div>
     </>
   );
+}
+
+/** "rules-v1+gemini-3.1-flash-lite" → words for people. */
+function scoredByWords(version: string) {
+  const model = version.split("+")[1];
+  if (!model) return "Scored from the ideal customer rules and the website's findings (no AI).";
+  return `Scored by ${MODEL_INFO[model]?.name ?? model} within the ideal customer rules: a brand that breaks a rule cannot score high.`;
 }
 
 const ORIGIN: Record<string, string> = {

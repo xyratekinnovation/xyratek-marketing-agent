@@ -470,11 +470,14 @@ export class LeadsController {
               },
             ]
           : []),
-        ...scores
-          .slice()
-          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-          .slice(0, 1)
-          .map((s) => ({ at: s.createdAt.toISOString(), text: "Fit scores updated" })),
+        // Scores from before scoring was audited (sample data) still show once.
+        ...(events.some((e) => e.action === "lead.scored")
+          ? []
+          : scores
+              .slice()
+              .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+              .slice(0, 1)
+              .map((s) => ({ at: s.createdAt.toISOString(), text: "Fit scores updated" }))),
         ...events.map((e) => ({ at: e.at.toISOString(), text: EVENT_WORDS[e.action] ?? e.action })),
       ].sort((a, b) => b.at.localeCompare(a.at));
 
@@ -557,6 +560,7 @@ export class LeadsController {
 const EVENT_WORDS: Record<string, string> = {
   "company.crawled": "Website checked by the crawler",
   "company.researched": "Researched by the research agent",
+  "lead.scored": "Scored for fit: tier and recommended offer updated",
   "company.crawl_requested": "Website check asked for",
   "lead.assigned": "Lead assigned to a teammate",
   "lead.unassigned": "Lead unassigned",

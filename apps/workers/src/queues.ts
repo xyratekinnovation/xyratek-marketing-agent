@@ -39,6 +39,23 @@ export interface JobTypes {
       | { skipped: false; status: "ok" | "no_pages" | "refused" | "error"; findings: number }
       | { skipped: true; reason: string };
   };
+  "score-company": {
+    data: { workspaceId: string; companyId: string };
+    result:
+      | {
+          skipped: false;
+          tier: "A" | "B" | "C";
+          best: "configurator" | "site3d" | "automation";
+          score: number;
+          version: string;
+        }
+      | { skipped: true; reason: string };
+  };
+  /** Runs every 10 minutes and queues brands whose scores are out of date. */
+  "score-sweep": {
+    data: Record<string, never>;
+    result: { queued: number };
+  };
   /** Runs every 10 minutes and queues brands due research. */
   "research-sweep": {
     data: Record<string, never>;
