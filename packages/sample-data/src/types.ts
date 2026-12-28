@@ -121,3 +121,19 @@ export interface AgentRun {
   costInr: number;
   note: string;
 }
+
+/** The ideal-customer rules a service starts with. Same shape as IcpRules in @xyratek/db. */
+export interface SampleIcpRules {
+  countries?: ("IN" | "AE" | "GB")[];
+  categories?: string[];
+  platforms?: ("shopify" | "woocommerce" | "magento" | "custom" | "unknown")[];
+  minVariantsPerProduct?: number;
+  minOrderValue?: { IN?: number; AE?: number; GB?: number };
+  monthlyOrders?: { min?: number; max?: number };
+  needsMarketplace?: boolean;
+  requiredSignals?: string[];
+  exclude?: string[];
+  excludeDomains?: string[];
+  targetRoles?: string[];
+  notes?: string;
+}

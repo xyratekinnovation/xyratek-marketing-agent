@@ -33,10 +33,10 @@ export function useAccount() {
 }
 
 /** What a role may do in the dashboard. Mirrors the API's @Roles() checks. */
-export function can(role: Role | undefined, action: "manage_team" | "pause_sending" | "edit") {
+export function can(role: Role | undefined, action: "manage_team" | "pause_sending" | "edit_targeting" | "edit") {
   if (!role) return false;
   if (action === "manage_team") return role === "admin";
-  if (action === "pause_sending") return role === "admin" || role === "growth_manager";
+  if (action === "pause_sending" || action === "edit_targeting") return role === "admin" || role === "growth_manager";
   return role !== "viewer";
 }
 

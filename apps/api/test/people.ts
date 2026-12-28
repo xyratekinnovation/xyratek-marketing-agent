@@ -1,7 +1,7 @@
 // Test people with real sessions, in a throwaway workspace (deleted afterwards, with everything in it).
 import { randomBytes } from "node:crypto";
 import { createDb, type Role, SAMPLE_WORKSPACE_ID, schema } from "@xyratek/db";
-import { inArray } from "drizzle-orm";
+import { inArray, sql } from "drizzle-orm";
 import { env } from "../src/env.js";
 
 export interface Person {
@@ -34,6 +34,7 @@ export async function createPeople() {
   const people = {
     workspaceId: workspace!.id,
     admin: await person("admin", [[workspace!.id, "admin"]]),
+    growthManager: await person("growth", [[workspace!.id, "growth_manager"]]),
     reviewer: await person("reviewer", [[workspace!.id, "reviewer"]]),
     viewer: await person("viewer", [[workspace!.id, "viewer"]]),
     sampleViewer: await person("sample", [[SAMPLE_WORKSPACE_ID, "viewer"]]),
@@ -42,7 +43,13 @@ export async function createPeople() {
     db,
     async cleanUp() {
       await db.delete(schema.users).where(inArray(schema.users.id, userIds));
-      await db.delete(schema.workspaces).where(inArray(schema.workspaces.id, [workspace!.id]));
+      // The audit log is append-only, even for the owner, so a workspace with entries cannot be deleted.
+      // Test-only: switch the trigger off for this one delete, inside a transaction so it is never left off.
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`ALTER TABLE audit_log DISABLE TRIGGER audit_log_no_update_or_delete`);
+        await tx.delete(schema.workspaces).where(inArray(schema.workspaces.id, [workspace!.id]));
+        await tx.execute(sql`ALTER TABLE audit_log ENABLE TRIGGER audit_log_no_update_or_delete`);
+      });
       await close();
     },
   };
