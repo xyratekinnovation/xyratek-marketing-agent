@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowLeft, Ban, ExternalLink, RefreshCw, ShieldAlert, ShieldCheck, UserCheck } from "lucide-react";
+import { MODEL_INFO } from "@xyratek/ai/catalog";
+import { ArrowLeft, Ban, ExternalLink, RefreshCw, ShieldAlert, ShieldCheck, Sparkles, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -151,6 +152,8 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
 
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">
+          {c.research && <ResearchPanel research={c.research} />}
+
           <Panel title={<Term k="fitScore">Fit by offer</Term>}>
             {scored ? (
               <>
@@ -170,12 +173,12 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
               </>
             ) : (
               <p className="text-[14px] text-muted">
-                Not scored yet. Scores appear after the brand is researched (research and scoring are being built).
+                Not scored yet. Scoring is being built; scores will appear here after research.
               </p>
             )}
           </Panel>
 
-          <Panel title={`What the research found (${c.signals.length})`} pad={false}>
+          <Panel title={`What we found (${c.signals.length})`} pad={false}>
             {c.signals.length === 0 ? (
               <p className="px-5 py-4 text-[14px] text-muted">
                 No signals yet. Each signal will have a date and a source link.
@@ -204,7 +207,9 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
                         <OfferDot key={o} offer={o} />
                       ))}
                     </div>
-                    <div className="w-full text-[12px] text-faint">Seen {s.seen}</div>
+                    <div className="w-full text-[12px] text-faint">
+                      {ORIGIN[s.origin] ?? "Found"} {s.seen}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -309,6 +314,48 @@ export function Company360({ company: c, editor }: { company: CompanyView; edito
         </div>
       </div>
     </>
+  );
+}
+
+const ORIGIN: Record<string, string> = {
+  crawler: "From the website check,",
+  research: "From AI research of the website,",
+  manual: "Added by a teammate,",
+  sample: "Sample data, seen",
+};
+
+const RESEARCH_STATUS: Record<string, string> = {
+  no_pages: "The website could not be read, so there was nothing to research.",
+  refused: "Research is waiting: no AI key is set up, or this month's AI budget is spent.",
+  error: "The AI's answer could not be used. The brand will be researched again after its next website check.",
+};
+
+function ResearchPanel({ research: r }: { research: NonNullable<CompanyView["research"]> }) {
+  const model = r.model ? (MODEL_INFO[r.model]?.name ?? r.model) : null;
+  return (
+    <Panel title="Research summary">
+      {r.summary ? (
+        <>
+          <p className="text-[14.5px] leading-relaxed">{r.summary}</p>
+          <p className="mt-3 flex items-start gap-1.5 text-[12.5px] text-muted">
+            <Sparkles size={13} className="mt-0.5 shrink-0 text-teal-700" aria-hidden />
+            <span>
+              Written by {model ?? "AI"} on {r.researchedAt?.slice(0, 10)} from the brand&apos;s public pages. AI can be
+              wrong: check the sources below before relying on it.
+            </span>
+          </p>
+          {r.status && r.status !== "ok" && (
+            <p className="mt-2 text-[13px] text-amber-700">{RESEARCH_STATUS[r.status]}</p>
+          )}
+        </>
+      ) : (
+        <p className="text-[14px] text-muted">
+          {r.status
+            ? RESEARCH_STATUS[r.status]
+            : "Not researched yet. Research runs after a successful website check, usually within the hour."}
+        </p>
+      )}
+    </Panel>
   );
 }
 

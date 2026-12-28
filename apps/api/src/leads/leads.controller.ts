@@ -120,6 +120,15 @@ class SignalDto {
   @ApiProperty() sourceUrl: string;
   @ApiProperty({ format: "date-time" }) seenAt: string;
   @ApiProperty({ enum: OFFERS, isArray: true }) supports: Offer[];
+  @ApiProperty({ description: "Who found it: crawler, research, manual or sample." }) origin: string;
+}
+
+class ResearchDto {
+  @ApiProperty({ type: String, nullable: true, description: "The research agent's summary, from public pages." })
+  summary: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) researchedAt: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: ["ok", "no_pages", "refused", "error"] }) status: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "The model that wrote it." }) model: string | null;
 }
 
 class EventDto {
@@ -165,6 +174,7 @@ class CompanyDto {
   @ApiProperty() doNotContact: boolean;
   @ApiProperty({ format: "date-time" }) addedAt: string;
   @ApiProperty({ type: WebsiteCheckDto }) websiteCheck: WebsiteCheckDto;
+  @ApiProperty({ type: ResearchDto }) research: ResearchDto;
   @ApiProperty({ type: [CompanyLeadDto] }) leads: CompanyLeadDto[];
   @ApiProperty({ type: [ContactDto] }) contacts: ContactDto[];
   @ApiProperty({ type: [SignalDto], description: "Newest first." }) signals: SignalDto[];
@@ -495,6 +505,12 @@ export class LeadsController {
           note: c.crawlNote,
           requested: c.crawlRequestedAt != null,
         },
+        research: {
+          summary: c.researchSummary,
+          researchedAt: c.researchedAt?.toISOString() ?? null,
+          status: c.researchStatus,
+          model: c.researchModel,
+        },
         leads: leads.map((l) => ({
           id: l.id,
           icpName: l.icpName,
@@ -529,6 +545,7 @@ export class LeadsController {
           sourceUrl: g.sourceUrl,
           seenAt: g.seenAt.toISOString(),
           supports: g.supports,
+          origin: g.origin,
         })),
         pitch: recommended && service ? { offer: recommended, serviceName: service.name, pitch: service.pitch } : null,
         timeline,
@@ -539,6 +556,7 @@ export class LeadsController {
 
 const EVENT_WORDS: Record<string, string> = {
   "company.crawled": "Website checked by the crawler",
+  "company.researched": "Researched by the research agent",
   "company.crawl_requested": "Website check asked for",
   "lead.assigned": "Lead assigned to a teammate",
   "lead.unassigned": "Lead unassigned",

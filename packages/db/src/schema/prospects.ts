@@ -51,6 +51,13 @@ export const companies = pgTable(
     crawlNote: text("crawl_note"),
     /** Set by "Check website now"; the crawler picks it up within minutes and clears it. */
     crawlRequestedAt: timestamp("crawl_requested_at", { withTimezone: true }),
+    /** The research agent's short summary of the brand, from its public pages (apps/workers/src/research). */
+    researchSummary: text("research_summary"),
+    researchedAt: timestamp("researched_at", { withTimezone: true }),
+    /** "ok", "no_pages", "refused" (no AI configured or budget spent), "error". */
+    researchStatus: text("research_status"),
+    /** The model that wrote the summary, e.g. "gemini-3.1-flash-lite". */
+    researchModel: text("research_model"),
     /** Voyage embedding of the research summary, for lookalike search. */
     embedding: vector("embedding", { dimensions: 1024 }),
     createdAt: createdAt(),

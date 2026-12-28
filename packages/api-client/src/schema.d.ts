@@ -538,6 +538,16 @@ export interface components {
       /** @description A check has been asked for and is waiting for the crawler. */
       requested: boolean;
     };
+    ResearchDto: {
+      /** @description The research agent's summary, from public pages. */
+      summary: string | null;
+      /** Format: date-time */
+      researchedAt: string | null;
+      /** @enum {string|null} */
+      status: "ok" | "no_pages" | "refused" | "error" | null;
+      /** @description The model that wrote it. */
+      model: string | null;
+    };
     ScoreDto: {
       /** @enum {string} */
       offer: "configurator" | "site3d" | "automation";
@@ -596,6 +606,8 @@ export interface components {
       /** Format: date-time */
       seenAt: string;
       supports: ("configurator" | "site3d" | "automation")[];
+      /** @description Who found it: crawler, research, manual or sample. */
+      origin: string;
     };
     PitchDto: {
       /** @enum {string} */
@@ -635,6 +647,7 @@ export interface components {
       /** Format: date-time */
       addedAt: string;
       websiteCheck: components["schemas"]["WebsiteCheckDto"];
+      research: components["schemas"]["ResearchDto"];
       leads: components["schemas"]["CompanyLeadDto"][];
       contacts: components["schemas"]["ContactDto"][];
       /** @description Newest first. */

@@ -170,7 +170,17 @@ export interface CompanyView {
   /** Why each offer scored what it did. */
   reasons: Partial<Record<Offer, string[]>>;
   scoredBy: string | null;
-  signals: { id: string; label: string; detail: string; source: string; seen: string; supports: Offer[] }[];
+  signals: {
+    id: string;
+    label: string;
+    detail: string;
+    source: string;
+    seen: string;
+    supports: Offer[];
+    origin: string;
+  }[];
+  /** The research agent's summary; null in sample data or before research. */
+  research: { summary: string | null; researchedAt: string | null; status: string | null; model: string | null } | null;
   contacts: {
     id: string;
     name: string;
@@ -223,7 +233,8 @@ export function sampleCompany(id: string): CompanyView | null {
     pitch: { title: OFFERS[c.recommended].label, text: OFFERS[c.recommended].pitch },
     reasons: {},
     scoredBy: "sample",
-    signals: c.signals.map((s, i) => ({ id: String(i), ...s })),
+    signals: c.signals.map((s, i) => ({ id: String(i), ...s, origin: "sample" })),
+    research: null,
     contacts: c.contacts.map((p) => ({
       id: p.id,
       name: p.name,
@@ -293,7 +304,9 @@ export function companyFromApi(c: Schemas["CompanyDto"]): CompanyView {
       source: s.sourceUrl,
       seen: s.seenAt.slice(0, 10),
       supports: s.supports,
+      origin: s.origin,
     })),
+    research: c.research,
     contacts: c.contacts.map((p) => ({
       id: p.id,
       name: p.name,

@@ -7,7 +7,7 @@ import { createFetcher } from "./crawler/fetch.js";
 import { createGateway, redis } from "./connections.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
-import { crawlProcessor, systemProcessor } from "./processor.js";
+import { agentsProcessor, crawlProcessor, systemProcessor } from "./processor.js";
 import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX, QUEUES } from "./queues.js";
 
 const tracing = startTracing();
@@ -46,7 +46,29 @@ if (env.CRAWL_ENABLED) {
   await crawlQueue.removeJobScheduler("crawl-sweep");
 }
 
-for (const w of [worker, crawlWorker]) {
+// The research agent: needs an AI key (free Gemini, or Claude Haiku as fallback). Without one it stays off.
+const aiConfigured = Boolean(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY);
+const agentsQueue = new Queue(QUEUES.agents, {
+  connection,
+  prefix: QUEUE_PREFIX,
+  defaultJobOptions: DEFAULT_JOB_OPTIONS,
+});
+const researchOn = env.CRAWL_ENABLED && aiConfigured && env.RESEARCH_PER_SWEEP > 0;
+const agentsWorker = researchOn
+  ? new Worker(
+      QUEUES.agents,
+      agentsProcessor({ db, gateway, fetcher: createFetcher(), queue: agentsQueue, perSweep: env.RESEARCH_PER_SWEEP }),
+      // One at a time keeps within the free Gemini rate; the gateway also paces calls to GEMINI_MAX_RPM.
+      { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
+    )
+  : null;
+if (researchOn) {
+  await agentsQueue.upsertJobScheduler("research-sweep", { every: 10 * 60_000 }, { name: "research-sweep", data: {} });
+} else {
+  await agentsQueue.removeJobScheduler("research-sweep");
+}
+
+for (const w of [worker, crawlWorker, agentsWorker]) {
   if (!w) continue;
   w.on("completed", (job) => logger.info({ queue: job.queueName, job: job.name, jobId: job.id }, "job completed"));
   w.on("failed", (job, err) => {
@@ -72,6 +94,7 @@ logger.info(
     crawler: env.CRAWL_ENABLED
       ? `on (${env.CRAWL_PER_SWEEP} per sweep, refresh every ${env.CRAWL_REFRESH_DAYS} days)`
       : "off",
+    research: researchOn ? `on (${env.RESEARCH_PER_SWEEP} per sweep)` : aiConfigured ? "off" : "off (no AI key)",
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
     gemini: env.GEMINI_API_KEY
@@ -92,6 +115,8 @@ async function shutdown(signal: string) {
   await worker.close();
   await crawlWorker?.close();
   await crawlQueue.close();
+  await agentsWorker?.close();
+  await agentsQueue.close();
   await tracing.shutdown();
   await Sentry.close(2000);
   await closeDb();
