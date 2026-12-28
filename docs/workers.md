@@ -4,7 +4,7 @@
 
 Background jobs run on [BullMQ](https://docs.bullmq.io) with Valkey (from `pnpm infra:up`) as the queue store. `pnpm dev` starts a worker process next to the web app and the API.
 
-- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`).
+- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`, `score-sweep`, `score-company`).
 - **Retries**: jobs try 3 times with exponential backoff (5 s, 10 s, 20 s). A model call the gateway refuses (budget spent, personal data to a training provider, no API key) is not retried, because retrying cannot change the answer.
 - **Clean-up**: finished jobs are kept 7 days, failed jobs 30 days.
 - **Keys** in Valkey start with `xyratek:`.
@@ -34,6 +34,18 @@ After a successful website check, the research agent reads the brand's home page
 - One brand at a time, so the free Gemini rate holds; the gateway also paces calls to `GEMINI_MAX_RPM`. Each run is audited as `company.researched` with counts, never text.
 
 The prompt and the check on the answer are in `apps/workers/src/research/prompt.ts`.
+
+### Lead scoring (`agents` queue)
+
+Each brand is scored 0 to 100 for every active lead offer, with reasons, and its leads get a tier and a recommended offer.
+
+- **Rules first.** For each offer the brand is checked against every active ICP (`matchIcp`), and the best match counts. The rules set a ceiling: two or more broken rules cap the score at 15, one at 35; an offer with no ICP is capped at 40. Unknown facts never count against a brand, but lower the rules-only score a little.
+- **AI within the rules.** With an AI key, the `bulk` model (free Gemini, `dataClass: "public"`: research summary, website facts, findings and the rules, never contacts) proposes a score and two or three reasons per offer; the ceiling still applies, and a broken rule is always listed first. An offer the AI leaves out, an unreadable answer or a refused call falls back to the rules-only score. Without an AI key, scoring runs on the rules alone, so it works at zero cost.
+- **Tiers:** best score 75+ is A, 55+ is B, else C. Leads not yet past Qualified move to Qualified for A and B, and back to Researched for C. Leads further on (drafted, in sequence…) keep their status. A lead without an ICP gets the one its best offer matched.
+- **When:** `score-sweep` runs every 10 minutes and queues up to `SCORE_PER_SWEEP` brands whose latest score is older than their website check, their research, or the last edit to Services and ICPs. So editing a rule rescores every brand within the hour. With AI on, a brand waits for its research before its first score.
+- Scores are versioned and never overwritten (`lead_scores.model_version`, e.g. `rules-v1+gemini-3.1-flash-lite`), so runs can be compared. Each scoring is audited as `lead.scored` with the best offer, score, tier and version.
+
+The rules and the ceiling are in `apps/workers/src/scoring/rules.ts`; the prompt and the check in `scoring/prompt.ts`.
 
 ### Check the whole path
 

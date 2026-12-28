@@ -43,6 +43,8 @@ export const env = createEnv({
     CRAWL_REFRESH_DAYS: z.coerce.number().int().min(1).max(365).default(30),
     // The research agent: brands researched per sweep (every 10 minutes). Runs only when an AI key is set.
     RESEARCH_PER_SWEEP: z.coerce.number().int().min(0).max(200).default(5),
+    // Lead scoring: brands scored per sweep (every 10 minutes). Works without AI (rules only).
+    SCORE_PER_SWEEP: z.coerce.number().int().min(0).max(500).default(20),
     // Until sign-in (PR 8), jobs started from the command line act on this workspace (default: the seeded sample).
     DEV_WORKSPACE_ID: z.uuid().optional(),
     // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
@@ -69,6 +71,7 @@ export const env = createEnv({
     CRAWL_PER_SWEEP: process.env.CRAWL_PER_SWEEP || undefined,
     CRAWL_REFRESH_DAYS: process.env.CRAWL_REFRESH_DAYS || undefined,
     RESEARCH_PER_SWEEP: process.env.RESEARCH_PER_SWEEP || undefined,
+    SCORE_PER_SWEEP: process.env.SCORE_PER_SWEEP || undefined,
     DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
     SENTRY_DSN: process.env.SENTRY_DSN || undefined,
     SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,

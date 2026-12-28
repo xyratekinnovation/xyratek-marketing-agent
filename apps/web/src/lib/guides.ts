@@ -168,8 +168,8 @@ export const GUIDES: Record<GuideKey, Guide> = {
         task: "Scores fit for each offer",
         role: "bulk",
         data: "public",
-        detail: "Compares the research with the ideal customer rules and gives a score from 0 to 100 with reasons.",
-        plannedIn: "PR 17",
+        detail:
+          "Scores each offer from 0 to 100 with reasons, from the research and the store facts. The ideal customer rules set a ceiling the AI cannot go over; with no AI key, the rules alone decide.",
       },
     ],
     problems: [
@@ -177,7 +177,14 @@ export const GUIDES: Record<GuideKey, Guide> = {
         if: "A score looks wrong",
         then: "Open the brand and read the reasons. If the rules are the problem, change them in Services and ICPs.",
       },
-      { if: "A brand shows “Not scored yet”", then: "It has not been researched yet. Scores appear after research." },
+      {
+        if: "A brand shows “Not scored yet”",
+        then: "Its website has not been read yet, or research is still running. Scores usually appear within the hour.",
+      },
+      {
+        if: "A brand you like is tier C",
+        then: "Open it and read “Why these scores”. Usually a rule rules it out: change the rule in Services and ICPs if it is wrong, and the brand is scored again within about 10 minutes.",
+      },
       { if: "You cannot tick brands or export", then: "Only admins and growth managers can change leads." },
       {
         if: "You marked the wrong brand do not contact",
@@ -215,8 +222,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
         task: "Scores fit for each offer",
         role: "bulk",
         data: "public",
-        detail: "Compares the research with the ideal customer rules and explains each score.",
-        plannedIn: "PR 17",
+        detail: "Scores each offer from 0 to 100 within the ideal customer rules and explains each score.",
       },
     ],
     problems: [

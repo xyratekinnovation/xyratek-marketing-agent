@@ -6,6 +6,8 @@ import { crawlCompany } from "./jobs/crawl-company.js";
 import { crawlSweep } from "./jobs/crawl-sweep.js";
 import { researchCompany } from "./jobs/research-company.js";
 import { researchSweep } from "./jobs/research-sweep.js";
+import { scoreCompany } from "./jobs/score-company.js";
+import { scoreSweep } from "./jobs/score-sweep.js";
 import { modelSmokeTest } from "./jobs/model-smoke-test.js";
 import type { JobName, JobTypes } from "./queues.js";
 
@@ -49,14 +51,17 @@ export function crawlProcessor(deps: {
 /** Runs a job of the agents queue. */
 export function agentsProcessor(deps: {
   db: Database;
-  gateway: ModelGateway;
+  /** Null when no AI key is set: scoring then uses the rules alone, and research does not run. */
+  gateway: ModelGateway | null;
   fetcher: Fetcher;
   queue: Queue;
   perSweep: number;
+  scorePerSweep: number;
 }) {
   return async (job: Job) => {
     switch (job.name as JobName) {
       case "research-company":
+        if (!deps.gateway) throw new UnrecoverableError("Research needs an AI key");
         return researchCompany(
           deps.db,
           deps.gateway,
@@ -66,6 +71,10 @@ export function agentsProcessor(deps: {
         );
       case "research-sweep":
         return researchSweep(deps.db, deps.queue, deps);
+      case "score-company":
+        return scoreCompany(deps.db, deps.gateway, job.data as JobTypes["score-company"]["data"], job.id);
+      case "score-sweep":
+        return scoreSweep(deps.db, deps.queue, { perSweep: deps.scorePerSweep, aiConfigured: deps.gateway != null });
       default:
         throw new UnrecoverableError(`Unknown job "${job.name}" on the agents queue`);
     }
