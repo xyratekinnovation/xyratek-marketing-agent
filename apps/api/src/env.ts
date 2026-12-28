@@ -15,6 +15,8 @@ export const env = createEnv({
     API_PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// connection string"),
     // Browser origins allowed to call the API, comma-separated.
+    // The monthly AI spend limit per workspace (the workers enforce it); shown in the agent console.
+    MODEL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000")
@@ -42,6 +44,7 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
     API_PORT: process.env.API_PORT,
     DATABASE_URL: process.env.DATABASE_URL,
+    MODEL_MONTHLY_BUDGET_USD: process.env.MODEL_MONTHLY_BUDGET_USD,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
     LOG_LEVEL: process.env.LOG_LEVEL,
     AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS || undefined,

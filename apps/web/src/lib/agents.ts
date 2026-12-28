@@ -1,0 +1,153 @@
+// The agents, in words, and the shapes the Agent console and the audit log need. Sample versions for the
+// preview and for when the API is down.
+import type { Schemas } from "@xyratek/api-client";
+import type { ModelRole } from "@xyratek/ai/catalog";
+import { agentRuns } from "@/lib/mock-data";
+
+export type AgentKey = "crawler" | "research" | "scoring";
+
+export interface AgentInfo {
+  key: AgentKey | null;
+  name: string;
+  job: string;
+  when: string;
+  /** The AI role it uses, or null for fixed rules. */
+  role: ModelRole | null;
+  /** Not built yet: the PR that builds it. */
+  plannedIn?: string;
+}
+
+export const AGENTS: AgentInfo[] = [
+  {
+    key: "crawler",
+    name: "Crawler",
+    job: "Reads each brand's public website: store platform, products, prices, marketplaces, WhatsApp, COD, 3D viewers.",
+    when: "New brands within minutes; every brand again each month",
+    role: null,
+  },
+  {
+    key: "research",
+    name: "Research agent",
+    job: "Reads a brand's home, about and product pages and writes a short summary with cited findings.",
+    when: "After each successful website check",
+    role: "bulk",
+  },
+  {
+    key: "scoring",
+    name: "Scoring",
+    job: "Scores fit for each offer, 0 to 100 with reasons, inside the ideal customer rules; sets the tier.",
+    when: "After research, and after any change to Services and ICPs",
+    role: "bulk",
+  },
+  {
+    key: null,
+    name: "Strategist",
+    job: "Suggests who to reach and the sequence for a campaign.",
+    when: "",
+    role: "fast",
+    plannedIn: "PR 19",
+  },
+  {
+    key: null,
+    name: "Drafting",
+    job: "Writes first emails from the research; names are filled in by code, never by AI.",
+    when: "",
+    role: "bulk",
+    plannedIn: "PR 20",
+  },
+  {
+    key: null,
+    name: "Sending",
+    job: "Sends approved emails within the daily limits and country rules.",
+    when: "",
+    role: null,
+    plannedIn: "PR 23",
+  },
+  {
+    key: null,
+    name: "Replies",
+    job: "Catches opt-outs and bounces; people sort the other replies.",
+    when: "",
+    role: null,
+    plannedIn: "PR 24",
+  },
+];
+
+export type AgentSummary = Schemas["AgentSummaryDto"];
+export type Spend = Schemas["SpendDto"];
+export type Run = Schemas["RunDto"];
+export type AuditEntry = Schemas["AuditEntryDto"];
+
+export interface RunsQuery {
+  agent?: AgentKey;
+  problems?: boolean;
+  before?: string;
+}
+
+export interface ConsoleData {
+  agents: AgentSummary[];
+  spend: Spend;
+  runs: Run[];
+  next: string | null;
+  query: RunsQuery;
+  notice?: string;
+  sample?: boolean;
+}
+
+const SAMPLE_AGENT: Record<string, AgentKey | undefined> = {
+  "Lead Generation": "crawler",
+  Research: "research",
+  Qualification: "scoring",
+};
+
+export function sampleConsole(query: RunsQuery, notice?: string): ConsoleData {
+  const runs: Run[] = agentRuns
+    .filter((r) => SAMPLE_AGENT[r.agent])
+    .map((r) => ({
+      id: r.id,
+      at: r.startedAt,
+      agent: SAMPLE_AGENT[r.agent]!,
+      brand: r.target,
+      companyId: null,
+      result: r.note,
+      problem: r.status === "Failed",
+      model: r.model,
+    }))
+    .filter((r) => (!query.agent || r.agent === query.agent) && (!query.problems || r.problem));
+  return {
+    agents: (["crawler", "research", "scoring"] as const).map((agent) => ({
+      agent,
+      lastRunAt: runs.find((r) => r.agent === agent)?.at ?? null,
+      runs24h: runs.filter((r) => r.agent === agent).length,
+      runs7d: runs.filter((r) => r.agent === agent).length,
+      problems7d: runs.filter((r) => r.agent === agent && r.problem).length,
+      lastProblem: runs.find((r) => r.agent === agent && r.problem)?.result ?? null,
+    })),
+    spend: { monthUsd: 0, budgetUsd: 5, calls: 0, freeCalls: 0, refused: 0, byModel: [] },
+    runs,
+    next: null,
+    query,
+    notice,
+    sample: true,
+  };
+}
+
+export function parseRunsQuery(params: Record<string, string | string[] | undefined>): RunsQuery {
+  const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : undefined);
+  const agent = one("agent");
+  const before = one("before");
+  return {
+    agent: agent === "crawler" || agent === "research" || agent === "scoring" ? agent : undefined,
+    problems: one("problems") === "true" || undefined,
+    before: before && /^[0-9a-f-]{36}$/i.test(before) ? before : undefined,
+  };
+}
+
+export function runsQueryString(q: RunsQuery) {
+  const p = new URLSearchParams();
+  if (q.agent) p.set("agent", q.agent);
+  if (q.problems) p.set("problems", "true");
+  if (q.before) p.set("before", q.before);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+}

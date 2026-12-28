@@ -1,6 +1,185 @@
 {
   "openapi": "3.0.0",
   "paths": {
+    "/v1/agents": {
+      "get": {
+        "operationId": "agentSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Each agent's recent activity and this month's AI spend",
+        "tags": ["agents"]
+      }
+    },
+    "/v1/agents/runs": {
+      "get": {
+        "operationId": "agentRuns",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "description": "For the next page: the previous page's next",
+            "schema": {}
+          },
+          {
+            "name": "problems",
+            "required": false,
+            "in": "query",
+            "description": "Only runs that need a look",
+            "schema": {
+              "enum": ["true", "false"],
+              "type": "string"
+            }
+          },
+          {
+            "name": "agent",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["crawler", "research", "scoring"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunsResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Recent agent runs, newest first",
+        "tags": ["agents"]
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "auditLog",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "before",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          },
+          {
+            "name": "actor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["user", "agent", "system"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every recorded change, export, import and agent run, newest first",
+        "tags": ["agents"]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_live",
@@ -1060,32 +1239,6 @@
   "servers": [],
   "components": {
     "schemas": {
-      "HealthResponse": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "example": "ok"
-          }
-        },
-        "required": ["status"]
-      },
-      "ReadyResponse": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "example": "ok"
-          },
-          "checks": {
-            "type": "object",
-            "example": {
-              "database": "ok"
-            }
-          }
-        },
-        "required": ["status", "checks"]
-      },
       "ErrorBody": {
         "type": "object",
         "properties": {
@@ -1113,6 +1266,235 @@
           }
         },
         "required": ["error"]
+      },
+      "AgentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "agent": {
+            "type": "string",
+            "enum": ["crawler", "research", "scoring"]
+          },
+          "lastRunAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "runs24h": {
+            "type": "number",
+            "description": "Runs in the last 24 hours."
+          },
+          "runs7d": {
+            "type": "number",
+            "description": "Runs in the last 7 days."
+          },
+          "problems7d": {
+            "type": "number",
+            "description": "Runs in the last 7 days that need a look."
+          },
+          "lastProblem": {
+            "type": "string",
+            "nullable": true,
+            "description": "The latest problem, in words."
+          }
+        },
+        "required": ["agent", "lastRunAt", "runs24h", "runs7d", "problems7d", "lastProblem"]
+      },
+      "ModelSpendDto": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string"
+          },
+          "calls": {
+            "type": "number"
+          },
+          "costUsd": {
+            "type": "number"
+          }
+        },
+        "required": ["model", "calls", "costUsd"]
+      },
+      "SpendDto": {
+        "type": "object",
+        "properties": {
+          "monthUsd": {
+            "type": "number",
+            "description": "AI spend this calendar month (UTC), US dollars."
+          },
+          "budgetUsd": {
+            "type": "number",
+            "description": "The monthly limit; calls are refused past it."
+          },
+          "calls": {
+            "type": "number"
+          },
+          "freeCalls": {
+            "type": "number",
+            "description": "Calls that cost nothing (free tier)."
+          },
+          "refused": {
+            "type": "number",
+            "description": "Calls refused: no key, budget spent, or personal data to a free model."
+          },
+          "byModel": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelSpendDto"
+            }
+          }
+        },
+        "required": ["monthUsd", "budgetUsd", "calls", "freeCalls", "refused", "byModel"]
+      },
+      "AgentsResponse": {
+        "type": "object",
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentSummaryDto"
+            }
+          },
+          "spend": {
+            "$ref": "#/components/schemas/SpendDto"
+          }
+        },
+        "required": ["agents", "spend"]
+      },
+      "RunDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "agent": {
+            "type": "string",
+            "enum": ["crawler", "research", "scoring"]
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The brand worked on."
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "result": {
+            "type": "string",
+            "description": "What happened, in words."
+          },
+          "problem": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true,
+            "description": "AI model or scoring version, when one was used."
+          }
+        },
+        "required": ["id", "at", "agent", "brand", "companyId", "result", "problem", "model"]
+      },
+      "RunsResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunDto"
+            }
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as before for the next page."
+          }
+        },
+        "required": ["data", "next"]
+      },
+      "AuditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": ["user", "agent", "system"]
+          },
+          "actor": {
+            "type": "string",
+            "description": "A teammate's name, an agent or System."
+          },
+          "what": {
+            "type": "string",
+            "description": "What happened, in words."
+          },
+          "brand": {
+            "type": "string",
+            "nullable": true,
+            "description": "The brand it concerned, if any."
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": ["id", "at", "actorType", "actor", "what", "brand", "companyId"]
+      },
+      "AuditResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryDto"
+            }
+          },
+          "next": {
+            "type": "string",
+            "nullable": true,
+            "description": "Pass as before for the next page."
+          }
+        },
+        "required": ["data", "next"]
+      },
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          }
+        },
+        "required": ["status"]
+      },
+      "ReadyResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "checks": {
+            "type": "object",
+            "example": {
+              "database": "ok"
+            }
+          }
+        },
+        "required": ["status", "checks"]
       },
       "MappingDto": {
         "type": "object",

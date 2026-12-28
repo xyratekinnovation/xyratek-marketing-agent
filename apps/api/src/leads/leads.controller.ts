@@ -27,6 +27,7 @@ import { z } from "@xyratek/config/env";
 import { type Database, maskEmail, recordAudit, schema, type Transaction, withWorkspace } from "@xyratek/db";
 import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { AuthGuard, type Caller, CurrentCaller, Roles } from "../common/auth.guard.js";
+import { describeAction } from "../common/actions.js";
 import { ErrorResponse } from "../common/errors.js";
 import { parseBody } from "../common/validate.js";
 import { DB } from "../database/database.module.js";
@@ -453,7 +454,7 @@ export class LeadsController {
         : [];
       const entityIds = [id, ...leads.map((l) => l.id)];
       const events = await tx
-        .select({ action: schema.auditLog.action, at: schema.auditLog.createdAt })
+        .select({ action: schema.auditLog.action, at: schema.auditLog.createdAt, data: schema.auditLog.data })
         .from(schema.auditLog)
         .where(inArray(schema.auditLog.entityId, entityIds))
         .orderBy(desc(schema.auditLog.createdAt))
@@ -478,7 +479,7 @@ export class LeadsController {
               .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
               .slice(0, 1)
               .map((s) => ({ at: s.createdAt.toISOString(), text: "Fit scores updated" }))),
-        ...events.map((e) => ({ at: e.at.toISOString(), text: EVENT_WORDS[e.action] ?? e.action })),
+        ...events.map((e) => ({ at: e.at.toISOString(), text: describeAction(e.action, e.data) })),
       ].sort((a, b) => b.at.localeCompare(a.at));
 
       return {
@@ -556,16 +557,6 @@ export class LeadsController {
     });
   }
 }
-
-const EVENT_WORDS: Record<string, string> = {
-  "company.crawled": "Website checked by the crawler",
-  "company.researched": "Researched by the research agent",
-  "lead.scored": "Scored for fit: tier and recommended offer updated",
-  "company.crawl_requested": "Website check asked for",
-  "lead.assigned": "Lead assigned to a teammate",
-  "lead.unassigned": "Lead unassigned",
-  "company.do_not_contact": "Marked do not contact",
-};
 
 function sourceWords(source: string) {
   if (source === "sample") return "the sample data";
