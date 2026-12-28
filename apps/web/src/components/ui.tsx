@@ -1,5 +1,7 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { GuideBadges, PageGuide } from "@/components/help";
+import type { GuideKey } from "@/lib/guides";
 import { COUNTRIES, OFFERS, STATUS_LABEL } from "@/lib/mock-data";
 import type { Country, LeadStatus, Offer, Tier } from "@/lib/types";
 
@@ -12,22 +14,37 @@ export function PageHeader({
   title,
   description,
   actions,
+  guide,
+  sample,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** Shows the page's labels (live or sample, AI used) and its "How this page works" guide. */
+  guide?: GuideKey;
+  /** This page fell back to sample data, so label it as sample whatever its guide says. */
+  sample?: boolean;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="max-w-2xl">
-        <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
-        {description && <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">{description}</p>}
+    <>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div className="max-w-2xl">
+          <h1 className="text-[26px] font-bold leading-tight tracking-[-0.02em] text-ink">{title}</h1>
+          {description && <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">{description}</p>}
+          {guide && (
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <GuideBadges guideKey={guide} sample={sample} />
+            </div>
+          )}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
-    </div>
+      {guide && <PageGuide guideKey={guide} />}
+    </>
   );
 }
 
+/* ---------- panels ---------- */
 export function Panel({
   title,
   action,

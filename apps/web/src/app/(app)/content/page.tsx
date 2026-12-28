@@ -57,6 +57,7 @@ export default function Content() {
   return (
     <>
       <PageHeader
+        guide="content"
         title="Content studio"
         description="Posts, proposals and briefs written from your service sheets and campaign results. Nothing is published without a person."
       />

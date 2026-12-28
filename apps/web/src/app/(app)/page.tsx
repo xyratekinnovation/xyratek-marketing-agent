@@ -1,21 +1,8 @@
 import Link from "next/link";
-import { CheckCheck, Inbox, CalendarCheck } from "lucide-react";
 import { Funnel, WeeklyChart } from "@/components/charts";
+import { TodayList } from "@/components/today-list";
 import { CountryTag, OfferDot, PageHeader, Panel, Stat, cx } from "@/components/ui";
-import {
-  campaigns,
-  companies,
-  costs,
-  drafts,
-  funnel,
-  mailboxes,
-  OFFERS,
-  replies,
-  weekly,
-  deals,
-  companyById,
-  inrLakh,
-} from "@/lib/mock-data";
+import { campaigns, companies, costs, funnel, mailboxes, OFFERS, weekly, inrLakh } from "@/lib/mock-data";
 import type { Country, Offer } from "@/lib/types";
 
 export default function Dashboard() {
@@ -25,8 +12,6 @@ export default function Dashboard() {
   const replies30 = weekly.slice(-4).reduce((a, w) => a + w.replies, 0);
   const meetings30 = weekly.slice(-4).reduce((a, w) => a + w.meetings, 0);
   const spend = costs.reduce((a, c) => a + c.inr, 0);
-  const unread = replies.filter((r) => !r.read).length;
-  const upcoming = deals.filter((d) => d.stage === "Meeting booked");
 
   const countries: Country[] = ["IN", "AE", "GB"];
   const offers: Offer[] = ["configurator", "site3d", "automation"];
@@ -37,46 +22,9 @@ export default function Dashboard() {
 
   return (
     <>
-      <PageHeader
-        title="Good evening, Priya"
-        description="Thursday 10 December. Three things need you today; everything else is running."
-      />
+      <PageHeader guide="dashboard" title="Dashboard" description="What needs you today, and how outreach is going." />
 
-      {/* today's actions: the reason someone opens the app */}
-      <div className="mb-6 grid gap-3 md:grid-cols-3">
-        <Link
-          href="/review"
-          className="group flex items-center gap-4 rounded-[var(--radius-box)] border border-amber-100 bg-amber-50 px-5 py-4 hover:border-amber-600"
-        >
-          <CheckCheck className="text-amber-700" size={22} />
-          <div>
-            <div className="text-[15px] font-semibold text-ink">{drafts.length} drafts waiting for approval</div>
-            <div className="text-[13px] text-amber-700">About {Math.ceil(drafts.length * 0.6)} minutes to clear</div>
-          </div>
-        </Link>
-        <Link
-          href="/inbox"
-          className="flex items-center gap-4 rounded-[var(--radius-box)] border border-line bg-panel px-5 py-4 hover:border-teal-500"
-        >
-          <Inbox className="text-teal-600" size={22} />
-          <div>
-            <div className="text-[15px] font-semibold text-ink">{unread} new replies</div>
-            <div className="text-[13px] text-muted">
-              {replies.filter((r) => !r.read && r.intent === "Interested").length} marked interested
-            </div>
-          </div>
-        </Link>
-        <Link
-          href="/pipeline"
-          className="flex items-center gap-4 rounded-[var(--radius-box)] border border-line bg-panel px-5 py-4 hover:border-teal-500"
-        >
-          <CalendarCheck className="text-teal-600" size={22} />
-          <div>
-            <div className="text-[15px] font-semibold text-ink">{upcoming.length} meetings booked</div>
-            <div className="text-[13px] text-muted">Next: {companyById(upcoming[0].companyId).name}</div>
-          </div>
-        </Link>
-      </div>
+      <TodayList />
 
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Stat

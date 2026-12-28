@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { Badge, ButtonLink, CountryTag, OfferDot, PageHeader, Panel } from "@/components/ui";
 import { campaigns } from "@/lib/mock-data";
+import { Term } from "@/components/help";
 
 const pct = (a: number, b: number) => (b ? `${((a / b) * 100).toFixed(1)}%` : "—");
 
@@ -8,6 +9,7 @@ export default function Campaigns() {
   return (
     <>
       <PageHeader
+        guide="campaigns"
         title="Campaigns"
         description="One campaign per offer, audience and market. The system drafts every message; you approve first touches in the review queue."
         actions={
@@ -50,7 +52,9 @@ export default function Campaigns() {
                 ["Bounce rate", pct(c.bounces, c.sent)],
               ].map(([k, v]) => (
                 <div key={k} className="border-r border-line px-6 py-3.5 last:border-r-0">
-                  <div className="text-[12.5px] text-muted">{k}</div>
+                  <div className="text-[12.5px] text-muted">
+                    {k === "Bounce rate" ? <Term k="bounce">{k}</Term> : k}
+                  </div>
                   <div className="tabular text-[18px] font-bold">{v}</div>
                 </div>
               ))}

@@ -1,37 +1,8 @@
+import { type ModelChoice, MODELS } from "./catalog.js";
 import { ModelCallFailed, ModelCallRefused, ProviderUnavailable } from "./errors.js";
 import { costMicroUsd, PRICES, type Usage } from "./prices.js";
 import { noTracer, type Tracer } from "./tracing.js";
-import type {
-  CallRecord,
-  CallStore,
-  CompletionRequest,
-  CompletionResult,
-  ModelRole,
-  Provider,
-  ProviderName,
-} from "./types.js";
-
-export interface ModelChoice {
-  provider: ProviderName;
-  model: string;
-}
-
-/**
- * Which models play each role, in order of preference. The gateway uses the first one that is
- * configured, allowed for the call's data class, and available; then falls back to the next.
- * Change a model here and every caller follows.
- */
-export const MODELS: Record<ModelRole, ModelChoice[]> = {
-  // Free Gemini for public bulk work; Claude Haiku when Gemini is out of quota, down, not configured,
-  // or the call holds personal data.
-  bulk: [
-    { provider: "gemini", model: "gemini-3.1-flash-lite" },
-    { provider: "anthropic", model: "claude-haiku-5-5" },
-  ],
-  fast: [{ provider: "anthropic", model: "claude-haiku-5-5" }],
-  smart: [{ provider: "anthropic", model: "claude-sonnet-5-5" }],
-  best: [{ provider: "anthropic", model: "claude-opus-5-5" }],
-};
+import type { CallRecord, CallStore, CompletionRequest, CompletionResult, Provider, ProviderName } from "./types.js";
 
 const NO_USAGE: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
