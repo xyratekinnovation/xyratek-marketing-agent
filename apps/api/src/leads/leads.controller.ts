@@ -19,7 +19,6 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
-  ApiPropertyOptional,
   ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
