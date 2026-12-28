@@ -25,7 +25,7 @@ import {
 } from "@nestjs/swagger";
 import { z } from "@xyratek/config/env";
 import { type Database, maskEmail, recordAudit, schema, type Transaction, withWorkspace } from "@xyratek/db";
-import { and, asc, desc, eq, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { AuthGuard, type Caller, CurrentCaller, Roles } from "../common/auth.guard.js";
 import { ErrorResponse } from "../common/errors.js";
 import { parseBody } from "../common/validate.js";
@@ -127,6 +127,15 @@ class EventDto {
   @ApiProperty() text: string;
 }
 
+class WebsiteCheckDto {
+  @ApiProperty({ type: String, format: "date-time", nullable: true }) checkedAt: string | null;
+  @ApiProperty({ type: String, nullable: true, enum: ["ok", "blocked_by_robots", "unreachable", "error"] })
+  status: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "One plain sentence about the last check." }) note:
+    string | null;
+  @ApiProperty({ description: "A check has been asked for and is waiting for the crawler." }) requested: boolean;
+}
+
 class PitchDto {
   @ApiProperty({ enum: OFFERS }) offer: Offer;
   @ApiProperty() serviceName: string;
@@ -155,6 +164,7 @@ class CompanyDto {
   @ApiProperty() source: string;
   @ApiProperty() doNotContact: boolean;
   @ApiProperty({ format: "date-time" }) addedAt: string;
+  @ApiProperty({ type: WebsiteCheckDto }) websiteCheck: WebsiteCheckDto;
   @ApiProperty({ type: [CompanyLeadDto] }) leads: CompanyLeadDto[];
   @ApiProperty({ type: [ContactDto] }) contacts: ContactDto[];
   @ApiProperty({ type: [SignalDto], description: "Newest first." }) signals: SignalDto[];
@@ -337,6 +347,39 @@ export class LeadsController {
     });
   }
 
+  @Post("companies/:id/website-check")
+  @HttpCode(202)
+  @Roles(...EDITORS)
+  @ApiOperation({
+    operationId: "requestWebsiteCheck",
+    summary: "Ask the crawler to read this brand's website again soon",
+    description: "The crawler picks the request up within about five minutes. Asking twice changes nothing.",
+  })
+  @ApiOkResponse({ type: LeadActionResponse })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  async requestWebsiteCheck(
+    @CurrentCaller() caller: Caller,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<LeadActionResponse> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const updated = await tx
+        .update(schema.companies)
+        .set({ crawlRequestedAt: new Date() })
+        .where(and(eq(schema.companies.id, id), isNull(schema.companies.crawlRequestedAt)))
+        .returning({ id: schema.companies.id });
+      if (!updated.length) {
+        const [exists] = await tx
+          .select({ id: schema.companies.id })
+          .from(schema.companies)
+          .where(eq(schema.companies.id, id));
+        if (!exists) throw new NotFoundException("That brand does not exist.");
+        return { updated: 0 };
+      }
+      await audit(tx, caller, "company.crawl_requested", "company", id);
+      return { updated: 1 };
+    });
+  }
+
   @Get("companies/:id")
   @ApiOperation({
     operationId: "getCompany",
@@ -446,6 +489,12 @@ export class LeadsController {
         source: c.source,
         doNotContact: Boolean(suppressed),
         addedAt: c.createdAt.toISOString(),
+        websiteCheck: {
+          checkedAt: c.crawledAt?.toISOString() ?? null,
+          status: c.crawlStatus,
+          note: c.crawlNote,
+          requested: c.crawlRequestedAt != null,
+        },
         leads: leads.map((l) => ({
           id: l.id,
           icpName: l.icpName,
@@ -489,6 +538,8 @@ export class LeadsController {
 }
 
 const EVENT_WORDS: Record<string, string> = {
+  "company.crawled": "Website checked by the crawler",
+  "company.crawl_requested": "Website check asked for",
   "lead.assigned": "Lead assigned to a teammate",
   "lead.unassigned": "Lead unassigned",
   "company.do_not_contact": "Marked do not contact",

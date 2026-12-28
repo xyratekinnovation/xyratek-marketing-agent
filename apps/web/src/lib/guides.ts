@@ -198,9 +198,11 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Read the fit scores and the reasons under them.",
       "Check the signals: each has a date and a source link. Open at least one.",
       "Check the people: verified email, and the reason we may contact them (lawful basis).",
+      "Read the store profile. The crawler fills it in from the brand's public website; press Check website now if it looks out of date.",
       "Press Assign to me if you will handle this brand, or Do not contact if it must never be emailed.",
       "Read the timeline to see what has already happened.",
     ],
+    noAi: "The store profile and the signals marked from the website come from the crawler: fixed rules, not AI.",
     ai: [
       {
         task: "Research summary and scores",
@@ -216,6 +218,10 @@ export const GUIDES: Record<GuideKey, Guide> = {
         then: "Do not contact them. UK rules need consent for that person.",
       },
       { if: "Emails show as k•••@brand.example", then: "Viewers see emails hidden. Ask an admin if you need one." },
+      {
+        if: "The website check says “Left alone”",
+        then: "The site asks bots not to read it, so we respect that. Fill the facts in by hand or by import.",
+      },
     ],
     data: "live",
   },

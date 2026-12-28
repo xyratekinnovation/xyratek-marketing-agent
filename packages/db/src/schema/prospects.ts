@@ -43,6 +43,14 @@ export const companies = pgTable(
     hasWhatsapp: boolean("has_whatsapp"),
     /** Where the record came from: "apollo", "csv:<file>", "crawler", "manual"… */
     source: text("source").notNull().default("manual"),
+    /** When the store crawler last read the website, and how it went (see apps/workers/src/crawler). */
+    crawledAt: timestamp("crawled_at", { withTimezone: true }),
+    /** "ok", "blocked_by_robots", "unreachable", "error". */
+    crawlStatus: text("crawl_status"),
+    /** One plain sentence about the last crawl, e.g. why it failed. Never page text. */
+    crawlNote: text("crawl_note"),
+    /** Set by "Check website now"; the crawler picks it up within minutes and clears it. */
+    crawlRequestedAt: timestamp("crawl_requested_at", { withTimezone: true }),
     /** Voyage embedding of the research summary, for lookalike search. */
     embedding: vector("embedding", { dimensions: 1024 }),
     createdAt: createdAt(),
@@ -51,6 +59,7 @@ export const companies = pgTable(
   (t) => [
     uniqueIndex("companies_workspace_domain").on(t.workspaceId, t.domain),
     index("companies_workspace_country").on(t.workspaceId, t.country),
+    index("companies_crawl_due").on(t.workspaceId, t.crawledAt),
     workspaceIsolation(t.workspaceId),
   ],
 ).enableRLS();
@@ -101,6 +110,8 @@ export const signals = pgTable(
     seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
     /** Which offers this signal supports. */
     supports: offer("supports").array().notNull().default([]),
+    /** Who found it: "crawler", "research", "manual" or "sample". The crawler replaces only its own. */
+    origin: text("origin").notNull().default("research"),
     createdAt: createdAt(),
   },
   (t) => [index("signals_company").on(t.companyId), workspaceIsolation(t.workspaceId)],

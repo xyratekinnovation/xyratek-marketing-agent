@@ -169,6 +169,26 @@ describe("GET /v1/companies/:id", () => {
   });
 });
 
+describe("website check", () => {
+  it("lets editors ask for a check once, shown on the company", async () => {
+    const id = ids["Gleam Rings"]!.company;
+    await api().post(`/v1/companies/${id}/website-check`).set(as(people.reviewer)).expect(403);
+    expect(
+      (await api().post(`/v1/companies/${id}/website-check`).set(as(people.growthManager)).expect(202)).body,
+    ).toEqual({ updated: 1 });
+    expect((await api().post(`/v1/companies/${id}/website-check`).set(as(people.admin)).expect(202)).body).toEqual({
+      updated: 0,
+    });
+    const company = await api().get(`/v1/companies/${id}`).set(as(people.viewer)).expect(200);
+    expect(company.body.websiteCheck).toEqual({ checkedAt: null, status: null, note: null, requested: true });
+    expect(company.body.timeline.map((t: { text: string }) => t.text)).toContain("Website check asked for");
+    await api()
+      .post("/v1/companies/00000000-0000-4000-8000-000000000999/website-check")
+      .set(as(people.admin))
+      .expect(404);
+  });
+});
+
 describe("lead actions and export", () => {
   it("lets only admins and growth managers act", async () => {
     const body = { leadIds: [ids["Snack Box"]!.lead], action: "do_not_contact" };
@@ -243,7 +263,13 @@ describe("lead actions and export", () => {
       .from(schema.auditLog)
       .where(eq(schema.auditLog.workspaceId, people.workspaceId));
     expect(audit.map((a) => a.action)).toEqual(
-      expect.arrayContaining(["leads.exported", "lead.assigned", "lead.unassigned", "company.do_not_contact"]),
+      expect.arrayContaining([
+        "leads.exported",
+        "lead.assigned",
+        "lead.unassigned",
+        "company.do_not_contact",
+        "company.crawl_requested",
+      ]),
     );
     expect(audit.find((a) => a.action === "leads.exported")!.data).toEqual({ rows: 1, filters: { country: "IN" } });
   });

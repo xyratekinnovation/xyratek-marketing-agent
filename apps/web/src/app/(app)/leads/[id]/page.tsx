@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Company360 } from "@/components/company-360";
 import { Panel } from "@/components/ui";
 import { loadCompany } from "@/lib/api";
-import { leadAction } from "../actions";
+import { leadAction, websiteCheckAction } from "../actions";
 
 export const dynamic = "force-dynamic";
 
@@ -17,5 +17,5 @@ export default async function Company360Page({ params }: { params: Promise<{ id:
       </Panel>
     );
   }
-  return <Company360 company={result.company} editor={{ act: leadAction }} />;
+  return <Company360 company={result.company} editor={{ act: leadAction, checkWebsite: websiteCheckAction }} />;
 }

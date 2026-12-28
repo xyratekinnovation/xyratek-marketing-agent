@@ -143,6 +143,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/companies/{id}/website-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the crawler to read this brand's website again soon
+     * @description The crawler picks the request up within about five minutes. Asking twice changes nothing.
+     */
+    post: operations["requestWebsiteCheck"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/companies/{id}": {
     parameters: {
       query?: never;
@@ -508,6 +528,16 @@ export interface components {
       /** @description Leads the action applied to. */
       updated: number;
     };
+    WebsiteCheckDto: {
+      /** Format: date-time */
+      checkedAt: string | null;
+      /** @enum {string|null} */
+      status: "ok" | "blocked_by_robots" | "unreachable" | "error" | null;
+      /** @description One plain sentence about the last check. */
+      note: string | null;
+      /** @description A check has been asked for and is waiting for the crawler. */
+      requested: boolean;
+    };
     ScoreDto: {
       /** @enum {string} */
       offer: "configurator" | "site3d" | "automation";
@@ -604,6 +634,7 @@ export interface components {
       doNotContact: boolean;
       /** Format: date-time */
       addedAt: string;
+      websiteCheck: components["schemas"]["WebsiteCheckDto"];
       leads: components["schemas"]["CompanyLeadDto"][];
       contacts: components["schemas"]["ContactDto"][];
       /** @description Newest first. */
@@ -1076,6 +1107,51 @@ export interface operations {
         };
       };
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  requestWebsiteCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["LeadActionResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };

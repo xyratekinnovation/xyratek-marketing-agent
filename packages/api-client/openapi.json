@@ -403,6 +403,66 @@
         "tags": ["leads"]
       }
     },
+    "/v1/companies/{id}/website-check": {
+      "post": {
+        "description": "The crawler picks the request up within about five minutes. Asking twice changes nothing.",
+        "operationId": "requestWebsiteCheck",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadActionResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the crawler to read this brand's website again soon",
+        "tags": ["leads"]
+      }
+    },
     "/v1/companies/{id}": {
       "get": {
         "operationId": "getCompany",
@@ -1500,6 +1560,31 @@
         },
         "required": ["updated"]
       },
+      "WebsiteCheckDto": {
+        "type": "object",
+        "properties": {
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["ok", "blocked_by_robots", "unreachable", "error"]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true,
+            "description": "One plain sentence about the last check."
+          },
+          "requested": {
+            "type": "boolean",
+            "description": "A check has been asked for and is waiting for the crawler."
+          }
+        },
+        "required": ["checkedAt", "status", "note", "requested"]
+      },
       "ScoreDto": {
         "type": "object",
         "properties": {
@@ -1756,6 +1841,9 @@
             "type": "string",
             "format": "date-time"
           },
+          "websiteCheck": {
+            "$ref": "#/components/schemas/WebsiteCheckDto"
+          },
           "leads": {
             "type": "array",
             "items": {
@@ -1814,6 +1902,7 @@
           "source",
           "doNotContact",
           "addedAt",
+          "websiteCheck",
           "leads",
           "contacts",
           "signals",

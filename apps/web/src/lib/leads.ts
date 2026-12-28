@@ -184,6 +184,8 @@ export interface CompanyView {
   timeline: { date: string; text: string }[];
   deal?: { stage: string; valueInr: number; nextStep: string; due: string };
   hasDraft: boolean;
+  /** The store crawler's last read of the website; null in sample data. */
+  websiteCheck: { checkedAt: string | null; status: string | null; note: string | null; requested: boolean } | null;
   sample?: boolean;
 }
 
@@ -253,6 +255,7 @@ export function sampleCompany(id: string): CompanyView | null {
     ].sort((a, b) => b.date.localeCompare(a.date)),
     deal: deal && { stage: deal.stage, valueInr: deal.valueInr, nextStep: deal.nextStep, due: deal.due },
     hasDraft: Boolean(draft),
+    websiteCheck: null,
     sample: true,
   };
 }
@@ -314,12 +317,20 @@ export function companyFromApi(c: Schemas["CompanyDto"]): CompanyView {
       ],
       ["Orders a month (est.)", n(c.monthlyOrdersEstimate, "")],
       ["Team size", c.employeesRange ?? "Not known yet"],
-      ["Marketplaces", c.marketplaces.length ? c.marketplaces.join(", ") : "None found"],
+      [
+        "Marketplaces",
+        c.marketplaces.length
+          ? c.marketplaces.join(", ")
+          : c.websiteCheck.status === "ok"
+            ? "None found"
+            : "Not known yet",
+      ],
       ["3D or AR viewer", yesNo(c.hasArViewer)],
       ["Cash on delivery", yesNo(c.offersCod)],
       ["WhatsApp chat", yesNo(c.hasWhatsapp)],
     ],
     timeline: c.timeline.map((t) => ({ date: t.at.slice(0, 10), text: t.text })),
     hasDraft: false,
+    websiteCheck: c.websiteCheck,
   };
 }
