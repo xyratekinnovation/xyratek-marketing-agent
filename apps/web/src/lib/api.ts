@@ -5,6 +5,7 @@ import { type ApiMe, type ApiRole, type ApiTeam, createApiClient, type Schemas }
 import { cookies, headers } from "next/headers";
 import { env } from "@/env";
 import { getAuth } from "@/lib/auth";
+import { type AuditEntry, type ConsoleData, type RunsQuery, sampleConsole } from "@/lib/agents";
 import {
   type CompanyView,
   companyFromApi,
@@ -247,3 +248,51 @@ export const importsApi = {
     }
   },
 };
+
+/** The Agent console: summaries, spend and recent runs. Sample data when the API cannot be reached. */
+export async function loadConsole(query: RunsQuery): Promise<ConsoleData> {
+  const api = await client();
+  if (!api) return sampleConsole(query, "Showing sample data. Set NEXT_PUBLIC_API_URL (or API_URL) in .env.");
+  try {
+    const signal = AbortSignal.timeout(TIMEOUT_MS);
+    const [summary, runs] = await Promise.all([
+      api.GET("/v1/agents", { signal }),
+      api.GET("/v1/agents/runs", {
+        params: {
+          query: { agent: query.agent, problems: query.problems ? "true" : undefined, before: query.before, limit: 50 },
+        },
+        signal,
+      }),
+    ]);
+    if (!summary.data || !runs.data) {
+      const msg = summary.error?.error.message ?? runs.error?.error.message ?? "unknown error";
+      return sampleConsole(query, `Showing sample data. The API answered: ${msg}`);
+    }
+    return { ...summary.data, runs: runs.data.data, next: runs.data.next, query };
+  } catch {
+    return sampleConsole(
+      query,
+      `Showing sample data. The API at ${API_BASE} is not reachable; start it with pnpm dev.`,
+    );
+  }
+}
+
+export type AuditState =
+  { state: "ok"; entries: AuditEntry[]; next: string | null } | { state: "error"; message: string };
+
+/** The audit log, for admins and growth managers. */
+export async function loadAudit(before?: string): Promise<AuditState> {
+  const api = await client();
+  if (!api) return { state: "error", message: "Sign in to see the audit log." };
+  try {
+    const { data, error } = await api.GET("/v1/audit", {
+      params: { query: { before, limit: 100 } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return data
+      ? { state: "ok", entries: data.data, next: data.next }
+      : { state: "error", message: error?.error.message ?? "Could not load the audit log." };
+  } catch {
+    return { state: "error", message: `The API at ${API_BASE} is not reachable.` };
+  }
+}

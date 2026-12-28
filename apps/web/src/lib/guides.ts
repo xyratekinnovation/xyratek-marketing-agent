@@ -329,16 +329,25 @@ export const GUIDES: Record<GuideKey, Guide> = {
 
   agents: {
     title: "Agent console",
-    purpose: "Every AI run: what it did, which model it used, what it cost and whether it failed.",
-    who: { roles: ["admin"], when: "Daily glance, and whenever something looks wrong" },
+    purpose: "What each agent did, what went wrong, and what AI has cost this month.",
+    who: { roles: ["admin", "growth_manager"], when: "A daily glance, and whenever something looks wrong" },
     steps: [
-      "Look for red Failed runs. Open one to see the error.",
-      "Check this month's AI spend against the limit in Settings.",
-      "Pause one agent if it misbehaves; the others keep running.",
+      "Look at each agent's card. “To look at” means something went wrong in the last 7 days.",
+      "Tick Only problems to see just those runs, with the brand and what happened.",
+      "Website could not be reached: usually the site is down or the address is wrong. Check the brand's website in a browser.",
+      "Research waiting: add a free Gemini key, or the month's AI limit is reached.",
+      "Check AI spend against the limit. On free Gemini it stays at $0.",
     ],
     ai: [],
-    noAi: "This page shows the AI's work; it does none itself. Each row names the model that ran.",
-    data: "sample",
+    noAi: "This page shows the agents' work; it does none itself. Each run names the AI model used, or says rules only.",
+    problems: [
+      {
+        if: "No runs at all",
+        then: "The workers are not running, or no brands have been imported. Check that pnpm dev is running.",
+      },
+      { if: "Many “could not be reached”", then: "The PC may be offline, or the imported websites are wrong." },
+    ],
+    data: "live",
   },
 
   services: {
@@ -410,6 +419,6 @@ export const GUIDES: Record<GuideKey, Guide> = {
     ai: [],
     noAi: "No AI on this page.",
     data: "partly",
-    liveNote: "Team and roles is live; the other sections still show sample data.",
+    liveNote: "Team and roles and the Audit log are live; the other sections still show sample data.",
   },
 };

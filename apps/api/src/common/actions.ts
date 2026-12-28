@@ -1,0 +1,68 @@
+// Audit actions in plain words, for the timeline, the agent console and the audit log. Uses only the
+// counts and statuses stored with each entry (never text: the log holds no prompts or personal details).
+
+type Data = Record<string, unknown>;
+const n = (v: unknown) => (typeof v === "number" ? v : 0);
+const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
+
+const CRAWL: Record<string, string> = {
+  ok: "Website checked",
+  blocked_by_robots: "Website left alone: it asks bots not to read it",
+  unreachable: "Website could not be reached",
+  error: "Website could not be read",
+};
+const RESEARCH: Record<string, string> = {
+  ok: "Researched",
+  no_pages: "Not researched: no readable pages",
+  refused: "Research waiting: no AI key, or the month's AI budget is spent",
+  error: "Research failed: the AI's answer could not be used",
+};
+
+export function describeAction(action: string, data: Data = {}): string {
+  switch (action) {
+    case "company.crawled":
+      return `${CRAWL[String(data.status)] ?? "Website checked"}${data.status === "ok" ? `: ${plural(n(data.signals), "finding")}` : ""}`;
+    case "company.researched":
+      return `${RESEARCH[String(data.status)] ?? "Researched"}${data.status === "ok" ? `: ${plural(n(data.findings), "finding")} from ${plural(n(data.pages), "page")}` : ""}`;
+    case "lead.scored":
+      return `Scored: best fit ${String(data.offer ?? "")} ${n(data.score)}, tier ${String(data.tier ?? "")}`;
+    case "company.crawl_requested":
+      return "Website check asked for";
+    case "company.do_not_contact":
+      return "Marked do not contact";
+    case "lead.assigned":
+      return "Lead assigned to a teammate";
+    case "lead.unassigned":
+      return "Lead unassigned";
+    case "leads.exported":
+      return `Exported ${plural(n(data.rows), "lead")} to CSV`;
+    case "leads.imported":
+      return `Imported ${String(data.file ?? "a file")}: ${plural(n(data.newBrands), "new brand")}, ${plural(n(data.newContacts), "new contact")}, ${plural(n(data.skipped), "row")} skipped`;
+    case "service.created":
+      return "Added a service";
+    case "service.updated":
+      return "Changed a service";
+    case "icp.created":
+      return "Added an ideal customer profile";
+    case "icp.updated":
+      return "Changed an ideal customer profile";
+    case "seed.completed":
+      return "Loaded the sample data";
+    default:
+      return action.replace(/[._]/g, " ");
+  }
+}
+
+/** True when the entry records something that went wrong and may need a person. */
+export function isProblem(action: string, data: Data = {}): boolean {
+  return (
+    (action === "company.crawled" && ["unreachable", "error"].includes(String(data.status))) ||
+    (action === "company.researched" && ["refused", "error"].includes(String(data.status)))
+  );
+}
+
+export const AGENT_ACTIONS: Record<string, string[]> = {
+  crawler: ["company.crawled"],
+  research: ["company.researched"],
+  scoring: ["lead.scored"],
+};

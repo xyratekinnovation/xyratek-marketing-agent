@@ -65,6 +65,16 @@ Nothing is deleted: services and ICPs are switched off, so past leads keep their
 
 The body carries the file text (up to 5,000 rows; JSON requests may be up to 4 MB), a `sourceNote` saying where the list came from, an optional column `mapping`, a `defaultCountry` and `ukCorporate`. Brands are matched by normalised website; rows without a website, outside India, the UAE and the UK, or on the do-not-contact list are skipped with a reason. Contacts get a lawful basis by fixed rules: legitimate interest in India and the UAE; in the UK only when the importer confirms they are corporate subscribers, and never for free webmail. Each contact's `basisNote` records the file, the date and the source. One import runs at a time per workspace. The audit entry holds the file name and counts, never rows. The rules live in `apps/api/src/imports/plan.ts` and have unit tests; the privacy-law review (team task 9) should confirm them.
 
+## Agent console and audit log
+
+| Endpoint              | Who                   | What                                                                                                        |
+| --------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `GET /v1/agents`      | everyone signed in    | Per agent: last run, runs in 24 hours and 7 days, problems in 7 days, latest problem. This month's AI spend |
+| `GET /v1/agents/runs` | everyone signed in    | Recent agent runs, newest first. `agent`, `problems=true`, `limit` (up to 100) and `before` (a run's id)    |
+| `GET /v1/audit`       | admin, growth manager | The audit log in plain words, newest first. `actor`, `limit` and `before` (an entry's id)                   |
+
+Runs are the agents' entries in the audit log (`company.crawled`, `company.researched`, `lead.scored`); `apps/api/src/common/actions.ts` turns every action into plain words and decides what counts as a problem. Spend comes from `model_calls` against `MODEL_MONTHLY_BUDGET_USD`. Paging uses the last row's id, so entries written in the same transaction are neither skipped nor repeated. Neither endpoint returns message text or anyone's contact details.
+
 ## Typed client (packages/api-client)
 
 The web app calls the API through `@xyratek/api-client`, whose types are generated from the API's OpenAPI document. After adding or changing an endpoint:

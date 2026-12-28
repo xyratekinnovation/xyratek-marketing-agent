@@ -4,6 +4,57 @@
  */
 
 export interface paths {
+  "/v1/agents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Each agent's recent activity and this month's AI spend */
+    get: operations["agentSummary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/agents/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Recent agent runs, newest first */
+    get: operations["agentRuns"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/audit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every recorded change, export, import and agent run, newest first */
+    get: operations["auditLog"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -342,20 +393,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
-    HealthResponse: {
-      /** @example ok */
-      status: string;
-    };
-    ReadyResponse: {
-      /** @example ok */
-      status: string;
-      /**
-       * @example {
-       *       "database": "ok"
-       *     }
-       */
-      checks: Record<string, never>;
-    };
     ErrorBody: {
       /**
        * @description Stable, machine-readable error code.
@@ -369,6 +406,98 @@ export interface components {
     };
     ErrorResponse: {
       error: components["schemas"]["ErrorBody"];
+    };
+    AgentSummaryDto: {
+      /** @enum {string} */
+      agent: "crawler" | "research" | "scoring";
+      /** Format: date-time */
+      lastRunAt: string | null;
+      /** @description Runs in the last 24 hours. */
+      runs24h: number;
+      /** @description Runs in the last 7 days. */
+      runs7d: number;
+      /** @description Runs in the last 7 days that need a look. */
+      problems7d: number;
+      /** @description The latest problem, in words. */
+      lastProblem: string | null;
+    };
+    ModelSpendDto: {
+      model: string;
+      calls: number;
+      costUsd: number;
+    };
+    SpendDto: {
+      /** @description AI spend this calendar month (UTC), US dollars. */
+      monthUsd: number;
+      /** @description The monthly limit; calls are refused past it. */
+      budgetUsd: number;
+      calls: number;
+      /** @description Calls that cost nothing (free tier). */
+      freeCalls: number;
+      /** @description Calls refused: no key, budget spent, or personal data to a free model. */
+      refused: number;
+      byModel: components["schemas"]["ModelSpendDto"][];
+    };
+    AgentsResponse: {
+      agents: components["schemas"]["AgentSummaryDto"][];
+      spend: components["schemas"]["SpendDto"];
+    };
+    RunDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      agent: "crawler" | "research" | "scoring";
+      /** @description The brand worked on. */
+      brand: string | null;
+      /** Format: uuid */
+      companyId: string | null;
+      /** @description What happened, in words. */
+      result: string;
+      problem: boolean;
+      /** @description AI model or scoring version, when one was used. */
+      model: string | null;
+    };
+    RunsResponse: {
+      data: components["schemas"]["RunDto"][];
+      /** @description Pass as before for the next page. */
+      next: string | null;
+    };
+    AuditEntryDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: date-time */
+      at: string;
+      /** @enum {string} */
+      actorType: "user" | "agent" | "system";
+      /** @description A teammate's name, an agent or System. */
+      actor: string;
+      /** @description What happened, in words. */
+      what: string;
+      /** @description The brand it concerned, if any. */
+      brand: string | null;
+      /** Format: uuid */
+      companyId: string | null;
+    };
+    AuditResponse: {
+      data: components["schemas"]["AuditEntryDto"][];
+      /** @description Pass as before for the next page. */
+      next: string | null;
+    };
+    HealthResponse: {
+      /** @example ok */
+      status: string;
+    };
+    ReadyResponse: {
+      /** @example ok */
+      status: string;
+      /**
+       * @example {
+       *       "database": "ok"
+       *     }
+       */
+      checks: Record<string, never>;
     };
     MappingDto: {
       name?: number | null;
@@ -843,6 +972,122 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+  agentSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentsResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  agentRuns: {
+    parameters: {
+      query?: {
+        limit?: number;
+        /** @description For the next page: the previous page's next */
+        before?: unknown;
+        /** @description Only runs that need a look */
+        problems?: "true" | "false";
+        agent?: "crawler" | "research" | "scoring";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunsResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  auditLog: {
+    parameters: {
+      query?: {
+        limit?: number;
+        before?: unknown;
+        actor?: "user" | "agent" | "system";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AuditResponse"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   HealthController_live: {
     parameters: {
       query?: never;

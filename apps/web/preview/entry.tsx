@@ -12,7 +12,8 @@ import Inbox from "@/app/(app)/inbox/page";
 import Pipeline from "@/app/(app)/pipeline/page";
 import Content from "@/app/(app)/content/page";
 import Analytics from "@/app/(app)/analytics/page";
-import Agents from "@/app/(app)/agents/page";
+import { AgentConsole } from "@/components/agent-console";
+import { sampleConsole } from "@/lib/agents";
 import { ServicesView } from "@/components/services-view";
 import { ImportView } from "@/components/import-view";
 import { SettingsView } from "@/components/settings-view";
@@ -62,7 +63,7 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/pipeline": Pipeline,
   "/content": Content,
   "/analytics": Analytics,
-  "/agents": Agents,
+  "/agents": () => <AgentConsole data={sampleConsole({})} />,
   "/services": Services,
   "/import": () => <ImportView />,
   "/settings": Settings,

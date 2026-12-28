@@ -21,8 +21,9 @@ const AUDIT = [
   ["2026-12-08 09:40", "System", "Added amelia@wrenandwool.example to do-not-contact list after opt-out reply"],
 ];
 
-/** The Settings screen. The Team and roles tab is live (passed in); the other tabs are still sample data. */
-export function SettingsView({ team }: { team: ReactNode }) {
+/** The Settings screen. Team and roles and the Audit log are live (passed in); the other tabs are still sample data. */
+/** audit: the live audit log; left out in the preview, where sample entries show. */
+export function SettingsView({ team, audit }: { team: ReactNode; audit?: ReactNode }) {
   const [tab, setTab] = useState<Tab>("Team and roles");
   return (
     <>
@@ -163,7 +164,8 @@ export function SettingsView({ team }: { team: ReactNode }) {
         </Panel>
       )}
 
-      {tab === "Audit log" && (
+      {tab === "Audit log" && audit}
+      {tab === "Audit log" && !audit && (
         <Panel pad={false} title="Every change and every send, newest first">
           <table className="w-full text-[14px]">
             <tbody>
