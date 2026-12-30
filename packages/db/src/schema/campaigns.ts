@@ -1,0 +1,104 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { users, workspaces } from "./access.js";
+import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
+import { campaignLeadStatus, campaignStatus, country, offer, tier } from "./enums.js";
+import { icps } from "./offer.js";
+import { companies } from "./prospects.js";
+import { leads } from "./qualification.js";
+
+/** One step of a campaign's sequence: on which day after the first email, by which channel, and its goal. */
+export type CampaignStep = { day: number; channel: "email" | "linkedin_task"; goal: string };
+
+/** The strategist agent's suggestion for a campaign. Public data only: brands, never people. */
+export type CampaignPlan = {
+  summary: string;
+  suggestedSteps: CampaignStep[];
+  warnings: string[];
+};
+
+/** One offer, sent to one chosen group of brands, with a set sequence. Created as a draft. */
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    offer: offer("offer").notNull(),
+    /** The ideal customer profile the audience was chosen by; null means any brand scored for the offer. */
+    icpId: uuid("icp_id").references(() => icps.id, { onDelete: "set null" }),
+    countries: country("countries").array().notNull(),
+    tiers: tier("tiers").array().notNull(),
+    /** Empty means every category. */
+    categories: text("categories")
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    steps: jsonb("steps").$type<CampaignStep[]>().notNull(),
+    dailyCap: integer("daily_cap").notNull().default(15),
+    status: campaignStatus("status").notNull().default("draft"),
+    plan: jsonb("plan").$type<CampaignPlan>(),
+    /** "ok", or "rules" when the strategist worked without AI. */
+    planStatus: text("plan_status"),
+    /** Rules version plus model, e.g. "rules-v1+gemini-3.1-flash-lite". */
+    planModel: text("plan_model"),
+    planRequestedAt: timestamp("plan_requested_at", { withTimezone: true }),
+    plannedAt: timestamp("planned_at", { withTimezone: true }),
+    createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("campaigns_daily_cap_range", sql`${t.dailyCap} between 1 and 200`),
+    index("campaigns_workspace_status").on(t.workspaceId, t.status),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/** A brand chosen for a campaign, in the order to contact them, with the strategist's angle. */
+export const campaignLeads = pgTable(
+  "campaign_leads",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    leadId: uuid("lead_id")
+      .notNull()
+      .references(() => leads.id, { onDelete: "cascade" }),
+    /** 1 is contacted first. */
+    position: integer("position").notNull(),
+    /** The fit score for the campaign's offer when the brand was chosen. */
+    score: smallint("score").notNull(),
+    /** One line on what to lead with for this brand, from the strategist. Public facts only. */
+    angle: text("angle"),
+    status: campaignLeadStatus("status").notNull().default("planned"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("campaign_leads_campaign_company").on(t.campaignId, t.companyId),
+    index("campaign_leads_company").on(t.companyId),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();

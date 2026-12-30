@@ -46,6 +46,22 @@ export function describeAction(action: string, data: Data = {}): string {
       return "Added an ideal customer profile";
     case "icp.updated":
       return "Changed an ideal customer profile";
+    case "campaign.created":
+      return `Created a draft campaign: ${plural(n(data.brands), "brand")} planned`;
+    case "campaign.updated":
+      return "Changed a draft campaign";
+    case "campaign.audience_refreshed":
+      return `Campaign audience refreshed: ${plural(n(data.brands), "brand")} (${n(data.added)} new, ${n(data.dropped)} dropped)`;
+    case "campaign.plan_requested":
+      return "Asked the strategist for a new plan";
+    case "campaign.planned":
+      return `Campaign planned: ${plural(n(data.brands), "brand")}${data.model === "rules" ? ", rules only" : `, ${plural(n(data.angles), "angle")} from AI`}`;
+    case "campaign.brands_removed":
+      return `Removed ${plural(n(data.brands), "brand")} from a campaign`;
+    case "campaign.brands_restored":
+      return `Put ${plural(n(data.brands), "brand")} back in a campaign`;
+    case "campaign.deleted":
+      return "Deleted a draft campaign";
     case "seed.completed":
       return "Loaded the sample data";
     default:
@@ -65,4 +81,5 @@ export const AGENT_ACTIONS: Record<string, string[]> = {
   crawler: ["company.crawled"],
   research: ["company.researched"],
   scoring: ["lead.scored"],
+  strategist: ["campaign.planned"],
 };

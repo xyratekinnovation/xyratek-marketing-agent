@@ -30,3 +30,7 @@ export const modelProvider = pgEnum("model_provider", ["anthropic", "gemini"]);
  */
 export const dataClass = pgEnum("data_class", ["public", "personal"]);
 export const modelCallStatus = pgEnum("model_call_status", ["ok", "error", "refused"]);
+/** draft: being set up; nothing goes out. active and paused arrive with sending (PR 23). */
+export const campaignStatus = pgEnum("campaign_status", ["draft", "active", "paused", "completed"]);
+/** Where a brand stands in a campaign. "removed" keeps the row so a refresh does not add the brand back. */
+export const campaignLeadStatus = pgEnum("campaign_lead_status", ["planned", "removed", "in_sequence", "finished"]);

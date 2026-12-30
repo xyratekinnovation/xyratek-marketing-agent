@@ -6,8 +6,9 @@ import { Company360 } from "@/components/company-360";
 import Dashboard from "@/app/(app)/page";
 import Review from "@/app/(app)/review/page";
 import { LeadsView } from "@/components/leads-view";
-import Campaigns from "@/app/(app)/campaigns/page";
-import NewCampaign from "@/app/(app)/campaigns/new/page";
+import { CampaignsList } from "@/components/campaigns-list";
+import { NewCampaign } from "@/components/new-campaign";
+import { sampleCampaigns, sampleOptions } from "@/lib/campaigns";
 import Inbox from "@/app/(app)/inbox/page";
 import Pipeline from "@/app/(app)/pipeline/page";
 import Content from "@/app/(app)/content/page";
@@ -57,8 +58,8 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/": Dashboard,
   "/review": Review,
   "/leads": Leads,
-  "/campaigns": Campaigns,
-  "/campaigns/new": NewCampaign,
+  "/campaigns": () => <CampaignsList data={sampleCampaigns()} />,
+  "/campaigns/new": () => <NewCampaign options={sampleOptions()} />,
   "/inbox": Inbox,
   "/pipeline": Pipeline,
   "/content": Content,

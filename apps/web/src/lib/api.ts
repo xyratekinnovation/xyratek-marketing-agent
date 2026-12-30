@@ -16,6 +16,16 @@ import {
   sampleCompany,
   sampleLeads,
 } from "@/lib/leads";
+import {
+  type AudiencePreview,
+  type AudienceSettings,
+  type Campaign,
+  type CampaignOptions,
+  type CampaignsData,
+  type CampaignStep,
+  sampleCampaigns,
+  sampleOptions,
+} from "@/lib/campaigns";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
 
 const TIMEOUT_MS = 3000;
@@ -296,3 +306,83 @@ export async function loadAudit(before?: string): Promise<AuditState> {
     return { state: "error", message: `The API at ${API_BASE} is not reachable.` };
   }
 }
+
+/** The Campaigns page. Sample data when the API cannot be reached. */
+export async function loadCampaigns(): Promise<CampaignsData> {
+  const api = await client();
+  if (!api) return sampleCampaigns("Showing sample data. Set NEXT_PUBLIC_API_URL (or API_URL) in .env.");
+  try {
+    const { data, error } = await api.GET("/v1/campaigns", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!data) return sampleCampaigns(`Showing sample data. The API answered: ${error?.error.message}`);
+    return { campaigns: data };
+  } catch {
+    return sampleCampaigns(`Showing sample data. The API at ${API_BASE} is not reachable; start it with pnpm dev.`);
+  }
+}
+
+export type CampaignState =
+  { state: "ok"; campaign: Campaign } | { state: "not_found" } | { state: "error"; message: string };
+
+export async function loadCampaign(id: string): Promise<CampaignState> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { state: "not_found" };
+  const api = await client();
+  if (!api) return { state: "error", message: "Sign in and set NEXT_PUBLIC_API_URL to see this campaign." };
+  try {
+    const { data, error, response } = await api.GET("/v1/campaigns/{id}", {
+      params: { path: { id } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (data) return { state: "ok", campaign: data };
+    if (response.status === 404) return { state: "not_found" };
+    return { state: "error", message: error?.error.message ?? "Could not load this campaign." };
+  } catch {
+    return { state: "error", message: `The API at ${API_BASE} is not reachable; start it with pnpm dev.` };
+  }
+}
+
+export type OptionsState = { options: CampaignOptions; sample?: boolean; notice?: string };
+
+/** What the New campaign wizard can choose from; sample options (nothing saved) without the API. */
+export async function loadCampaignOptions(): Promise<OptionsState> {
+  const api = await client();
+  if (!api) return { options: sampleOptions(), sample: true, notice: "Sample only: set NEXT_PUBLIC_API_URL to save." };
+  try {
+    const { data, error } = await api.GET("/v1/campaigns/options", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (data) return { options: data };
+    return { options: sampleOptions(), sample: true, notice: `Sample only. The API answered: ${error?.error.message}` };
+  } catch {
+    return { options: sampleOptions(), sample: true, notice: `Sample only. The API at ${API_BASE} is not reachable.` };
+  }
+}
+
+export const campaignsApi = {
+  async preview(body: AudienceSettings): Promise<{ data?: AudiencePreview; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/campaigns/preview", { body });
+      return data ? { data } : { error: error?.error.message ?? "Could not count the audience." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+  async create(
+    body: AudienceSettings & { name: string; steps: CampaignStep[]; dailyCap: number },
+  ): Promise<{ id?: string; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/campaigns", { body });
+      return data ? { id: data.id } : { error: error?.error.message ?? "Could not create the campaign." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+  update: (id: string, body: { name?: string; steps?: CampaignStep[]; dailyCap?: number }) =>
+    act((api) => api.PATCH("/v1/campaigns/{id}", { params: { path: { id } }, body })),
+  refresh: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/refresh", { params: { path: { id } } })),
+  requestPlan: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/plan", { params: { path: { id } } })),
+  brands: (id: string, companyIds: string[], action: "remove" | "restore") =>
+    act((api) => api.POST("/v1/campaigns/{id}/brands", { params: { path: { id } }, body: { companyIds, action } })),
+  remove: (id: string) => act((api) => api.DELETE("/v1/campaigns/{id}", { params: { path: { id } } })),
+};

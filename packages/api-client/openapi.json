@@ -75,7 +75,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "enum": ["crawler", "research", "scoring"],
+              "enum": ["crawler", "research", "scoring", "strategist"],
               "type": "string"
             }
           }
@@ -178,6 +178,608 @@
         },
         "summary": "Every recorded change, export, import and agent run, newest first",
         "tags": ["agents"]
+      }
+    },
+    "/v1/campaigns": {
+      "get": {
+        "operationId": "listCampaigns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Every campaign, newest first",
+        "tags": ["campaigns"]
+      },
+      "post": {
+        "description": "Chooses the brands now, best fit first, and asks the strategist for a plan (within about a minute). Sends nothing.",
+        "operationId": "createCampaign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignCreateBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCreatedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create a draft campaign and plan its audience",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/options": {
+      "get": {
+        "operationId": "campaignOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignOptionsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What a new campaign can be set to: offers, ideal customer profiles, categories",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/preview": {
+      "post": {
+        "operationId": "previewCampaignAudience",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignAudienceBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPreviewDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Which brands a campaign with these settings would reach, and why others are left out. Saves nothing",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}": {
+      "get": {
+        "operationId": "getCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "One campaign with its plan and audience",
+        "tags": ["campaigns"]
+      },
+      "patch": {
+        "operationId": "updateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignPatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a draft's name, sequence or daily limit",
+        "tags": ["campaigns"]
+      },
+      "delete": {
+        "operationId": "deleteCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete a draft campaign; its brands become free again",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/refresh": {
+      "post": {
+        "operationId": "refreshCampaignAudience",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRefreshDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Choose the audience again with today's scores; removed brands stay removed",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/plan": {
+      "post": {
+        "operationId": "requestCampaignPlan",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the strategist for a new plan; it answers within about a minute",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/brands": {
+      "post": {
+        "operationId": "changeCampaignBrands",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignBrandsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove brands from a draft, or put them back",
+        "tags": ["campaigns"]
       }
     },
     "/health": {
@@ -1272,7 +1874,7 @@
         "properties": {
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring"]
+            "enum": ["crawler", "research", "scoring", "strategist"]
           },
           "lastRunAt": {
             "type": "string",
@@ -1373,7 +1975,7 @@
           },
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring"]
+            "enum": ["crawler", "research", "scoring", "strategist"]
           },
           "brand": {
             "type": "string",
@@ -1384,6 +1986,12 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Set when the run was on a campaign."
           },
           "result": {
             "type": "string",
@@ -1398,7 +2006,7 @@
             "description": "AI model or scoring version, when one was used."
           }
         },
-        "required": ["id", "at", "agent", "brand", "companyId", "result", "problem", "model"]
+        "required": ["id", "at", "agent", "brand", "companyId", "campaignId", "result", "problem", "model"]
       },
       "RunsResponse": {
         "type": "object",
@@ -1443,15 +2051,20 @@
           "brand": {
             "type": "string",
             "nullable": true,
-            "description": "The brand it concerned, if any."
+            "description": "The brand or campaign it concerned, if any."
           },
           "companyId": {
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
-        "required": ["id", "at", "actorType", "actor", "what", "brand", "companyId"]
+        "required": ["id", "at", "actorType", "actor", "what", "brand", "companyId", "campaignId"]
       },
       "AuditResponse": {
         "type": "object",
@@ -1469,6 +2082,602 @@
           }
         },
         "required": ["data", "next"]
+      },
+      "CampaignStepDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "number",
+            "description": "Days after the first email; the first step is day 0."
+          },
+          "channel": {
+            "type": "string",
+            "enum": ["email", "linkedin_task"],
+            "description": "A LinkedIn task is sent by a person."
+          },
+          "goal": {
+            "type": "string",
+            "description": "What this step is for, in one line."
+          }
+        },
+        "required": ["day", "channel", "goal"]
+      },
+      "CampaignSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "icpName": {
+            "type": "string",
+            "nullable": true
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["IN", "AE", "GB"]
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["A", "B", "C"]
+            }
+          },
+          "categories": {
+            "description": "Empty: every category.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "completed"]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          },
+          "dailyCap": {
+            "type": "number"
+          },
+          "brands": {
+            "type": "number",
+            "description": "Brands planned (not removed)."
+          },
+          "planPending": {
+            "type": "boolean",
+            "description": "The strategist has been asked and has not answered yet."
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "offer",
+          "icpName",
+          "countries",
+          "tiers",
+          "categories",
+          "status",
+          "steps",
+          "dailyCap",
+          "brands",
+          "planPending",
+          "createdByName",
+          "createdAt"
+        ]
+      },
+      "CampaignOfferOptionDto": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "pitch": {
+            "type": "string"
+          },
+          "defaultSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          }
+        },
+        "required": ["offer", "name", "pitch", "defaultSteps"]
+      },
+      "CampaignIcpOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          }
+        },
+        "required": ["id", "name", "offer"]
+      },
+      "CampaignOptionsDto": {
+        "type": "object",
+        "properties": {
+          "offers": {
+            "description": "Active lead offers.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignOfferOptionDto"
+            }
+          },
+          "icps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignIcpOptionDto"
+            }
+          },
+          "categories": {
+            "description": "Categories of brands in the workspace.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "maxDailyCap": {
+            "type": "number"
+          }
+        },
+        "required": ["offers", "icps", "categories", "maxDailyCap"]
+      },
+      "CampaignAudienceBody": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["IN", "AE", "GB"]
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["A", "B", "C"]
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "icpId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          }
+        },
+        "required": ["offer", "countries", "tiers"]
+      },
+      "AudienceSkippedDto": {
+        "type": "object",
+        "properties": {
+          "doNotContact": {
+            "type": "number"
+          },
+          "alreadyTalking": {
+            "type": "number"
+          },
+          "inOtherCampaign": {
+            "type": "number"
+          },
+          "noContact": {
+            "type": "number"
+          },
+          "icpMismatch": {
+            "type": "number"
+          }
+        },
+        "required": ["doNotContact", "alreadyTalking", "inOtherCampaign", "noContact", "icpMismatch"]
+      },
+      "AudienceBrandDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "score": {
+            "type": "number"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["A", "B", "C"]
+          }
+        },
+        "required": ["name", "country", "category", "score", "tier"]
+      },
+      "CampaignPreviewDto": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "number",
+            "description": "Brands that would be planned."
+          },
+          "overLimit": {
+            "type": "number",
+            "description": "Brands that fit beyond the size limit of 500."
+          },
+          "skipped": {
+            "$ref": "#/components/schemas/AudienceSkippedDto"
+          },
+          "byCountry": {
+            "type": "object",
+            "description": "Count per country code."
+          },
+          "byTier": {
+            "type": "object",
+            "description": "Count per tier."
+          },
+          "top": {
+            "description": "The first 10, best first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AudienceBrandDto"
+            }
+          }
+        },
+        "required": ["count", "overLimit", "skipped", "byCountry", "byTier", "top"]
+      },
+      "CampaignCreateBody": {
+        "type": "object",
+        "properties": {
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["IN", "AE", "GB"]
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["A", "B", "C"]
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "icpId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          },
+          "dailyCap": {
+            "type": "number"
+          }
+        },
+        "required": ["offer", "countries", "tiers", "name", "steps", "dailyCap"]
+      },
+      "CampaignCreatedDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brands": {
+            "type": "number"
+          }
+        },
+        "required": ["id", "brands"]
+      },
+      "CampaignPlanDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string"
+          },
+          "suggestedSteps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["summary", "suggestedSteps", "warnings"]
+      },
+      "CampaignBrandDto": {
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "score": {
+            "type": "number",
+            "description": "Fit for the campaign's offer when chosen."
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["A", "B", "C"]
+          },
+          "position": {
+            "type": "number",
+            "description": "1 is contacted first."
+          },
+          "angle": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to lead with, from the strategist."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["planned", "removed", "in_sequence", "finished"]
+          }
+        },
+        "required": [
+          "companyId",
+          "name",
+          "domain",
+          "country",
+          "category",
+          "score",
+          "tier",
+          "position",
+          "angle",
+          "status"
+        ]
+      },
+      "CampaignDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "icpName": {
+            "type": "string",
+            "nullable": true
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["IN", "AE", "GB"]
+            }
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["A", "B", "C"]
+            }
+          },
+          "categories": {
+            "description": "Empty: every category.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "active", "paused", "completed"]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          },
+          "dailyCap": {
+            "type": "number"
+          },
+          "brands": {
+            "type": "number",
+            "description": "Brands planned (not removed)."
+          },
+          "planPending": {
+            "type": "boolean",
+            "description": "The strategist has been asked and has not answered yet."
+          },
+          "createdByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plan": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignPlanDto"
+              }
+            ]
+          },
+          "planModel": {
+            "type": "string",
+            "nullable": true,
+            "description": "rules-v1, or rules-v1+model when AI was used."
+          },
+          "plannedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "audience": {
+            "description": "In contact order; removed brands last.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignBrandDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "offer",
+          "icpName",
+          "countries",
+          "tiers",
+          "categories",
+          "status",
+          "steps",
+          "dailyCap",
+          "brands",
+          "planPending",
+          "createdByName",
+          "createdAt",
+          "plan",
+          "planModel",
+          "plannedAt",
+          "audience"
+        ]
+      },
+      "CampaignPatchBody": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignStepDto"
+            }
+          },
+          "dailyCap": {
+            "type": "number"
+          }
+        }
+      },
+      "CampaignCountDto": {
+        "type": "object",
+        "properties": {
+          "updated": {
+            "type": "number"
+          }
+        },
+        "required": ["updated"]
+      },
+      "CampaignRefreshDto": {
+        "type": "object",
+        "properties": {
+          "brands": {
+            "type": "number"
+          },
+          "added": {
+            "type": "number"
+          },
+          "dropped": {
+            "type": "number"
+          }
+        },
+        "required": ["brands", "added", "dropped"]
+      },
+      "CampaignBrandsBody": {
+        "type": "object",
+        "properties": {
+          "companyIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "action": {
+            "type": "string",
+            "enum": ["remove", "restore"]
+          }
+        },
+        "required": ["companyIds", "action"]
       },
       "HealthResponse": {
         "type": "object",

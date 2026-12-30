@@ -4,7 +4,7 @@
 
 Background jobs run on [BullMQ](https://docs.bullmq.io) with Valkey (from `pnpm infra:up`) as the queue store. `pnpm dev` starts a worker process next to the web app and the API.
 
-- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`, `score-sweep`, `score-company`).
+- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`, `score-sweep`, `score-company`, `plan-sweep`, `plan-campaign`).
 - **Retries**: jobs try 3 times with exponential backoff (5 s, 10 s, 20 s). A model call the gateway refuses (budget spent, personal data to a training provider, no API key) is not retried, because retrying cannot change the answer.
 - **Clean-up**: finished jobs are kept 7 days, failed jobs 30 days.
 - **Keys** in Valkey start with `xyratek:`.
@@ -46,6 +46,18 @@ Each brand is scored 0 to 100 for every active lead offer, with reasons, and its
 - Scores are versioned and never overwritten (`lead_scores.model_version`, e.g. `rules-v1+gemini-3.1-flash-lite`), so runs can be compared. Each scoring is audited as `lead.scored` with the best offer, score, tier and version.
 
 The rules and the ceiling are in `apps/workers/src/scoring/rules.ts`; the prompt and the check in `scoring/prompt.ts`.
+
+### The campaign strategist (`agents` queue)
+
+When someone creates a draft campaign, refreshes its audience or presses **Ask again**, the campaign is marked as waiting for a plan. `plan-sweep` runs every minute and queues each waiting draft once.
+
+- **The audience is chosen by code, not AI.** `selectAudience()` in `packages/db/src/audience.ts` takes brands scored for the campaign's offer, in its countries, tiers and categories, that fit its ICP (when one is set), best score first, up to 500. It leaves out, and counts, brands on the do-not-contact list, brands already talking to us, brands planned in another open campaign, and brands with no contact we may email (no email, an invalid one, a suppressed one, or a UK sole trader without consent). The API uses the same function for the preview count, so the number a person sees is the list that gets planned.
+- **The strategist plans within it.** With an AI key, the `bulk` model (free Gemini, `dataClass: "public"`) gets the offer, its pitch and proof points, the ICP rules in words, the audience in numbers and the top 25 brands' public facts (name, country, category, platform, fit and reason, research summary), referred to as B1…B25. It answers with a summary, a suggested sequence, one angle per brand and warnings. Steps that break the sequence rules (`checkSteps()`: first step an email on day 0, at least 2 days apart, within 30 days, at most one LinkedIn task) are replaced by the default steps; angles for brands it was not given are dropped; emails and phone numbers are removed from everything.
+- **Without AI** (or when the answer is unreadable or refused) the plan uses fixed rules: the audience in words, the default sequence for the offer, and for each brand its strongest score reason, or failing that its newest finding for the offer.
+- **It never changes the campaign itself.** The suggested sequence waits on the campaign page until a person chooses **Use this sequence**. Angles are saved per brand for the drafting agent (PR 20).
+- Each plan is audited as `campaign.planned` with counts and the model, never text. Plans are versioned as `rules-v1` or `rules-v1+<model>`.
+
+The prompt and the check are in `apps/workers/src/strategist/plan.ts`; the default sequences and `checkSteps()` in `packages/db/src/campaign-steps.ts`.
 
 ### Check the whole path
 
