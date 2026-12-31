@@ -65,13 +65,30 @@ Nothing is deleted: services and ICPs are switched off, so past leads keep their
 
 The body carries the file text (up to 5,000 rows; JSON requests may be up to 4 MB), a `sourceNote` saying where the list came from, an optional column `mapping`, a `defaultCountry` and `ukCorporate`. Brands are matched by normalised website; rows without a website, outside India, the UAE and the UK, or on the do-not-contact list are skipped with a reason. Contacts get a lawful basis by fixed rules: legitimate interest in India and the UAE; in the UK only when the importer confirms they are corporate subscribers, and never for free webmail. Each contact's `basisNote` records the file, the date and the source. One import runs at a time per workspace. The audit entry holds the file name and counts, never rows. The rules live in `apps/api/src/imports/plan.ts` and have unit tests; the privacy-law review (team task 9) should confirm them.
 
+## Campaigns
+
+| Endpoint                         | Who                   | What                                                                                       |
+| -------------------------------- | --------------------- | ------------------------------------------------------------------------------------------ |
+| `GET /v1/campaigns`              | everyone signed in    | Every campaign, newest first, with its brand count and whether the strategist is working   |
+| `GET /v1/campaigns/options`      | everyone signed in    | Active lead offers with their default sequence, ICPs, and the workspace's categories       |
+| `POST /v1/campaigns/preview`     | admin, growth manager | Who a campaign with these settings would reach, and why others are left out. Saves nothing |
+| `POST /v1/campaigns`             | admin, growth manager | Create a draft: plans the brands and asks the strategist                                   |
+| `GET /v1/campaigns/:id`          | everyone signed in    | One campaign with its plan and its brands in contact order                                 |
+| `PATCH /v1/campaigns/:id`        | admin, growth manager | Change a draft's name, sequence or daily limit                                             |
+| `POST /v1/campaigns/:id/refresh` | admin, growth manager | Choose the audience again with today's scores; removed brands stay removed                 |
+| `POST /v1/campaigns/:id/plan`    | admin, growth manager | Ask the strategist again                                                                   |
+| `POST /v1/campaigns/:id/brands`  | admin, growth manager | Remove brands from a draft, or put them back                                               |
+| `DELETE /v1/campaigns/:id`       | admin, growth manager | Delete a draft; its brands become free for other campaigns                                 |
+
+Only drafts can be changed (409 otherwise); starting a campaign comes with sending (PR 23). The daily limit is 1 to 100 first emails; keep it at 15 or less while sending from xyratek.in. A brand is in at most one open campaign; creating and refreshing take a lock so two people cannot plan the same brand twice. Every change is in the audit log with counts only.
+
 ## Agent console and audit log
 
-| Endpoint              | Who                   | What                                                                                                        |
-| --------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `GET /v1/agents`      | everyone signed in    | Per agent: last run, runs in 24 hours and 7 days, problems in 7 days, latest problem. This month's AI spend |
-| `GET /v1/agents/runs` | everyone signed in    | Recent agent runs, newest first. `agent`, `problems=true`, `limit` (up to 100) and `before` (a run's id)    |
-| `GET /v1/audit`       | admin, growth manager | The audit log in plain words, newest first. `actor`, `limit` and `before` (an entry's id)                   |
+| Endpoint              | Who                   | What                                                                                                                                                 |
+| --------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/agents`      | everyone signed in    | Per agent (crawler, research, scoring, strategist): last run, runs in 24 hours and 7 days, problems in 7 days, latest problem. This month's AI spend |
+| `GET /v1/agents/runs` | everyone signed in    | Recent agent runs, newest first. `agent`, `problems=true`, `limit` (up to 100) and `before` (a run's id)                                             |
+| `GET /v1/audit`       | admin, growth manager | The audit log in plain words, newest first. `actor`, `limit` and `before` (an entry's id)                                                            |
 
 Runs are the agents' entries in the audit log (`company.crawled`, `company.researched`, `lead.scored`); `apps/api/src/common/actions.ts` turns every action into plain words and decides what counts as a problem. Spend comes from `model_calls` against `MODEL_MONTHLY_BUDGET_USD`. Paging uses the last row's id, so entries written in the same transaction are neither skipped nor repeated. Neither endpoint returns message text or anyone's contact details.
 

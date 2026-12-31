@@ -9,7 +9,7 @@ export const QUEUES = {
   system: "system",
   /** Reading brands' public websites (apps/workers/src/crawler). */
   crawl: "crawl",
-  /** AI agents working on public data (research now; scoring next). */
+  /** Agents working on public data: research, scoring and the campaign strategist. */
   agents: "agents",
 } as const;
 
@@ -53,6 +53,16 @@ export interface JobTypes {
   };
   /** Runs every 10 minutes and queues brands whose scores are out of date. */
   "score-sweep": {
+    data: Record<string, never>;
+    result: { queued: number };
+  };
+  /** The strategist: suggests a sequence, angles and warnings for a draft campaign. */
+  "plan-campaign": {
+    data: { workspaceId: string; campaignId: string };
+    result: { skipped: false; brands: number; ai: boolean } | { skipped: true; reason: string };
+  };
+  /** Runs every minute and queues campaigns whose plan was asked for. */
+  "plan-sweep": {
     data: Record<string, never>;
     result: { queued: number };
   };

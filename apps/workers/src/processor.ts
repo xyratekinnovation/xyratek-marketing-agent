@@ -9,6 +9,8 @@ import { researchSweep } from "./jobs/research-sweep.js";
 import { scoreCompany } from "./jobs/score-company.js";
 import { scoreSweep } from "./jobs/score-sweep.js";
 import { modelSmokeTest } from "./jobs/model-smoke-test.js";
+import { planCampaign } from "./jobs/plan-campaign.js";
+import { planSweep } from "./jobs/plan-sweep.js";
 import type { JobName, JobTypes } from "./queues.js";
 
 /** Runs a job of the system queue. Refused model calls are not retried: retrying cannot change the answer. */
@@ -51,7 +53,7 @@ export function crawlProcessor(deps: {
 /** Runs a job of the agents queue. */
 export function agentsProcessor(deps: {
   db: Database;
-  /** Null when no AI key is set: scoring then uses the rules alone, and research does not run. */
+  /** Null when no AI key is set: scoring and the strategist then use the rules alone, and research does not run. */
   gateway: ModelGateway | null;
   fetcher: Fetcher;
   queue: Queue;
@@ -75,6 +77,10 @@ export function agentsProcessor(deps: {
         return scoreCompany(deps.db, deps.gateway, job.data as JobTypes["score-company"]["data"], job.id);
       case "score-sweep":
         return scoreSweep(deps.db, deps.queue, { perSweep: deps.scorePerSweep, aiConfigured: deps.gateway != null });
+      case "plan-campaign":
+        return planCampaign(deps.db, deps.gateway, job.data as JobTypes["plan-campaign"]["data"], job.id);
+      case "plan-sweep":
+        return planSweep(deps.db, deps.queue);
       default:
         throw new UnrecoverableError(`Unknown job "${job.name}" on the agents queue`);
     }

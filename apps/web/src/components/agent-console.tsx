@@ -190,7 +190,7 @@ export function AgentConsole({ data }: { data: ConsoleData }) {
               <tr className="text-left text-[12.5px] text-muted">
                 <th className="px-5 py-3 font-semibold">When</th>
                 <th className="px-3 py-3 font-semibold">Agent</th>
-                <th className="px-3 py-3 font-semibold">Brand</th>
+                <th className="px-3 py-3 font-semibold">Brand or campaign</th>
                 <th className="px-3 py-3 font-semibold">What happened</th>
                 <th className="px-5 py-3 font-semibold">AI</th>
               </tr>
@@ -201,8 +201,11 @@ export function AgentConsole({ data }: { data: ConsoleData }) {
                   <td className="whitespace-nowrap px-5 py-3 text-muted">{r.at.replace("T", " ").slice(0, 16)}</td>
                   <td className="px-3 py-3 font-semibold">{AGENTS.find((a) => a.key === r.agent)?.name ?? r.agent}</td>
                   <td className="px-3 py-3">
-                    {r.companyId ? (
-                      <Link href={`/leads/${r.companyId}`} className="hover:text-teal-700 hover:underline">
+                    {r.companyId || r.campaignId ? (
+                      <Link
+                        href={r.companyId ? `/leads/${r.companyId}` : `/campaigns/${r.campaignId}`}
+                        className="hover:text-teal-700 hover:underline"
+                      >
                         {r.brand}
                       </Link>
                     ) : (

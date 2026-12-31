@@ -6,6 +6,7 @@ import { ErrorFilter } from "./common/error.filter.js";
 import { DatabaseModule } from "./database/database.module.js";
 import { env } from "./env.js";
 import { AgentsController } from "./agents/agents.controller.js";
+import { CampaignsController } from "./campaigns/campaigns.controller.js";
 import { HealthController } from "./health/health.controller.js";
 import { MeController } from "./me/me.controller.js";
 import { ImportsController } from "./imports/imports.controller.js";
@@ -37,6 +38,7 @@ import { TeamController } from "./team/team.controller.js";
   ],
   controllers: [
     AgentsController,
+    CampaignsController,
     HealthController,
     ImportsController,
     MeController,

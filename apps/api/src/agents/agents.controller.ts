@@ -18,7 +18,7 @@ import { parseBody } from "../common/validate.js";
 import { DB } from "../database/database.module.js";
 import { env } from "../env.js";
 
-const AGENTS = ["crawler", "research", "scoring"] as const;
+const AGENTS = ["crawler", "research", "scoring", "strategist"] as const;
 
 class AgentSummaryDto {
   @ApiProperty({ enum: AGENTS }) agent: (typeof AGENTS)[number];
@@ -57,6 +57,8 @@ class RunDto {
   @ApiProperty({ enum: AGENTS }) agent: string;
   @ApiProperty({ type: String, nullable: true, description: "The brand worked on." }) brand: string | null;
   @ApiProperty({ type: String, format: "uuid", nullable: true }) companyId: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true, description: "Set when the run was on a campaign." })
+  campaignId: string | null;
   @ApiProperty({ description: "What happened, in words." }) result: string;
   @ApiProperty() problem: boolean;
   @ApiProperty({ type: String, nullable: true, description: "AI model or scoring version, when one was used." })
@@ -75,8 +77,10 @@ class AuditEntryDto {
   @ApiProperty({ enum: ["user", "agent", "system"] }) actorType: string;
   @ApiProperty({ description: "A teammate's name, an agent or System." }) actor: string;
   @ApiProperty({ description: "What happened, in words." }) what: string;
-  @ApiProperty({ type: String, nullable: true, description: "The brand it concerned, if any." }) brand: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "The brand or campaign it concerned, if any." })
+  brand: string | null;
   @ApiProperty({ type: String, format: "uuid", nullable: true }) companyId: string | null;
+  @ApiProperty({ type: String, format: "uuid", nullable: true }) campaignId: string | null;
 }
 
 class AuditResponse {
@@ -96,7 +100,12 @@ const auditQuery = z.object({
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
 
-const AGENT_NAMES: Record<string, string> = { crawler: "Crawler", research: "Research agent", scoring: "Scoring" };
+const AGENT_NAMES: Record<string, string> = {
+  crawler: "Crawler",
+  research: "Research agent",
+  scoring: "Scoring",
+  strategist: "Strategist",
+};
 
 /**
  * The agent console and the audit log. Built on two records that already exist: the audit log (every
@@ -214,7 +223,8 @@ export class AgentsController {
             at: r.createdAt.toISOString(),
             agent: r.actorId,
             brand: brand?.name ?? null,
-            companyId: brand?.id ?? null,
+            companyId: brand?.kind === "company" ? brand.id : null,
+            campaignId: brand?.kind === "campaign" ? brand.id : null,
             result: describeAction(r.action, r.data),
             problem: isProblem(r.action, r.data),
             model:
@@ -279,7 +289,8 @@ export class AgentsController {
                   : "System",
             what: describeAction(r.action, r.data),
             brand: brand?.name ?? null,
-            companyId: brand?.id ?? null,
+            companyId: brand?.kind === "company" ? brand.id : null,
+            campaignId: brand?.kind === "campaign" ? brand.id : null,
           };
         }),
         next: rows.length > q.limit ? cursor(page.at(-1)!) : null,
@@ -298,16 +309,19 @@ function before(id: string) {
 }
 
 /** Brand names for entries about a company or a lead. */
+/** What each entry was about: a brand (for company and lead entries) or a campaign, with its name. */
 async function brandsFor(tx: Transaction, rows: { entityType: string | null; entityId: string | null }[]) {
-  const out = new Map<string, { id: string; name: string }>();
-  const companyIds = rows.filter((r) => r.entityType === "company" && r.entityId).map((r) => r.entityId!);
-  const leadIds = rows.filter((r) => r.entityType === "lead" && r.entityId).map((r) => r.entityId!);
+  const out = new Map<string, { id: string; name: string; kind: "company" | "campaign" }>();
+  const ids = (type: string) => rows.filter((r) => r.entityType === type && r.entityId).map((r) => r.entityId!);
+  const companyIds = ids("company");
+  const leadIds = ids("lead");
+  const campaignIds = ids("campaign");
   if (companyIds.length) {
     const cs = await tx
       .select({ id: schema.companies.id, name: schema.companies.name })
       .from(schema.companies)
       .where(inArray(schema.companies.id, companyIds));
-    cs.forEach((c) => out.set(c.id, c));
+    cs.forEach((c) => out.set(c.id, { ...c, kind: "company" }));
   }
   if (leadIds.length) {
     const ls = await tx
@@ -315,7 +329,14 @@ async function brandsFor(tx: Transaction, rows: { entityType: string | null; ent
       .from(schema.leads)
       .innerJoin(schema.companies, eq(schema.companies.id, schema.leads.companyId))
       .where(inArray(schema.leads.id, leadIds));
-    ls.forEach((l) => out.set(l.leadId, { id: l.id, name: l.name }));
+    ls.forEach((l) => out.set(l.leadId, { id: l.id, name: l.name, kind: "company" }));
+  }
+  if (campaignIds.length) {
+    const ks = await tx
+      .select({ id: schema.campaigns.id, name: schema.campaigns.name })
+      .from(schema.campaigns)
+      .where(inArray(schema.campaigns.id, campaignIds));
+    ks.forEach((k) => out.set(k.id, { ...k, kind: "campaign" }));
   }
   return out;
 }

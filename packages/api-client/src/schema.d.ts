@@ -55,6 +55,131 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/campaigns": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Every campaign, newest first */
+    get: operations["listCampaigns"];
+    put?: never;
+    /**
+     * Create a draft campaign and plan its audience
+     * @description Chooses the brands now, best fit first, and asks the strategist for a plan (within about a minute). Sends nothing.
+     */
+    post: operations["createCampaign"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/options": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What a new campaign can be set to: offers, ideal customer profiles, categories */
+    get: operations["campaignOptions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Which brands a campaign with these settings would reach, and why others are left out. Saves nothing */
+    post: operations["previewCampaignAudience"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One campaign with its plan and audience */
+    get: operations["getCampaign"];
+    put?: never;
+    post?: never;
+    /** Delete a draft campaign; its brands become free again */
+    delete: operations["deleteCampaign"];
+    options?: never;
+    head?: never;
+    /** Change a draft's name, sequence or daily limit */
+    patch: operations["updateCampaign"];
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/refresh": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Choose the audience again with today's scores; removed brands stay removed */
+    post: operations["refreshCampaignAudience"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/plan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Ask the strategist for a new plan; it answers within about a minute */
+    post: operations["requestCampaignPlan"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/brands": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Remove brands from a draft, or put them back */
+    post: operations["changeCampaignBrands"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -409,7 +534,7 @@ export interface components {
     };
     AgentSummaryDto: {
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring";
+      agent: "crawler" | "research" | "scoring" | "strategist";
       /** Format: date-time */
       lastRunAt: string | null;
       /** @description Runs in the last 24 hours. */
@@ -448,11 +573,16 @@ export interface components {
       /** Format: date-time */
       at: string;
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring";
+      agent: "crawler" | "research" | "scoring" | "strategist";
       /** @description The brand worked on. */
       brand: string | null;
       /** Format: uuid */
       companyId: string | null;
+      /**
+       * Format: uuid
+       * @description Set when the run was on a campaign.
+       */
+      campaignId: string | null;
       /** @description What happened, in words. */
       result: string;
       problem: boolean;
@@ -475,15 +605,200 @@ export interface components {
       actor: string;
       /** @description What happened, in words. */
       what: string;
-      /** @description The brand it concerned, if any. */
+      /** @description The brand or campaign it concerned, if any. */
       brand: string | null;
       /** Format: uuid */
       companyId: string | null;
+      /** Format: uuid */
+      campaignId: string | null;
     };
     AuditResponse: {
       data: components["schemas"]["AuditEntryDto"][];
       /** @description Pass as before for the next page. */
       next: string | null;
+    };
+    CampaignStepDto: {
+      /** @description Days after the first email; the first step is day 0. */
+      day: number;
+      /**
+       * @description A LinkedIn task is sent by a person.
+       * @enum {string}
+       */
+      channel: "email" | "linkedin_task";
+      /** @description What this step is for, in one line. */
+      goal: string;
+    };
+    CampaignSummaryDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      icpName: string | null;
+      countries: ("IN" | "AE" | "GB")[];
+      tiers: ("A" | "B" | "C")[];
+      /** @description Empty: every category. */
+      categories: string[];
+      /** @enum {string} */
+      status: "draft" | "active" | "paused" | "completed";
+      steps: components["schemas"]["CampaignStepDto"][];
+      dailyCap: number;
+      /** @description Brands planned (not removed). */
+      brands: number;
+      /** @description The strategist has been asked and has not answered yet. */
+      planPending: boolean;
+      createdByName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    CampaignOfferOptionDto: {
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      name: string;
+      pitch: string;
+      defaultSteps: components["schemas"]["CampaignStepDto"][];
+    };
+    CampaignIcpOptionDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+    };
+    CampaignOptionsDto: {
+      /** @description Active lead offers. */
+      offers: components["schemas"]["CampaignOfferOptionDto"][];
+      icps: components["schemas"]["CampaignIcpOptionDto"][];
+      /** @description Categories of brands in the workspace. */
+      categories: string[];
+      maxDailyCap: number;
+    };
+    CampaignAudienceBody: {
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      countries: ("IN" | "AE" | "GB")[];
+      tiers: ("A" | "B" | "C")[];
+      categories?: string[];
+      /** Format: uuid */
+      icpId?: string | null;
+    };
+    AudienceSkippedDto: {
+      doNotContact: number;
+      alreadyTalking: number;
+      inOtherCampaign: number;
+      noContact: number;
+      icpMismatch: number;
+    };
+    AudienceBrandDto: {
+      name: string;
+      /** @enum {string} */
+      country: "IN" | "AE" | "GB";
+      category: string | null;
+      score: number;
+      /** @enum {string} */
+      tier: "A" | "B" | "C";
+    };
+    CampaignPreviewDto: {
+      /** @description Brands that would be planned. */
+      count: number;
+      /** @description Brands that fit beyond the size limit of 500. */
+      overLimit: number;
+      skipped: components["schemas"]["AudienceSkippedDto"];
+      /** @description Count per country code. */
+      byCountry: Record<string, never>;
+      /** @description Count per tier. */
+      byTier: Record<string, never>;
+      /** @description The first 10, best first. */
+      top: components["schemas"]["AudienceBrandDto"][];
+    };
+    CampaignCreateBody: {
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      countries: ("IN" | "AE" | "GB")[];
+      tiers: ("A" | "B" | "C")[];
+      categories?: string[];
+      /** Format: uuid */
+      icpId?: string | null;
+      name: string;
+      steps: components["schemas"]["CampaignStepDto"][];
+      dailyCap: number;
+    };
+    CampaignCreatedDto: {
+      /** Format: uuid */
+      id: string;
+      brands: number;
+    };
+    CampaignPlanDto: {
+      summary: string;
+      suggestedSteps: components["schemas"]["CampaignStepDto"][];
+      warnings: string[];
+    };
+    CampaignBrandDto: {
+      /** Format: uuid */
+      companyId: string;
+      name: string;
+      domain: string;
+      /** @enum {string} */
+      country: "IN" | "AE" | "GB";
+      category: string | null;
+      /** @description Fit for the campaign's offer when chosen. */
+      score: number;
+      /** @enum {string} */
+      tier: "A" | "B" | "C";
+      /** @description 1 is contacted first. */
+      position: number;
+      /** @description What to lead with, from the strategist. */
+      angle: string | null;
+      /** @enum {string} */
+      status: "planned" | "removed" | "in_sequence" | "finished";
+    };
+    CampaignDto: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      /** @enum {string} */
+      offer: "configurator" | "site3d" | "automation";
+      icpName: string | null;
+      countries: ("IN" | "AE" | "GB")[];
+      tiers: ("A" | "B" | "C")[];
+      /** @description Empty: every category. */
+      categories: string[];
+      /** @enum {string} */
+      status: "draft" | "active" | "paused" | "completed";
+      steps: components["schemas"]["CampaignStepDto"][];
+      dailyCap: number;
+      /** @description Brands planned (not removed). */
+      brands: number;
+      /** @description The strategist has been asked and has not answered yet. */
+      planPending: boolean;
+      createdByName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      plan: components["schemas"]["CampaignPlanDto"] | null;
+      /** @description rules-v1, or rules-v1+model when AI was used. */
+      planModel: string | null;
+      /** Format: date-time */
+      plannedAt: string | null;
+      /** @description In contact order; removed brands last. */
+      audience: components["schemas"]["CampaignBrandDto"][];
+    };
+    CampaignPatchBody: {
+      name?: string;
+      steps?: components["schemas"]["CampaignStepDto"][];
+      dailyCap?: number;
+    };
+    CampaignCountDto: {
+      updated: number;
+    };
+    CampaignRefreshDto: {
+      brands: number;
+      added: number;
+      dropped: number;
+    };
+    CampaignBrandsBody: {
+      companyIds: string[];
+      /** @enum {string} */
+      action: "remove" | "restore";
     };
     HealthResponse: {
       /** @example ok */
@@ -1015,7 +1330,7 @@ export interface operations {
         before?: unknown;
         /** @description Only runs that need a look */
         problems?: "true" | "false";
-        agent?: "crawler" | "research" | "scoring";
+        agent?: "crawler" | "research" | "scoring" | "strategist";
       };
       header?: never;
       path?: never;
@@ -1079,6 +1394,472 @@ export interface operations {
         };
       };
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listCampaigns: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignSummaryDto"][];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  createCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CampaignCreateBody"];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCreatedDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  campaignOptions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignOptionsDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  previewCampaignAudience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CampaignAudienceBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignPreviewDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  deleteCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CampaignPatchBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  refreshCampaignAudience: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignRefreshDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  requestCampaignPlan: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  changeCampaignBrands: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CampaignBrandsBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
         headers: {
           [name: string]: unknown;
         };

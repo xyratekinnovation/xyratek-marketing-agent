@@ -46,8 +46,9 @@ if (env.CRAWL_ENABLED) {
   await crawlQueue.removeJobScheduler("crawl-sweep");
 }
 
-// Agents: research needs an AI key (free Gemini, or Claude Haiku as fallback); scoring works without one,
-// from the rules alone. One job at a time keeps within the free Gemini rate.
+// Agents: research needs an AI key (free Gemini, or Claude Haiku as fallback); scoring and the strategist work
+// without one, from the rules alone. One job at a time keeps within the free Gemini rate. The strategist always
+// runs: people wait for it on the campaign page.
 const aiConfigured = Boolean(env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY);
 const agentsQueue = new Queue(QUEUES.agents, {
   connection,
@@ -56,21 +57,18 @@ const agentsQueue = new Queue(QUEUES.agents, {
 });
 const researchOn = env.CRAWL_ENABLED && aiConfigured && env.RESEARCH_PER_SWEEP > 0;
 const scoringOn = env.CRAWL_ENABLED && env.SCORE_PER_SWEEP > 0;
-const agentsWorker =
-  researchOn || scoringOn
-    ? new Worker(
-        QUEUES.agents,
-        agentsProcessor({
-          db,
-          gateway: aiConfigured ? gateway : null,
-          fetcher: createFetcher(),
-          queue: agentsQueue,
-          perSweep: env.RESEARCH_PER_SWEEP,
-          scorePerSweep: env.SCORE_PER_SWEEP,
-        }),
-        { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
-      )
-    : null;
+const agentsWorker = new Worker(
+  QUEUES.agents,
+  agentsProcessor({
+    db,
+    gateway: aiConfigured ? gateway : null,
+    fetcher: createFetcher(),
+    queue: agentsQueue,
+    perSweep: env.RESEARCH_PER_SWEEP,
+    scorePerSweep: env.SCORE_PER_SWEEP,
+  }),
+  { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
+);
 for (const [name, on] of [
   ["research-sweep", researchOn],
   ["score-sweep", scoringOn],
@@ -78,6 +76,7 @@ for (const [name, on] of [
   if (on) await agentsQueue.upsertJobScheduler(name, { every: 10 * 60_000 }, { name, data: {} });
   else await agentsQueue.removeJobScheduler(name);
 }
+await agentsQueue.upsertJobScheduler("plan-sweep", { every: 60_000 }, { name: "plan-sweep", data: {} });
 
 for (const w of [worker, crawlWorker, agentsWorker]) {
   if (!w) continue;
@@ -109,6 +108,7 @@ logger.info(
     scoring: scoringOn
       ? `on (${env.SCORE_PER_SWEEP} per sweep, ${aiConfigured ? "rules and AI" : "rules only"})`
       : "off",
+    strategist: aiConfigured ? "on (rules and AI)" : "on (rules only)",
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
     gemini: env.GEMINI_API_KEY
@@ -129,7 +129,7 @@ async function shutdown(signal: string) {
   await worker.close();
   await crawlWorker?.close();
   await crawlQueue.close();
-  await agentsWorker?.close();
+  await agentsWorker.close();
   await agentsQueue.close();
   await tracing.shutdown();
   await Sentry.close(2000);

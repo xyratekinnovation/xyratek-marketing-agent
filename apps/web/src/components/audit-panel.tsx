@@ -32,11 +32,14 @@ export function AuditPanel({
               <td className="px-5 py-3">
                 {e.what}
                 {e.brand &&
-                  (e.companyId ? (
+                  (e.companyId || e.campaignId ? (
                     <>
                       {" "}
                       ·{" "}
-                      <Link href={`/leads/${e.companyId}`} className="text-teal-700 hover:underline">
+                      <Link
+                        href={e.companyId ? `/leads/${e.companyId}` : `/campaigns/${e.campaignId}`}
+                        className="text-teal-700 hover:underline"
+                      >
                         {e.brand}
                       </Link>
                     </>

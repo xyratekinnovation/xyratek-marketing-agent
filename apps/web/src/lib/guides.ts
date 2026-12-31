@@ -15,6 +15,7 @@ export type GuideKey =
   | "pipeline"
   | "campaigns"
   | "newCampaign"
+  | "campaign"
   | "content"
   | "analytics"
   | "agents"
@@ -255,39 +256,80 @@ export const GUIDES: Record<GuideKey, Guide> = {
 
   campaigns: {
     title: "Campaigns",
-    purpose: "One campaign is one offer, sent to one group of brands in one country, with a set sequence of emails.",
+    purpose: "One campaign is one offer, sent to a chosen group of brands, with a set sequence of emails.",
     who: { roles: ["growth_manager", "admin"], when: "Weekly" },
     steps: [
-      "Check each running campaign's sent, reply and bounce numbers.",
-      "Pause a campaign whose bounces go above 3% or whose replies are mostly negative, and tell the admin.",
-      "Start a new campaign with New campaign.",
+      "Open a campaign to see its plan, its sequence and who is on the list.",
+      "Start a new one with New campaign. It is created as a draft: nothing is sent.",
+      "A brand is in one open campaign at a time, so two campaigns never email the same brand.",
+      "Sending numbers (sent, replies, bounces) appear once sending is switched on.",
     ],
     ai: [],
-    noAi: "No AI on this page. It shows results; the AI writes the messages in the Review queue.",
-    data: "sample",
+    noAi: "No AI on this page. The strategist plans each campaign on its own page; drafting writes the emails.",
+    data: "live",
   },
 
   newCampaign: {
     title: "New campaign",
-    purpose: "Set up who to reach, with which offer, and how many follow-ups.",
-    who: { roles: ["growth_manager", "admin"], when: "When starting a new offer or country" },
+    purpose: "Set up who to reach, with which offer, and the sequence of emails.",
+    who: { roles: ["growth_manager", "admin"], when: "When starting a new offer, country or kind of brand" },
     steps: [
-      "Pick the offer and the country.",
-      "Pick the ideal customer profile. The count shows how many brands fit.",
-      "Choose the sequence: usually a first email and two follow-ups, 4 and 9 days later.",
-      "Set the daily limit. Start low: 15–20 a day per mailbox.",
-      "Create it as a draft. Drafts appear in the Review queue; nothing is sent until they are approved.",
+      "Pick the offer.",
+      "Pick the countries and tiers, and optionally an ideal customer profile and categories. The panel on the right counts the brands and says why others are left out.",
+      "Check the sequence: usually a first email and two follow-ups, 4 and 9 days later.",
+      "Name it and set the daily limit. Keep it at 15 or less while sending from xyratek.in.",
+      "Create the draft. The strategist then suggests a plan on the campaign's page within a minute.",
+    ],
+    ai: [],
+    noAi: "No AI on this page. The count comes from the scores and fixed rules; the strategist starts after you create the draft.",
+    problems: [
+      {
+        if: "Very few brands",
+        then: "Add tier B, more countries or categories, or import and score more brands first.",
+      },
+      {
+        if: "Many “no contact we may email”",
+        then: "Those brands have no usable email, or are UK sole traders who need consent. Add contacts in Import leads.",
+      },
+      {
+        if: "Many “already planned in another campaign”",
+        then: "Each brand is in one open campaign at a time. Delete or finish the other draft first.",
+      },
+    ],
+    data: "live",
+  },
+
+  campaign: {
+    title: "Campaign",
+    purpose: "One draft campaign: the strategist's plan, the sequence and who is on the list, in contact order.",
+    who: { roles: ["growth_manager", "admin"], when: "After creating a campaign, and before it starts" },
+    steps: [
+      "Read the strategist's summary and warnings.",
+      "Compare its suggested sequence with yours; press Use this sequence to take it, or Edit to change your own.",
+      "Read “What to lead with” for the top brands. Remove any brand that should not be contacted; it stays out after a refresh.",
+      "Press Refresh audience after new brands are scored; Ask again for a new plan.",
+      "Writing the emails (PR 20) and sending (PR 23) come next. Nothing is sent from this page.",
     ],
     ai: [
       {
-        task: "Suggests the audience and sequence",
-        role: "fast",
+        task: "Plans the campaign: summary, suggested sequence, an angle per top brand, warnings",
+        role: "bulk",
         data: "public",
-        detail: "Looks at the offer, the rules and past results and suggests who to reach and when to follow up.",
-        plannedIn: "PR 19",
+        detail:
+          "Sees the offer, the profile rules and the top 25 brands' public facts. Never names, emails or phone numbers. Without an AI key it uses fixed rules and each brand's top fit reason.",
       },
     ],
-    data: "sample",
+    problems: [
+      {
+        if: "“Strategist working” for more than a few minutes",
+        then: "The workers are not running. Check that pnpm dev is running, then look at the Agent console.",
+      },
+      {
+        if: "“Planned by fixed rules”",
+        then: "No AI key is set yet. The plan still works; add a free Gemini key for written angles.",
+      },
+    ],
+    data: "live",
   },
 
   content: {

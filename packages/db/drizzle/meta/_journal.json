@@ -43,6 +43,13 @@
       "when": 1798440353654,
       "tag": "0005_research",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798640103438,
+      "tag": "0006_campaigns",
+      "breakpoints": true
     }
   ]
 }
