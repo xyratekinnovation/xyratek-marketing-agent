@@ -73,36 +73,34 @@ export const GUIDES: Record<GuideKey, Guide> = {
   review: {
     title: "Review queue",
     purpose:
-      "Check every first email the AI writes before it can be sent. Nothing reaches a brand without a person's approval.",
+      "Check every email the drafting agent writes before it can be sent. Nothing reaches a brand without a person's approval.",
     who: { roles: ["reviewer", "growth_manager", "admin"], when: "Every working day, about 20 minutes" },
     steps: [
-      "Open the first draft. The brand's facts and their sources are beside it.",
-      "Check every claim in the email against those sources. If a fact has no source, remove it.",
-      "Check the person: right company, sensible job title, email marked verified.",
-      "Fix the wording if needed. Keep it short, polite and specific to the brand.",
-      "Press Approve. The email waits for the next send window; it is not sent at once.",
-      "If the brand or person is wrong, press Reject and pick the reason. Reasons teach the system.",
+      "Open the first email. The findings it relies on, with links to their pages, are on the right.",
+      "Check every claim in the email against those findings. If something has no finding behind it, edit it out or reject.",
+      "Check the person and the send checks: right company, sensible job title, nothing in red.",
+      "Fix the wording if needed with Edit. Keep the last line (how to stop further emails) as it is.",
+      "Press Approve. The email waits for sending; it is not sent at once.",
+      "If it is wrong, press Reject and pick the reason. “Not a fit” and “Do not contact” take the brand out of the campaign; the next brand in line is drafted instead.",
+      "Write again throws the email away and the agent writes a new one within two minutes.",
     ],
-    ai: [
-      {
-        task: "Writes each draft",
-        role: "fast",
-        data: "personal",
-        detail:
-          "Reads the brand research, the offer's proof points and the contact's name and job title, and writes a first email.",
-        plannedIn: "PR 20",
-      },
-    ],
+    ai: [],
+    noAi: "No AI on this page: people decide. The emails were written by the drafting agent (see each campaign's page for how).",
     problems: [
       {
-        if: "A draft claims something you cannot find in the sources",
-        then: "Delete the claim, or reject with “Wrong facts”.",
+        if: "Approve is greyed out",
+        then: "A send check is red, for example a risky email or a person who needs consent. Reject the email with the right reason.",
       },
-      { if: "The contact is a generic inbox or the wrong role", then: "Reject with “Wrong person”." },
-      { if: "The email is marked risky", then: "Do not approve. Press Re-verify and it comes back when it passes." },
-      { if: "You are unsure", then: "Leave it in the queue and ask the growth manager. Unsent is always safe." },
+      {
+        if: "“Keep the last line as it is”",
+        then: "Your edit changed or removed the opt-out line at the bottom. Put it back exactly as it was.",
+      },
+      {
+        if: "The queue is empty",
+        then: "Press Write first emails on a campaign. Drafts arrive within two minutes and the menu shows how many are waiting.",
+      },
     ],
-    data: "sample",
+    data: "live",
   },
 
   inbox: {

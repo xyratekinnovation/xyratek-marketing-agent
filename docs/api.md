@@ -84,6 +84,19 @@ The body carries the file text (up to 5,000 rows; JSON requests may be up to 4 M
 
 Only drafts can be changed (409 otherwise); starting a campaign comes with sending (PR 23). The daily limit is 1 to 100 first emails; keep it at 15 or less while sending from xyratek.in. A brand is in at most one open campaign; creating and refreshing take a lock so two people cannot plan the same brand twice. Every change is in the audit log with counts only.
 
+## Review queue
+
+| Endpoint                        | Who                             | What                                                                                                                                                                |
+| ------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/review`                | admin, growth manager, reviewer | Emails waiting for review (drafted, brand still planned), in contact order, up to 50, with the person, the findings, warnings and send checks. `campaignId` filters |
+| `GET /v1/review/count`          | everyone signed in              | How many are waiting, for the menu badge                                                                                                                            |
+| `POST /v1/messages/:id/approve` | admin, growth manager, reviewer | Approve, optionally with an edited `subject` or `body`                                                                                                              |
+| `POST /v1/messages/:id/reject`  | admin, growth manager, reviewer | Reject with a `reason` (`wrong_facts`, `wrong_person`, `tone`, `not_a_fit`, `do_not_contact`, `other`) and an optional `note`                                       |
+| `POST /v1/messages/:id/redraft` | admin, growth manager, reviewer | Throw the draft away; the drafting agent writes a new one                                                                                                           |
+| `POST /v1/messages/:id/reopen`  | admin, growth manager, reviewer | Move an approved or rejected email back to review, if it has not been sent                                                                                          |
+
+An approved email is final text: an edit that leaves any `{placeholder}` in it, or changes the opt-out line (`OPT_OUT_LINE`), is refused with a 400. An email someone else has already reviewed gives a 409. `not_a_fit` and `do_not_contact` take the brand out of the campaign; `do_not_contact` also puts its domain on the do-not-contact list. Approving moves the lead to Approved. A rejection frees the slot, so the drafting agent drafts the next brand in line. The reviewer's note stays on the email and never goes into the audit log, which records only the reason and whether the email was edited.
+
 ## Agent console and audit log
 
 | Endpoint              | Who                   | What                                                                                                                                                 |

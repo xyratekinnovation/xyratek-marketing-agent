@@ -4,7 +4,8 @@ import { HashRouter } from "./shims/router";
 import { Shell } from "@/components/shell";
 import { Company360 } from "@/components/company-360";
 import Dashboard from "@/app/(app)/page";
-import Review from "@/app/(app)/review/page";
+import { ReviewQueue } from "@/components/review-queue";
+import { sampleReview } from "@/lib/review";
 import { LeadsView } from "@/components/leads-view";
 import { CampaignsList } from "@/components/campaigns-list";
 import { NewCampaign } from "@/components/new-campaign";
@@ -56,7 +57,7 @@ const Leads = () => <LeadsView data={sampleLeads(parseLeadQuery({}))} />;
 
 const PAGES: Record<string, () => React.ReactNode> = {
   "/": Dashboard,
-  "/review": Review,
+  "/review": () => <ReviewQueue {...sampleReview()} />,
   "/leads": Leads,
   "/campaigns": () => <CampaignsList data={sampleCampaigns()} />,
   "/campaigns/new": () => <NewCampaign options={sampleOptions()} />,

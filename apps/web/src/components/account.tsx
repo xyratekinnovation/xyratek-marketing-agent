@@ -21,6 +21,8 @@ export interface Account {
   role: Role;
   workspace: { id: string; name: string };
   workspaces: { id: string; name: string; role: Role }[];
+  /** Emails waiting for review, for the menu badge; null when it could not be counted. */
+  reviewWaiting?: number | null;
 }
 
 const AccountContext = createContext<Account | null>(null);
@@ -33,10 +35,14 @@ export function useAccount() {
 }
 
 /** What a role may do in the dashboard. Mirrors the API's @Roles() checks. */
-export function can(role: Role | undefined, action: "manage_team" | "pause_sending" | "edit_targeting" | "edit") {
+export function can(
+  role: Role | undefined,
+  action: "manage_team" | "pause_sending" | "edit_targeting" | "edit" | "review",
+) {
   if (!role) return false;
   if (action === "manage_team") return role === "admin";
   if (action === "pause_sending" || action === "edit_targeting") return role === "admin" || role === "growth_manager";
+  // "edit" and "review" (approve or reject emails): everyone but viewers.
   return role !== "viewer";
 }
 
