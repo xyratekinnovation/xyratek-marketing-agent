@@ -9,7 +9,7 @@ export const QUEUES = {
   system: "system",
   /** Reading brands' public websites (apps/workers/src/crawler). */
   crawl: "crawl",
-  /** Agents working on public data: research, scoring and the campaign strategist. */
+  /** Agents working on public data: research, scoring, the campaign strategist and drafting. */
   agents: "agents",
 } as const;
 
@@ -60,6 +60,16 @@ export interface JobTypes {
   "plan-campaign": {
     data: { workspaceId: string; campaignId: string };
     result: { skipped: false; brands: number; ai: boolean } | { skipped: true; reason: string };
+  };
+  /** The drafting agent: writes one email for one brand in a campaign. */
+  "draft-message": {
+    data: { workspaceId: string; campaignLeadId: string; step: number };
+    result: { skipped: false; status: "drafted" | "skipped"; ai: boolean } | { skipped: true; reason: string };
+  };
+  /** Runs every 2 minutes and queues the next first emails to write. */
+  "draft-sweep": {
+    data: Record<string, never>;
+    result: { queued: number };
   };
   /** Runs every minute and queues campaigns whose plan was asked for. */
   "plan-sweep": {

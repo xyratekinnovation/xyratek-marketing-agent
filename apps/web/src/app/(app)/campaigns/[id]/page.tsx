@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
 import { CampaignView } from "@/components/campaign-view";
 import { Panel } from "@/components/ui";
-import { loadCampaign } from "@/lib/api";
+import { loadCampaign, loadCampaignMessages } from "@/lib/api";
 import {
   campaignBrandsAction,
   deleteCampaignAction,
   refreshAudienceAction,
+  requestDraftsAction,
   requestPlanAction,
   updateCampaignAction,
 } from "../actions";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const result = await loadCampaign(id);
+  const [result, messages] = await Promise.all([loadCampaign(id), loadCampaignMessages(id)]);
   if (result.state === "not_found") notFound();
   if (result.state === "error") {
     return (
@@ -26,7 +27,9 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   return (
     <CampaignView
       campaign={result.campaign}
+      messages={messages}
       editor={{
+        requestDrafts: requestDraftsAction,
         update: updateCampaignAction,
         refresh: refreshAudienceAction,
         requestPlan: requestPlanAction,

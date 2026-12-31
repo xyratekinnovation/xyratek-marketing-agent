@@ -60,6 +60,13 @@ export function describeAction(action: string, data: Data = {}): string {
       return `Removed ${plural(n(data.brands), "brand")} from a campaign`;
     case "campaign.brands_restored":
       return `Put ${plural(n(data.brands), "brand")} back in a campaign`;
+    case "campaign.drafts_requested":
+      return "Asked the drafting agent to write first emails";
+    case "message.drafted":
+      if (data.status === "skipped") return "Email not written: no contact we may email";
+      return String(data.model ?? "").startsWith("template")
+        ? "First email drafted from the template"
+        : `First email drafted by AI, based on ${plural(n(data.citations), "finding")}`;
     case "campaign.deleted":
       return "Deleted a draft campaign";
     case "seed.completed":
@@ -73,7 +80,8 @@ export function describeAction(action: string, data: Data = {}): string {
 export function isProblem(action: string, data: Data = {}): boolean {
   return (
     (action === "company.crawled" && ["unreachable", "error"].includes(String(data.status))) ||
-    (action === "company.researched" && ["refused", "error"].includes(String(data.status)))
+    (action === "company.researched" && ["refused", "error"].includes(String(data.status))) ||
+    (action === "message.drafted" && data.status === "skipped")
   );
 }
 
@@ -82,4 +90,5 @@ export const AGENT_ACTIONS: Record<string, string[]> = {
   research: ["company.researched"],
   scoring: ["lead.scored"],
   strategist: ["campaign.planned"],
+  drafting: ["message.drafted"],
 };

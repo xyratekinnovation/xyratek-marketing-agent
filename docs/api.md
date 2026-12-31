@@ -77,7 +77,9 @@ The body carries the file text (up to 5,000 rows; JSON requests may be up to 4 M
 | `PATCH /v1/campaigns/:id`        | admin, growth manager | Change a draft's name, sequence or daily limit                                             |
 | `POST /v1/campaigns/:id/refresh` | admin, growth manager | Choose the audience again with today's scores; removed brands stay removed                 |
 | `POST /v1/campaigns/:id/plan`    | admin, growth manager | Ask the strategist again                                                                   |
-| `POST /v1/campaigns/:id/brands`  | admin, growth manager | Remove brands from a draft, or put them back                                               |
+| `POST /v1/campaigns/:id/drafts`  | admin, growth manager | Ask the drafting agent to write first emails (about two days' worth, kept topped up)       |
+| `GET /v1/campaigns/:id/messages` | everyone signed in    | The campaign's emails with the findings they cite; contact emails masked for viewers       |
+| `POST /v1/campaigns/:id/brands`  | admin, growth manager | Remove brands from a draft, or put them back (their unsent drafts go too)                  |
 | `DELETE /v1/campaigns/:id`       | admin, growth manager | Delete a draft; its brands become free for other campaigns                                 |
 
 Only drafts can be changed (409 otherwise); starting a campaign comes with sending (PR 23). The daily limit is 1 to 100 first emails; keep it at 15 or less while sending from xyratek.in. A brand is in at most one open campaign; creating and refreshing take a lock so two people cannot plan the same brand twice. Every change is in the audit log with counts only.

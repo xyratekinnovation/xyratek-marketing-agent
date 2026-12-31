@@ -75,7 +75,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "enum": ["crawler", "research", "scoring", "strategist"],
+              "enum": ["crawler", "research", "scoring", "strategist", "drafting"],
               "type": "string"
             }
           }
@@ -700,6 +700,138 @@
           }
         },
         "summary": "Ask the strategist for a new plan; it answers within about a minute",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/drafts": {
+      "post": {
+        "description": "From then on it keeps about two days of first emails (twice the daily limit) drafted, in contact order. Every draft waits for review; nothing is sent.",
+        "operationId": "requestCampaignDrafts",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Ask the drafting agent to write first emails",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/messages": {
+      "get": {
+        "operationId": "listCampaignMessages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CampaignMessageDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The campaign's emails, newest first (up to 200). Contact emails are masked for viewers",
         "tags": ["campaigns"]
       }
     },
@@ -1874,7 +2006,7 @@
         "properties": {
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting"]
           },
           "lastRunAt": {
             "type": "string",
@@ -1975,7 +2107,7 @@
           },
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting"]
           },
           "brand": {
             "type": "string",
@@ -2449,6 +2581,29 @@
         },
         "required": ["summary", "suggestedSteps", "warnings"]
       },
+      "CampaignDraftCountsDto": {
+        "type": "object",
+        "properties": {
+          "drafted": {
+            "type": "number",
+            "description": "Written, waiting for review."
+          },
+          "skipped": {
+            "type": "number",
+            "description": "Could not be written: no contact we may email."
+          },
+          "approved": {
+            "type": "number"
+          },
+          "rejected": {
+            "type": "number"
+          },
+          "sent": {
+            "type": "number"
+          }
+        },
+        "required": ["drafted", "skipped", "approved", "rejected", "sent"]
+      },
       "CampaignBrandDto": {
         "type": "object",
         "properties": {
@@ -2592,6 +2747,18 @@
             "format": "date-time",
             "nullable": true
           },
+          "draftsRequested": {
+            "type": "boolean",
+            "description": "Someone asked for first emails; the drafting agent keeps two days ready."
+          },
+          "drafts": {
+            "description": "First emails by status.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignDraftCountsDto"
+              }
+            ]
+          },
           "audience": {
             "description": "In contact order; removed brands last.",
             "type": "array",
@@ -2618,6 +2785,8 @@
           "plan",
           "planModel",
           "plannedAt",
+          "draftsRequested",
+          "drafts",
           "audience"
         ]
       },
@@ -2661,6 +2830,100 @@
           }
         },
         "required": ["brands", "added", "dropped"]
+      },
+      "MessageCitationDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "required": ["label", "sourceUrl"]
+      },
+      "CampaignMessageDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Masked for viewers."
+          },
+          "step": {
+            "type": "number",
+            "description": "0 is the first email."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["drafted", "skipped", "approved", "rejected", "sent", "bounced"]
+          },
+          "subject": {
+            "type": "string",
+            "description": "As it would be sent, names filled in."
+          },
+          "body": {
+            "type": "string"
+          },
+          "citations": {
+            "description": "The findings it is based on.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MessageCitationDto"
+            }
+          },
+          "warnings": {
+            "description": "Things to check before approving.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "model": {
+            "type": "string",
+            "description": "template-v1, or drafts-v1+model when AI wrote it."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "companyId",
+          "brand",
+          "contactName",
+          "contactTitle",
+          "contactEmail",
+          "step",
+          "status",
+          "subject",
+          "body",
+          "citations",
+          "warnings",
+          "model",
+          "createdAt"
+        ]
       },
       "CampaignBrandsBody": {
         "type": "object",

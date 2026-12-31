@@ -13,9 +13,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { users, workspaces } from "./access.js";
 import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
-import { campaignLeadStatus, campaignStatus, country, offer, tier } from "./enums.js";
+import { campaignLeadStatus, campaignStatus, country, messageStatus, offer, tier } from "./enums.js";
 import { icps } from "./offer.js";
-import { companies } from "./prospects.js";
+import { companies, contacts } from "./prospects.js";
 import { leads } from "./qualification.js";
 
 /** One step of a campaign's sequence: on which day after the first email, by which channel, and its goal. */
@@ -56,6 +56,8 @@ export const campaigns = pgTable(
     /** Rules version plus model, e.g. "rules-v1+gemini-3.1-flash-lite". */
     planModel: text("plan_model"),
     planRequestedAt: timestamp("plan_requested_at", { withTimezone: true }),
+    /** Someone pressed "Write first emails": the drafting agent keeps about two days of drafts ready. */
+    draftsRequestedAt: timestamp("drafts_requested_at", { withTimezone: true }),
     plannedAt: timestamp("planned_at", { withTimezone: true }),
     createdByUserId: uuid("created_by_user_id").references(() => users.id, { onDelete: "set null" }),
     startedAt: timestamp("started_at", { withTimezone: true }),
@@ -99,6 +101,55 @@ export const campaignLeads = pgTable(
   (t) => [
     uniqueIndex("campaign_leads_campaign_company").on(t.campaignId, t.companyId),
     index("campaign_leads_company").on(t.companyId),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/** A finding an email is based on, with the page it came from. */
+export type MessageCitation = { signalId: string; label: string; sourceUrl: string };
+
+/**
+ * One email to one person at a brand, for one step of a campaign. The template holds placeholders such as
+ * {first_name}; the AI only ever sees and writes the template. Code fills in the person's details.
+ */
+export const messages = pgTable(
+  "messages",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    campaignLeadId: uuid("campaign_lead_id")
+      .notNull()
+      .references(() => campaignLeads.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    /** Null only when skipped for want of a contact. */
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    /** Index into the campaign's steps; 0 is the first email. */
+    step: smallint("step").notNull(),
+    status: messageStatus("status").notNull().default("drafted"),
+    subjectTemplate: text("subject_template").notNull().default(""),
+    bodyTemplate: text("body_template").notNull().default(""),
+    /** The template with the person's details filled in: what would be sent. */
+    subject: text("subject").notNull().default(""),
+    body: text("body").notNull().default(""),
+    citations: jsonb("citations").$type<MessageCitation[]>().notNull().default([]),
+    /** Things a reviewer should look at, in words. */
+    warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
+    /** "template-v1", or "drafts-v1+<model>" when AI wrote it. */
+    model: text("model").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("messages_campaign_lead_step").on(t.campaignLeadId, t.step),
+    index("messages_campaign_status").on(t.campaignId, t.status),
+    index("messages_company").on(t.companyId),
     workspaceIsolation(t.workspaceId),
   ],
 ).enableRLS();

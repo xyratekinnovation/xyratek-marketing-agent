@@ -163,6 +163,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/campaigns/{id}/drafts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask the drafting agent to write first emails
+     * @description From then on it keeps about two days of first emails (twice the daily limit) drafted, in contact order. Every draft waits for review; nothing is sent.
+     */
+    post: operations["requestCampaignDrafts"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/messages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The campaign's emails, newest first (up to 200). Contact emails are masked for viewers */
+    get: operations["listCampaignMessages"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/campaigns/{id}/brands": {
     parameters: {
       query?: never;
@@ -534,7 +571,7 @@ export interface components {
     };
     AgentSummaryDto: {
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting";
       /** Format: date-time */
       lastRunAt: string | null;
       /** @description Runs in the last 24 hours. */
@@ -573,7 +610,7 @@ export interface components {
       /** Format: date-time */
       at: string;
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting";
       /** @description The brand worked on. */
       brand: string | null;
       /** Format: uuid */
@@ -733,6 +770,15 @@ export interface components {
       suggestedSteps: components["schemas"]["CampaignStepDto"][];
       warnings: string[];
     };
+    CampaignDraftCountsDto: {
+      /** @description Written, waiting for review. */
+      drafted: number;
+      /** @description Could not be written: no contact we may email. */
+      skipped: number;
+      approved: number;
+      rejected: number;
+      sent: number;
+    };
     CampaignBrandDto: {
       /** Format: uuid */
       companyId: string;
@@ -779,6 +825,10 @@ export interface components {
       planModel: string | null;
       /** Format: date-time */
       plannedAt: string | null;
+      /** @description Someone asked for first emails; the drafting agent keeps two days ready. */
+      draftsRequested: boolean;
+      /** @description First emails by status. */
+      drafts: components["schemas"]["CampaignDraftCountsDto"];
       /** @description In contact order; removed brands last. */
       audience: components["schemas"]["CampaignBrandDto"][];
     };
@@ -794,6 +844,36 @@ export interface components {
       brands: number;
       added: number;
       dropped: number;
+    };
+    MessageCitationDto: {
+      label: string;
+      sourceUrl: string;
+    };
+    CampaignMessageDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      companyId: string;
+      brand: string;
+      contactName: string | null;
+      contactTitle: string | null;
+      /** @description Masked for viewers. */
+      contactEmail: string | null;
+      /** @description 0 is the first email. */
+      step: number;
+      /** @enum {string} */
+      status: "drafted" | "skipped" | "approved" | "rejected" | "sent" | "bounced";
+      /** @description As it would be sent, names filled in. */
+      subject: string;
+      body: string;
+      /** @description The findings it is based on. */
+      citations: components["schemas"]["MessageCitationDto"][];
+      /** @description Things to check before approving. */
+      warnings: string[];
+      /** @description template-v1, or drafts-v1+model when AI wrote it. */
+      model: string;
+      /** Format: date-time */
+      createdAt: string;
     };
     CampaignBrandsBody: {
       companyIds: string[];
@@ -1330,7 +1410,7 @@ export interface operations {
         before?: unknown;
         /** @description Only runs that need a look */
         problems?: "true" | "false";
-        agent?: "crawler" | "research" | "scoring" | "strategist";
+        agent?: "crawler" | "research" | "scoring" | "strategist" | "drafting";
       };
       header?: never;
       path?: never;
@@ -1803,6 +1883,104 @@ export interface operations {
         };
       };
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  requestCampaignDrafts: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listCampaignMessages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignMessageDto"][];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };

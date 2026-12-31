@@ -34,6 +34,7 @@ import {
   checkSteps,
   type Database,
   DEFAULT_STEPS,
+  maskEmail,
   recordAudit,
   schema,
   selectAudience,
@@ -54,6 +55,7 @@ const CHANNELS = ["email", "linkedin_task"] as const;
 const STATUSES = ["draft", "active", "paused", "completed"] as const;
 const BRAND_STATUSES = ["planned", "removed", "in_sequence", "finished"] as const;
 const EDITORS = ["admin", "growth_manager"] as const;
+const MESSAGE_STATUSES = ["drafted", "skipped", "approved", "rejected", "sent", "bounced"] as const;
 /** The most first emails a campaign may send a day. Each mailbox has its own, lower limit (PR 23). */
 const MAX_DAILY_CAP = 100;
 
@@ -101,11 +103,45 @@ class CampaignBrandDto {
   @ApiProperty({ enum: BRAND_STATUSES }) status: (typeof BRAND_STATUSES)[number];
 }
 
+class CampaignDraftCountsDto {
+  @ApiProperty({ description: "Written, waiting for review." }) drafted: number;
+  @ApiProperty({ description: "Could not be written: no contact we may email." }) skipped: number;
+  @ApiProperty() approved: number;
+  @ApiProperty() rejected: number;
+  @ApiProperty() sent: number;
+}
+
+class MessageCitationDto {
+  @ApiProperty() label: string;
+  @ApiProperty() sourceUrl: string;
+}
+
+class CampaignMessageDto {
+  @ApiProperty({ format: "uuid" }) id: string;
+  @ApiProperty({ format: "uuid" }) companyId: string;
+  @ApiProperty() brand: string;
+  @ApiProperty({ type: String, nullable: true }) contactName: string | null;
+  @ApiProperty({ type: String, nullable: true }) contactTitle: string | null;
+  @ApiProperty({ type: String, nullable: true, description: "Masked for viewers." }) contactEmail: string | null;
+  @ApiProperty({ description: "0 is the first email." }) step: number;
+  @ApiProperty({ enum: MESSAGE_STATUSES }) status: (typeof MESSAGE_STATUSES)[number];
+  @ApiProperty({ description: "As it would be sent, names filled in." }) subject: string;
+  @ApiProperty() body: string;
+  @ApiProperty({ type: [MessageCitationDto], description: "The findings it is based on." })
+  citations: MessageCitationDto[];
+  @ApiProperty({ type: [String], description: "Things to check before approving." }) warnings: string[];
+  @ApiProperty({ description: "template-v1, or drafts-v1+model when AI wrote it." }) model: string;
+  @ApiProperty({ format: "date-time" }) createdAt: string;
+}
+
 class CampaignDto extends CampaignSummaryDto {
   @ApiProperty({ type: CampaignPlanDto, nullable: true }) plan: CampaignPlanDto | null;
   @ApiProperty({ type: String, nullable: true, description: "rules-v1, or rules-v1+model when AI was used." })
   planModel: string | null;
   @ApiProperty({ type: String, format: "date-time", nullable: true }) plannedAt: string | null;
+  @ApiProperty({ description: "Someone asked for first emails; the drafting agent keeps two days ready." })
+  draftsRequested: boolean;
+  @ApiProperty({ type: CampaignDraftCountsDto, description: "First emails by status." }) drafts: CampaignDraftCountsDto;
   @ApiProperty({ type: [CampaignBrandDto], description: "In contact order; removed brands last." })
   audience: CampaignBrandDto[];
 }
@@ -397,8 +433,22 @@ export class CampaignsController {
         .innerJoin(schema.companies, eq(schema.companies.id, schema.campaignLeads.companyId))
         .where(eq(schema.campaignLeads.campaignId, id))
         .orderBy(sql`${schema.campaignLeads.status} = 'removed'`, asc(schema.campaignLeads.position));
+      const counts = await tx
+        .select({ status: schema.messages.status, n: sql<number>`count(*)::int` })
+        .from(schema.messages)
+        .where(and(eq(schema.messages.campaignId, id), eq(schema.messages.step, 0)))
+        .groupBy(schema.messages.status);
+      const count = (st: string) => counts.find((x) => x.status === st)?.n ?? 0;
       return {
         ...summary,
+        draftsRequested: c!.draftsRequestedAt != null,
+        drafts: {
+          drafted: count("drafted"),
+          skipped: count("skipped"),
+          approved: count("approved"),
+          rejected: count("rejected"),
+          sent: count("sent") + count("bounced"),
+        },
         plan: c!.plan ?? null,
         planModel: c!.planModel,
         plannedAt: c!.plannedAt?.toISOString() ?? null,
@@ -517,6 +567,82 @@ export class CampaignsController {
     });
   }
 
+  @Post(":id/drafts")
+  @HttpCode(202)
+  @Roles(...EDITORS)
+  @ApiOperation({
+    operationId: "requestCampaignDrafts",
+    summary: "Ask the drafting agent to write first emails",
+    description:
+      "From then on it keeps about two days of first emails (twice the daily limit) drafted, in contact order. Every draft waits for review; nothing is sent.",
+  })
+  @ApiOkResponse({ type: CampaignCountDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({ type: ErrorResponse })
+  async requestDrafts(
+    @CurrentCaller() caller: Caller,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<CampaignCountDto> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const c = await draft(tx, id);
+      if (c.draftsRequestedAt) return { updated: 0 };
+      await tx.update(schema.campaigns).set({ draftsRequestedAt: new Date() }).where(eq(schema.campaigns.id, id));
+      await audit(tx, caller, "campaign.drafts_requested", id, {});
+      return { updated: 1 };
+    });
+  }
+
+  @Get(":id/messages")
+  @ApiOperation({
+    operationId: "listCampaignMessages",
+    summary: "The campaign's emails, newest first (up to 200). Contact emails are masked for viewers",
+  })
+  @ApiOkResponse({ type: [CampaignMessageDto] })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  async messages(
+    @CurrentCaller() caller: Caller,
+    @Param("id", ParseUUIDPipe) id: string,
+  ): Promise<CampaignMessageDto[]> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const [c] = await tx
+        .select({ id: schema.campaigns.id })
+        .from(schema.campaigns)
+        .where(eq(schema.campaigns.id, id));
+      if (!c) throw new NotFoundException("That campaign does not exist.");
+      const rows = await tx
+        .select({
+          m: schema.messages,
+          brand: schema.companies.name,
+          contactName: schema.contacts.name,
+          contactTitle: schema.contacts.title,
+          contactEmail: schema.contacts.email,
+        })
+        .from(schema.messages)
+        .innerJoin(schema.companies, eq(schema.companies.id, schema.messages.companyId))
+        .leftJoin(schema.contacts, eq(schema.contacts.id, schema.messages.contactId))
+        .where(eq(schema.messages.campaignId, id))
+        .orderBy(desc(schema.messages.createdAt), desc(schema.messages.id))
+        .limit(200);
+      const viewer = caller.role === "viewer";
+      return rows.map(({ m, brand, contactName, contactTitle, contactEmail }) => ({
+        id: m.id,
+        companyId: m.companyId,
+        brand,
+        contactName,
+        contactTitle,
+        contactEmail: contactEmail ? (viewer ? maskEmail(contactEmail) : contactEmail) : null,
+        step: m.step,
+        status: m.status,
+        subject: m.subject,
+        body: m.body,
+        citations: m.citations.map((x) => ({ label: x.label, sourceUrl: x.sourceUrl })),
+        warnings: m.warnings,
+        model: m.model,
+        createdAt: m.createdAt.toISOString(),
+      }));
+    });
+  }
+
   @Post(":id/brands")
   @HttpCode(200)
   @Roles(...EDITORS)
@@ -544,6 +670,18 @@ export class CampaignsController {
           ),
         )
         .returning({ id: schema.campaignLeads.id });
+      if (updated.length && action === "remove") {
+        // Their unsent drafts go too, so nobody reviews an email for a brand that is out.
+        await tx.delete(schema.messages).where(
+          and(
+            inArray(
+              schema.messages.campaignLeadId,
+              updated.map((u) => u.id),
+            ),
+            inArray(schema.messages.status, ["drafted", "skipped"]),
+          ),
+        );
+      }
       if (updated.length) {
         await audit(tx, caller, action === "remove" ? "campaign.brands_removed" : "campaign.brands_restored", id, {
           brands: updated.length,
