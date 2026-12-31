@@ -308,7 +308,8 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Compare its suggested sequence with yours; press Use this sequence to take it, or Edit to change your own.",
       "Read “What to lead with” for the top brands. Remove any brand that should not be contacted; it stays out after a refresh.",
       "Press Refresh audience after new brands are scored; Ask again for a new plan.",
-      "Writing the emails (PR 20) and sending (PR 23) come next. Nothing is sent from this page.",
+      "Press Write first emails. The drafting agent writes about two days of first emails and keeps that many ready.",
+      "Open each email to read it, see the findings it is based on, and anything to check. Approving happens in the Review queue; nothing is sent from this page.",
     ],
     ai: [
       {
@@ -318,8 +319,23 @@ export const GUIDES: Record<GuideKey, Guide> = {
         detail:
           "Sees the offer, the profile rules and the top 25 brands' public facts. Never names, emails or phone numbers. Without an AI key it uses fixed rules and each brand's top fit reason.",
       },
+      {
+        task: "Writes each first email as a template, from the brand's findings",
+        role: "bulk",
+        data: "public",
+        detail:
+          "Sees the brand's findings, research summary and the offer; never who the email is for. It writes {first_name} and code fills in the name. A draft with a number not in the findings, a link, or no cited finding is set aside for a plain template. Without an AI key every email uses the template.",
+      },
     ],
     problems: [
+      {
+        if: "“Not written: no contact we may email”",
+        then: "Add a contact with a work email in Import leads, then remove the brand and put it back.",
+      },
+      {
+        if: "Many emails say “Plain template”",
+        then: "No AI key is set, or the AI drafts failed the checks (each email says why). Templates are safe to send but less personal.",
+      },
       {
         if: "“Strategist working” for more than a few minutes",
         then: "The workers are not running. Check that pnpm dev is running, then look at the Agent console.",

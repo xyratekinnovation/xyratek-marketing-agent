@@ -66,6 +66,7 @@ const agentsWorker = new Worker(
     queue: agentsQueue,
     perSweep: env.RESEARCH_PER_SWEEP,
     scorePerSweep: env.SCORE_PER_SWEEP,
+    draftPerSweep: env.DRAFT_PER_SWEEP,
   }),
   { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
 );
@@ -77,6 +78,9 @@ for (const [name, on] of [
   else await agentsQueue.removeJobScheduler(name);
 }
 await agentsQueue.upsertJobScheduler("plan-sweep", { every: 60_000 }, { name: "plan-sweep", data: {} });
+if (env.DRAFT_PER_SWEEP > 0) {
+  await agentsQueue.upsertJobScheduler("draft-sweep", { every: 2 * 60_000 }, { name: "draft-sweep", data: {} });
+} else await agentsQueue.removeJobScheduler("draft-sweep");
 
 for (const w of [worker, crawlWorker, agentsWorker]) {
   if (!w) continue;
@@ -109,6 +113,7 @@ logger.info(
       ? `on (${env.SCORE_PER_SWEEP} per sweep, ${aiConfigured ? "rules and AI" : "rules only"})`
       : "off",
     strategist: aiConfigured ? "on (rules and AI)" : "on (rules only)",
+    drafting: env.DRAFT_PER_SWEEP > 0 ? (aiConfigured ? "on (AI, template fallback)" : "on (template only)") : "off",
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
     gemini: env.GEMINI_API_KEY

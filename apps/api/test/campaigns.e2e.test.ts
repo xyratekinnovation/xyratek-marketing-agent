@@ -206,6 +206,52 @@ describe("campaigns", () => {
     await people.db.update(schema.campaigns).set({ status: "draft" }).where(eq(schema.campaigns.id, campaignId));
   });
 
+  it("asks for first emails once, lists drafts with emails masked for viewers, and drops drafts of removed brands", async () => {
+    await api().post(`/v1/campaigns/${campaignId}/drafts`).set(as(people.viewer)).expect(403);
+    await api().post(`/v1/campaigns/${campaignId}/drafts`).set(as(people.admin)).expect(202, { updated: 1 });
+    await api().post(`/v1/campaigns/${campaignId}/drafts`).set(as(people.admin)).expect(202, { updated: 0 });
+    const ws = people.workspaceId;
+    const rows = await people.db
+      .select()
+      .from(schema.campaignLeads)
+      .where(eq(schema.campaignLeads.campaignId, campaignId));
+    const oak = rows.find((r) => r.companyId === ids.Oak)!;
+    const [contact] = await people.db.select().from(schema.contacts).where(eq(schema.contacts.companyId, ids.Oak!));
+    await people.db.insert(schema.messages).values({
+      workspaceId: ws,
+      campaignId,
+      campaignLeadId: oak.id,
+      companyId: ids.Oak!,
+      contactId: contact!.id,
+      step: 0,
+      subjectTemplate: "Sofas at {brand}",
+      bodyTemplate: "Hi {first_name}",
+      subject: "Sofas at Oak",
+      body: "Hi Owner",
+      citations: [{ signalId: "s", label: "Oak sofas", sourceUrl: "https://oak.example" }],
+      model: "template-v1",
+    });
+    const c = await api().get(`/v1/campaigns/${campaignId}`).set(as(people.viewer)).expect(200);
+    expect(c.body).toMatchObject({ draftsRequested: true, drafts: { drafted: 1, skipped: 0, sent: 0 } });
+    const forViewer = await api().get(`/v1/campaigns/${campaignId}/messages`).set(as(people.viewer)).expect(200);
+    expect(forViewer.body[0]).toMatchObject({ brand: "Oak", subject: "Sofas at Oak", status: "drafted" });
+    expect(forViewer.body[0].contactEmail).not.toBe("owner@oak.example");
+    expect(forViewer.body[0].citations).toEqual([{ label: "Oak sofas", sourceUrl: "https://oak.example" }]);
+    const forAdmin = await api().get(`/v1/campaigns/${campaignId}/messages`).set(as(people.admin)).expect(200);
+    expect(forAdmin.body[0].contactEmail).toBe("owner@oak.example");
+    await api()
+      .post(`/v1/campaigns/${campaignId}/brands`)
+      .set(as(people.admin))
+      .send({ companyIds: [ids.Oak], action: "remove" })
+      .expect(200);
+    expect((await api().get(`/v1/campaigns/${campaignId}/messages`).set(as(people.admin))).body).toEqual([]);
+    await api()
+      .post(`/v1/campaigns/${campaignId}/brands`)
+      .set(as(people.admin))
+      .send({ companyIds: [ids.Oak], action: "restore" })
+      .expect(200);
+  });
+
   it("keeps other workspaces out", async () => {
     await api().get(`/v1/campaigns/${campaignId}`).set(as(people.sampleViewer)).expect(404);
   });

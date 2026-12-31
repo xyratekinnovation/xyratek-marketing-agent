@@ -50,3 +50,9 @@ export async function deleteCampaignAction(id: string) {
   if (!r.error) revalidatePath("/campaigns");
   return r;
 }
+
+export async function requestDraftsAction(id: string) {
+  const r = await campaignsApi.requestDrafts(id);
+  if (!r.error) revalidatePath(`/campaigns/${id}`);
+  return r;
+}

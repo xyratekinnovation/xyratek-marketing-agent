@@ -4,7 +4,7 @@
 
 Background jobs run on [BullMQ](https://docs.bullmq.io) with Valkey (from `pnpm infra:up`) as the queue store. `pnpm dev` starts a worker process next to the web app and the API.
 
-- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`, `score-sweep`, `score-company`, `plan-sweep`, `plan-campaign`).
+- **Queues** and job types are listed in `apps/workers/src/queues.ts`: `system` (`model-smoke-test`), `crawl` (`crawl-sweep`, `crawl-company`) and `agents` (`research-sweep`, `research-company`, `score-sweep`, `score-company`, `plan-sweep`, `plan-campaign`, `draft-sweep`, `draft-message`).
 - **Retries**: jobs try 3 times with exponential backoff (5 s, 10 s, 20 s). A model call the gateway refuses (budget spent, personal data to a training provider, no API key) is not retried, because retrying cannot change the answer.
 - **Clean-up**: finished jobs are kept 7 days, failed jobs 30 days.
 - **Keys** in Valkey start with `xyratek:`.
@@ -58,6 +58,19 @@ When someone creates a draft campaign, refreshes its audience or presses **Ask a
 - Each plan is audited as `campaign.planned` with counts and the model, never text. Plans are versioned as `rules-v1` or `rules-v1+<model>`.
 
 The prompt and the check are in `apps/workers/src/strategist/plan.ts`; the default sequences and `checkSteps()` in `packages/db/src/campaign-steps.ts`.
+
+### The drafting agent (`agents` queue)
+
+When someone presses **Write first emails** on a campaign, `draft-sweep` (every 2 minutes) keeps about two days of first emails drafted: twice the campaign's daily limit waiting in Drafted or Approved, taking the next brands in contact order, up to `DRAFT_PER_SWEEP` per campaign per sweep. `draft-message` writes one.
+
+- **Who it goes to is chosen by code.** `pickContact()` in `packages/db/src/drafts.ts` takes someone we may email (a usable, unsuppressed email and a lawful basis), founders and owners first, then heads of marketing or e-commerce, then managers, verified emails first. A brand with nobody gets a `skipped` message that says why.
+- **The AI writes a template, never a letter to a person.** With an AI key, the `bulk` model (free Gemini, `dataClass: "public"`) gets the brand's name, category, platform, research summary and up to 8 findings (as F1…F8), the strategist's angle, the offer's pitch and proof points, and the step's goal. It writes the subject and body with `{first_name}` and `{brand}` and lists the findings it used. It is never told the reader's name, title or email (AGENTS.md rule 4).
+- **Checks.** A draft is set aside, and the plain template used instead, when it uses an unknown placeholder, includes a link, email or phone number, cites none of the findings, or uses a number that is in none of the facts it was given. Smaller things become warnings for the reviewer: length, a missing "Hi {first_name}", words spam filters dislike, an exclamation mark in the subject.
+- **The template** (also used without an AI key) opens with the brand's best product finding (never a gap such as "No 3D viewer"), says what the offer does in one sentence, and asks one question. Every claim in it is a finding with a page behind it.
+- **Filled in by code.** `fillTemplate()` puts in the first name (titles such as Dr or Shri skipped; mailbox words such as "info" become "there"), the brand and the sender (the campaign's creator, or "The Xyratek team"), and `EMAIL_FOOTER` adds the sign-off and the opt-out line. Both the template and the filled email are stored, with the findings cited.
+- The lead moves to Drafted. Each draft is audited as `message.drafted` with the model and counts, never text. Nothing is sent: drafts wait for the review queue (PR 21).
+
+The prompt, the checks and the template are in `apps/workers/src/drafting/draft.ts`.
 
 ### Check the whole path
 

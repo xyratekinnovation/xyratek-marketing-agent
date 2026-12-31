@@ -18,7 +18,7 @@ import { parseBody } from "../common/validate.js";
 import { DB } from "../database/database.module.js";
 import { env } from "../env.js";
 
-const AGENTS = ["crawler", "research", "scoring", "strategist"] as const;
+const AGENTS = ["crawler", "research", "scoring", "strategist", "drafting"] as const;
 
 class AgentSummaryDto {
   @ApiProperty({ enum: AGENTS }) agent: (typeof AGENTS)[number];
@@ -105,6 +105,7 @@ const AGENT_NAMES: Record<string, string> = {
   research: "Research agent",
   scoring: "Scoring",
   strategist: "Strategist",
+  drafting: "Drafting agent",
 };
 
 /**
@@ -204,7 +205,8 @@ export class AgentsController {
       if (q.problems === "true") {
         where.push(
           sql`((${schema.auditLog.action} = 'company.crawled' and ${schema.auditLog.data}->>'status' in ('unreachable','error'))
-            or (${schema.auditLog.action} = 'company.researched' and ${schema.auditLog.data}->>'status' in ('refused','error')))`,
+            or (${schema.auditLog.action} = 'company.researched' and ${schema.auditLog.data}->>'status' in ('refused','error'))
+            or (${schema.auditLog.action} = 'message.drafted' and ${schema.auditLog.data}->>'status' = 'skipped'))`,
         );
       }
       const rows = await tx

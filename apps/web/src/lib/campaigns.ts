@@ -9,6 +9,7 @@ export type Campaign = Schemas["CampaignDto"];
 export type CampaignBrand = Schemas["CampaignBrandDto"];
 export type CampaignStep = Schemas["CampaignStepDto"];
 export type CampaignOptions = Schemas["CampaignOptionsDto"];
+export type CampaignMessage = Schemas["CampaignMessageDto"];
 export type AudiencePreview = Schemas["CampaignPreviewDto"];
 export type AudienceSettings = Schemas["CampaignAudienceBody"] & {
   offer: Offer;
@@ -124,3 +125,9 @@ export const sameSteps = (a: CampaignStep[], b: CampaignStep[]) => JSON.stringif
 
 /** About how many sending days it takes to send every first email. */
 export const sendingDays = (brands: number, cap: number) => (brands && cap ? Math.ceil(brands / cap) : 0);
+
+/** Who wrote an email, in words. */
+export const draftedByWords = (model: string) =>
+  model.startsWith("template")
+    ? "Plain template (no AI)"
+    : `Written by ${model.split("+")[1] ?? "AI"}, checked against the findings`;

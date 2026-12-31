@@ -9,6 +9,8 @@ import { researchSweep } from "./jobs/research-sweep.js";
 import { scoreCompany } from "./jobs/score-company.js";
 import { scoreSweep } from "./jobs/score-sweep.js";
 import { modelSmokeTest } from "./jobs/model-smoke-test.js";
+import { draftMessage } from "./jobs/draft-message.js";
+import { draftSweep } from "./jobs/draft-sweep.js";
 import { planCampaign } from "./jobs/plan-campaign.js";
 import { planSweep } from "./jobs/plan-sweep.js";
 import type { JobName, JobTypes } from "./queues.js";
@@ -59,6 +61,8 @@ export function agentsProcessor(deps: {
   queue: Queue;
   perSweep: number;
   scorePerSweep: number;
+  /** First emails queued per campaign per sweep. */
+  draftPerSweep: number;
 }) {
   return async (job: Job) => {
     switch (job.name as JobName) {
@@ -81,6 +85,10 @@ export function agentsProcessor(deps: {
         return planCampaign(deps.db, deps.gateway, job.data as JobTypes["plan-campaign"]["data"], job.id);
       case "plan-sweep":
         return planSweep(deps.db, deps.queue);
+      case "draft-message":
+        return draftMessage(deps.db, deps.gateway, job.data as JobTypes["draft-message"]["data"], job.id);
+      case "draft-sweep":
+        return draftSweep(deps.db, deps.queue, deps.draftPerSweep);
       default:
         throw new UnrecoverableError(`Unknown job "${job.name}" on the agents queue`);
     }

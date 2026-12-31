@@ -20,6 +20,7 @@ import {
   type AudiencePreview,
   type AudienceSettings,
   type Campaign,
+  type CampaignMessage,
   type CampaignOptions,
   type CampaignsData,
   type CampaignStep,
@@ -382,7 +383,23 @@ export const campaignsApi = {
     act((api) => api.PATCH("/v1/campaigns/{id}", { params: { path: { id } }, body })),
   refresh: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/refresh", { params: { path: { id } } })),
   requestPlan: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/plan", { params: { path: { id } } })),
+  requestDrafts: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/drafts", { params: { path: { id } } })),
   brands: (id: string, companyIds: string[], action: "remove" | "restore") =>
     act((api) => api.POST("/v1/campaigns/{id}/brands", { params: { path: { id } }, body: { companyIds, action } })),
   remove: (id: string) => act((api) => api.DELETE("/v1/campaigns/{id}", { params: { path: { id } } })),
 };
+
+/** A campaign's emails; empty when they cannot be loaded (the campaign page shows the rest). */
+export async function loadCampaignMessages(id: string): Promise<CampaignMessage[]> {
+  const api = await client();
+  if (!api) return [];
+  try {
+    const { data } = await api.GET("/v1/campaigns/{id}/messages", {
+      params: { path: { id } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}

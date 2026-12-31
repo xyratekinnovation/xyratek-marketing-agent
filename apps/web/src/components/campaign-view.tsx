@@ -8,8 +8,10 @@ import { useEffect, useState, useTransition } from "react";
 import { can, useAccount } from "@/components/account";
 import { StepsEditor } from "@/components/steps-editor";
 import { Badge, Button, CountryTag, cx, inputCls, OfferDot, PageHeader, Panel, TierBadge } from "@/components/ui";
+import { EmailDrafts } from "@/components/email-drafts";
 import {
   type Campaign,
+  type CampaignMessage,
   type CampaignStep,
   CHANNEL_WORDS,
   sameSteps,
@@ -25,6 +27,7 @@ export interface CampaignEditor {
   update: (id: string, body: { name?: string; steps?: CampaignStep[]; dailyCap?: number }) => Result;
   refresh: (id: string) => Result;
   requestPlan: (id: string) => Result;
+  requestDrafts: (id: string) => Result;
   brands: (id: string, companyIds: string[], action: "remove" | "restore") => Result;
   remove: (id: string) => Result;
 }
@@ -37,7 +40,15 @@ const planModelWords = (m: string | null) => {
     : "Planned by fixed rules (no AI key yet)";
 };
 
-export function CampaignView({ campaign: c, editor }: { campaign: Campaign; editor: CampaignEditor }) {
+export function CampaignView({
+  campaign: c,
+  messages,
+  editor,
+}: {
+  campaign: Campaign;
+  messages: CampaignMessage[];
+  editor: CampaignEditor;
+}) {
   const router = useRouter();
   const account = useAccount();
   const canEdit = c.status === "draft" && can(account?.role, "edit_targeting");
@@ -50,11 +61,12 @@ export function CampaignView({ campaign: c, editor }: { campaign: Campaign; edit
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // While the strategist works, look again every 10 seconds.
+  const drafting = c.draftsRequested && c.drafts.drafted + c.drafts.skipped < Math.min(c.dailyCap * 2, c.brands);
   useEffect(() => {
-    if (!c.planPending) return;
+    if (!c.planPending && !drafting) return;
     const t = setInterval(() => router.refresh(), 10_000);
     return () => clearInterval(t);
-  }, [c.planPending, router]);
+  }, [c.planPending, drafting, router]);
 
   const run = (fn: () => Result, done: string, after?: () => void) =>
     start(async () => {
@@ -84,7 +96,7 @@ export function CampaignView({ campaign: c, editor }: { campaign: Campaign; edit
       <PageHeader
         guide="campaign"
         title={c.name}
-        description="A draft: check the strategist's plan, the sequence and who is on the list. Writing the emails (PR 20) and sending (PR 23) come next; nothing is sent from here."
+        description="A draft: check the strategist's plan, the sequence and who is on the list, then write the first emails. Every email waits for review; nothing is sent from here."
         actions={
           canEdit && (
             <>
@@ -300,6 +312,20 @@ export function CampaignView({ campaign: c, editor }: { campaign: Campaign; edit
           )}
         </Panel>
       </div>
+
+      <EmailDrafts
+        campaign={c}
+        messages={messages}
+        drafting={drafting}
+        canEdit={canEdit}
+        pending={pending}
+        onRequest={() =>
+          run(
+            () => editor.requestDrafts(c.id),
+            "The drafting agent has started; the first emails appear here within a few minutes.",
+          )
+        }
+      />
 
       <Panel
         pad={false}

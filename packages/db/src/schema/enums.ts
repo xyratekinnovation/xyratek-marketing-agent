@@ -34,3 +34,15 @@ export const modelCallStatus = pgEnum("model_call_status", ["ok", "error", "refu
 export const campaignStatus = pgEnum("campaign_status", ["draft", "active", "paused", "completed"]);
 /** Where a brand stands in a campaign. "removed" keeps the row so a refresh does not add the brand back. */
 export const campaignLeadStatus = pgEnum("campaign_lead_status", ["planned", "removed", "in_sequence", "finished"]);
+/**
+ * An email's life. drafted: written, waiting for review (PR 21). skipped: could not be written (no contact we may
+ * email). approved and rejected come from the review queue; sent and bounced from sending (PR 23, 24).
+ */
+export const messageStatus = pgEnum("message_status", [
+  "drafted",
+  "skipped",
+  "approved",
+  "rejected",
+  "sent",
+  "bounced",
+]);
