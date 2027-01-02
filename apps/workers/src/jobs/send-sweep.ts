@@ -2,6 +2,7 @@
 // compliance gate says "pass" at that moment. Emails go out one at a time, a few minutes apart, within each
 // mailbox's daily limit. An email is marked sent before it is handed to Gmail, so a crash can lose an email
 // but never send one twice. Nothing is sent that a person did not approve (AGENTS.md rule 5).
+// A follow-up (PR 24b) goes from the mailbox that sent the first email, as a reply in the same Gmail thread.
 import {
   checkGate,
   decryptSecret,
@@ -11,7 +12,7 @@ import {
   type Database,
   type Transaction,
 } from "@xyratek/db";
-import { and, count, eq, gt, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import type { JobTypes } from "../queues.js";
 import { MailboxAuthError, type MailTransport, SendRejected } from "../sending/gmail.js";
 import { buildMime, newMessageId } from "../sending/mime.js";
@@ -81,8 +82,16 @@ async function sendOne(
       select m.id, m.step from messages m
       join campaigns k on k.id = m.campaign_id
       join campaign_leads cl on cl.id = m.campaign_lead_id
-      where m.status = 'approved' and m.sent_at is null and k.status = 'active' and cl.status = 'planned'
-      order by k.started_at, m.step, cl.position, m.id
+      where m.status = 'approved' and m.sent_at is null and k.status = 'active'
+        and (
+          (m.step = 0 and cl.status = 'planned')
+          or (m.step > 0 and cl.status = 'in_sequence' and exists (
+            select 1 from messages f
+            where f.campaign_lead_id = m.campaign_lead_id and f.step = 0 and f.mailbox_id = ${mailbox.id}
+              and f.provider_thread_id is not null
+          ))
+        )
+      order by m.step desc, k.started_at, cl.position, m.id
       limit 25
     `);
     let checked = 0;
@@ -101,12 +110,39 @@ async function sendOne(
         .returning();
       if (!m) continue;
       const [to] = await tx.select().from(schema.contacts).where(eq(schema.contacts.id, m.contactId!));
-      return { message: m, to: to!, checked };
+      const [k] = await tx
+        .select({ steps: schema.campaigns.steps })
+        .from(schema.campaigns)
+        .where(eq(schema.campaigns.id, m.campaignId));
+      const earlier =
+        m.step > 0
+          ? await tx
+              .select({
+                step: schema.messages.step,
+                threadId: schema.messages.providerThreadId,
+                rfc: schema.messages.rfcMessageId,
+              })
+              .from(schema.messages)
+              .where(
+                and(
+                  eq(schema.messages.campaignLeadId, m.campaignLeadId),
+                  lt(schema.messages.step, m.step),
+                  isNotNull(schema.messages.sentAt),
+                ),
+              )
+              .orderBy(asc(schema.messages.step))
+          : [];
+      const thread = {
+        threadId: earlier.find((e) => e.step === 0)?.threadId ?? undefined,
+        references: earlier.flatMap((e) => (e.rfc ? [e.rfc] : [])),
+        last: !(k?.steps ?? []).slice(m.step + 1).some((x) => x.channel === "email"),
+      };
+      return { message: m, to: to!, thread, checked };
     }
     return { message: null, checked } as const;
   });
   if (!claimed.message) return { sent: false, checked: claimed.checked };
-  const { message, to } = claimed;
+  const { message, to, thread } = claimed;
 
   try {
     const raw = buildMime({
@@ -116,9 +152,10 @@ async function sendOne(
       body: message.body,
       messageId: message.rfcMessageId!,
       date: now,
+      references: thread.references,
     });
     const refreshToken = decryptSecret(mailbox.refreshTokenEnc, opts.tokenKey);
-    const ids = await transport.send({ refreshToken, raw });
+    const ids = await transport.send({ refreshToken, raw, threadId: thread.threadId });
     await withWorkspace(db, workspaceId, async (tx) => {
       await tx
         .update(schema.messages)
@@ -130,8 +167,14 @@ async function sendOne(
         .where(eq(schema.mailboxes.id, mailbox.id));
       const [cl] = await tx
         .update(schema.campaignLeads)
-        .set({ status: "in_sequence", updatedAt: new Date() })
-        .where(eq(schema.campaignLeads.id, message.campaignLeadId))
+        // After the last email of the sequence, the brand's part of the campaign is done.
+        .set({ status: thread.last ? "finished" : "in_sequence", updatedAt: new Date() })
+        .where(
+          and(
+            eq(schema.campaignLeads.id, message.campaignLeadId),
+            inArray(schema.campaignLeads.status, ["planned", "in_sequence"]),
+          ),
+        )
         .returning({ leadId: schema.campaignLeads.leadId });
       if (cl) {
         await tx

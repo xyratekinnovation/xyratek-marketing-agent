@@ -252,6 +252,12 @@ export function ReviewQueue({
                 )}
                 , email {current.step + 1}: {current.stepGoal}
               </div>
+              {current.step > 0 && (
+                <div className="mt-1 text-[12.5px] text-muted">
+                  Follow-up: it goes to the same person, as a reply in the thread of the first email, once it is due. If
+                  the brand answers first, it is cancelled.
+                </div>
+              )}
             </div>
             <Badge tone="amber">Waiting for approval</Badge>
           </div>

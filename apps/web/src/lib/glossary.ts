@@ -113,7 +113,8 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   sequence: {
     term: "Sequence",
-    meaning: "The first email plus its follow-ups and the days between them. It stops as soon as the brand replies.",
+    meaning:
+      "The first email plus its follow-ups and the days between them. Follow-ups go as replies in the same email thread. It stops as soon as the brand replies, bounces or asks to stop.",
   },
   signal: {
     term: "Signal",

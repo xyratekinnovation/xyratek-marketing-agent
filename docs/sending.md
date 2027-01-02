@@ -107,4 +107,12 @@ Fixed rules (`apps/workers/src/replies/classify.ts`, no AI) sort each one:
 
 Only the new text of a reply is kept (the quoted email is cut off). People sort replies in the Inbox and answer them in Gmail. The gate blocks any further email to a brand whose sequence stopped.
 
-Follow-up emails arrive in PR 24b.
+## Follow-up emails
+
+A campaign's sequence says on which day after the first email each follow-up goes (by default day 4 and day 9).
+
+- **Drafted** by `draft-sweep`, about 24 hours before each is due (`FOLLOW_UP_LEAD_HOURS`), only for brands still _in sequence_ (not replied, bounced, opted out or taken out), in active campaigns, and only once every earlier email has gone out or was rejected or skipped by a person. `draft-message` writes it for **the person who got the first email**, with the subject `Re: <first subject>`. The AI (bulk, free tier) sees the brand's public findings and our earlier email _templates_ (`{first_name}`, never a name), and is asked for one new finding; the same checks as first emails apply. Without AI, a short fixed follow-up is used; the last one says we won't write again.
+- **Reviewed** in the Review queue like first emails. Rejecting one skips it; the next still comes.
+- **Sent** by the sender, after `checkGate()`: from **the mailbox that sent the first email**, in its Gmail thread (`threadId`), with `In-Reply-To` and `References` set to our earlier `Message-ID`s. The gate also waits while it is _not due_ (first sent + the step's day) or _an earlier email is still unsent_, and blocks a follow-up when the first email never went out. Follow-ups do not count against the daily limit for first emails.
+- After the last email of the sequence, the brand is _emails ended_ (`finished`) in the campaign.
+- **A reply, bounce or opt-out cancels** every follow-up not yet sent (marked _skipped_ with the reason), so nobody reviews one that is no longer needed. Taking a brand out of the campaign also stops its follow-ups; putting it back carries on where it was.

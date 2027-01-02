@@ -4,7 +4,7 @@ import "reflect-metadata";
 import { type INestApplication } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
 import { DEFAULT_STEPS, EMAIL_FOOTER, fillTemplate, SAMPLE_WORKSPACE_ID, schema } from "@xyratek/db";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AppModule } from "../src/app.module.js";
@@ -216,6 +216,71 @@ describe("the review queue", () => {
     expect((await api().get("/v1/review/count").set(as(people.viewer))).body.waiting).toBe(0);
   });
 
+  it("lists follow-ups for brands already emailed, stops them when the emails end, and lets a brand be taken out", async () => {
+    const ws = people.workspaceId;
+    await people.db
+      .update(schema.messages)
+      .set({ status: "sent", sentAt: new Date() })
+      .where(eq(schema.messages.id, msg.Elm!));
+    await people.db
+      .update(schema.campaignLeads)
+      .set({ status: "in_sequence" })
+      .where(eq(schema.campaignLeads.id, campaignLead.Elm!));
+    const [first] = await people.db.select().from(schema.messages).where(eq(schema.messages.id, msg.Elm!));
+    const [follow] = await people.db
+      .insert(schema.messages)
+      .values({
+        workspaceId: ws,
+        campaignId,
+        campaignLeadId: campaignLead.Elm!,
+        companyId: company.Elm!,
+        contactId: first!.contactId,
+        step: 1,
+        subject: "Re: Sofas at Elm",
+        body: first!.body,
+        model: "template-v1",
+      })
+      .returning();
+    const res = await api().get(`/v1/review?campaignId=${campaignId}`).set(as(people.reviewer)).expect(200);
+    expect(res.body.data.find((x: { id: string }) => x.id === follow!.id)).toMatchObject({
+      step: 1,
+      stepGoal: DEFAULT_STEPS.configurator[1]!.goal,
+      subject: "Re: Sofas at Elm",
+    });
+
+    // The brand replied: its emails ended, so the follow-up is not reviewed.
+    await people.db
+      .update(schema.campaignLeads)
+      .set({ status: "finished" })
+      .where(eq(schema.campaignLeads.id, campaignLead.Elm!));
+    expect((await api().get("/v1/review/count").set(as(people.viewer))).body.waiting).toBe(0);
+    const stopped = await api()
+      .post(`/v1/messages/${follow!.id}/approve`)
+      .set(as(people.reviewer))
+      .send({})
+      .expect(409);
+    expect(stopped.body.error.message).toMatch(/emails have stopped/);
+
+    // Taken out by hand, and put back: it returns to its sequence, not to the start.
+    await people.db
+      .update(schema.campaignLeads)
+      .set({ status: "in_sequence" })
+      .where(eq(schema.campaignLeads.id, campaignLead.Elm!));
+    const brands = (action: string) =>
+      api()
+        .post(`/v1/campaigns/${campaignId}/brands`)
+        .set(as(people.growthManager))
+        .send({ companyIds: [company.Elm], action })
+        .expect(200);
+    await brands("remove");
+    const clOf = async () =>
+      (await people.db.select().from(schema.campaignLeads).where(eq(schema.campaignLeads.id, campaignLead.Elm!)))[0]!;
+    expect((await clOf()).status).toBe("removed");
+    expect(await people.db.select().from(schema.messages).where(eq(schema.messages.id, follow!.id))).toEqual([]);
+    await brands("restore");
+    expect((await clOf()).status).toBe("in_sequence");
+  });
+
   it("keeps other workspaces out: their count is their own", async () => {
     await api().post(`/v1/messages/${msg.Pine}/reopen`).set(as(people.sampleViewer)).expect(403);
     const theirs = await people.db
@@ -226,7 +291,7 @@ describe("the review queue", () => {
         and(
           eq(schema.messages.workspaceId, SAMPLE_WORKSPACE_ID),
           eq(schema.messages.status, "drafted"),
-          eq(schema.campaignLeads.status, "planned"),
+          inArray(schema.campaignLeads.status, ["planned", "in_sequence"]),
         ),
       );
     const res = await api().get("/v1/review/count").set(as(people.sampleViewer)).expect(200);

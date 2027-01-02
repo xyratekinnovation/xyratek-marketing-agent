@@ -411,8 +411,9 @@ export class MessagesController {
   }
 }
 
-/** Emails waiting: drafted, for brands still planned in their campaign. Needs campaign_leads joined. */
-const waiting = () => and(eq(schema.messages.status, "drafted"), eq(schema.campaignLeads.status, "planned"));
+/** Emails waiting: drafted, for brands still in their campaign (first emails and follow-ups). Needs campaign_leads joined. */
+const waiting = () =>
+  and(eq(schema.messages.status, "drafted"), inArray(schema.campaignLeads.status, ["planned", "in_sequence"]));
 
 type Message = typeof schema.messages.$inferSelect;
 
@@ -425,7 +426,10 @@ async function reviewable(tx: Transaction, id: string): Promise<Message> {
     .select({ status: schema.campaignLeads.status })
     .from(schema.campaignLeads)
     .where(inArray(schema.campaignLeads.id, [m.campaignLeadId]));
-  if (cl?.status !== "planned") throw new ConflictException("The brand was taken out of the campaign.");
+  if (cl?.status === "finished")
+    throw new ConflictException("The brand replied, bounced or asked to stop: its emails have stopped.");
+  if (cl?.status !== "planned" && cl?.status !== "in_sequence")
+    throw new ConflictException("The brand was taken out of the campaign.");
   return m;
 }
 

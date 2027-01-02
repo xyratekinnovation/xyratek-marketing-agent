@@ -24,6 +24,21 @@ export interface DraftInput {
   pitch: string;
   proofPoints: string[];
   stepGoal: string;
+  /** Set for a follow-up: it goes in the same thread as the first email. */
+  followUp?: FollowUp;
+}
+
+export interface FollowUp {
+  /** 1 for the first follow-up. */
+  number: number;
+  /** No email comes after this one. */
+  last: boolean;
+  /** "Re: " and the first email's subject template. */
+  subject: string;
+  /** Our earlier emails' templates ({first_name} etc. unfilled, footer removed), oldest first. */
+  earlier: string[];
+  /** Refs of findings the earlier emails already used, so this one can bring something new. */
+  usedRefs: string[];
 }
 
 export interface Draft {
@@ -40,7 +55,8 @@ const COUNTRY_NOTES: Record<string, string> = {
   GB: "UK: understated and brief; prices in pounds (£). No hype.",
 };
 
-export function buildDraftPrompt(d: DraftInput) {
+export function buildDraftPrompt(d: DraftInput): { system: string; user: string } {
+  if (d.followUp) return buildFollowUpPrompt(d, d.followUp);
   const system = [
     "You write the first cold email from Xyratek, a small studio in Coimbatore, India, to a direct-to-consumer brand.",
     'Answer with JSON only: {"subject": string, "body": string, "cites": ["F1"]}',
@@ -74,8 +90,33 @@ export function buildDraftPrompt(d: DraftInput) {
   return { system, user };
 }
 
+function buildFollowUpPrompt(d: DraftInput, f: FollowUp): { system: string; user: string } {
+  const system = [
+    `You write follow-up email number ${f.number} from Xyratek, a small studio in Coimbatore, India, to a direct-to-consumer brand that has not answered yet.`,
+    "It is sent in the same thread, under the earlier emails, so do not repeat them.",
+    'Answer with JSON only: {"body": string, "cites": ["F2"]}',
+    "",
+    "Rules:",
+    "- Write a template. Use {first_name} for the reader's first name and {brand} for the brand's name.",
+    "  No other placeholders. Do not sign off: the signature is added for you.",
+    '- Start the body with "Hi {first_name},". 30 to 80 words. Plain text, short paragraphs, no bullet points.',
+    f.last
+      ? "- This is the last email: say politely that you will not write again, and that a reply is welcome any time."
+      : "- Add one new, specific and true point from the findings (prefer one the earlier emails did not use), then one easy question.",
+    '- If the goal mentions a link, a demo or a call, offer it in words ("I can send…"); never include a link.',
+    "- Only state facts that are in the findings or the research summary. Any number you use must appear there or in the proof points.",
+    "  cites: the findings you used (at least one).",
+    '- Never guilt-trip ("did you see my email?", "just checking in"), no urgency, no "guarantee", no links, email addresses or phone numbers.',
+    "- You do not know who the reader is. Never invent or mention a person.",
+  ].join("\n");
+  const { user } = buildDraftPrompt({ ...d, followUp: undefined });
+  const earlier = f.earlier.map((e, i) => `Earlier email ${i + 1}:\n${e.slice(0, 1200)}`).join("\n\n");
+  const used = f.usedRefs.length ? `Findings already used: ${f.usedRefs.join(", ")}` : "";
+  return { system, user: [user, used, earlier].filter(Boolean).join("\n\n") };
+}
+
 const answerSchema = z.object({
-  subject: z.string(),
+  subject: z.string().default(""),
   body: z.string(),
   cites: z.array(z.string()).default([]),
 });
@@ -106,7 +147,8 @@ export function checkDraft(text: string, d: DraftInput): Draft {
   } catch {
     throw new DraftRejected("The answer was not readable.");
   }
-  const subject = a.subject.replace(/\s+/g, " ").trim();
+  // A follow-up keeps the thread's subject; the AI does not choose it.
+  const subject = (d.followUp?.subject ?? a.subject).replace(/\s+/g, " ").trim();
   const body = a.body
     .replace(/\r\n/g, "\n")
     .replace(/\n{3,}/g, "\n\n")
@@ -133,8 +175,9 @@ export function checkDraft(text: string, d: DraftInput): Draft {
 
   const warnings: string[] = [];
   const n = words(body);
-  if (n < 45) warnings.push(`Short: ${n} words.`);
-  if (n > 150) warnings.push(`Long: ${n} words. Shorter emails get more replies.`);
+  const [short, long] = d.followUp ? [20, 100] : [45, 150];
+  if (n < short) warnings.push(`Short: ${n} words.`);
+  if (n > long) warnings.push(`Long: ${n} words. Shorter emails get more replies.`);
   if (subject.length > 70) warnings.push("The subject is long.");
   if (!body.startsWith("Hi {first_name}")) warnings.push("Does not open with “Hi {first_name}”.");
   if (SPAMMY.test(`${subject} ${body}`)) warnings.push("Uses words spam filters dislike; reword before approving.");
@@ -185,6 +228,7 @@ const OFFER_LINES: Record<string, string> = {
  * finding with a page behind it.
  */
 export function templateDraft(d: DraftInput, offer: string): Draft {
+  if (d.followUp) return templateFollowUp(d, d.followUp, offer);
   // Open with something the brand has, not something it lacks: "No 3D viewer" is a reason for us, not a compliment.
   const f = bestOpener(d.findings);
   const opener = f
@@ -202,5 +246,42 @@ export function templateDraft(d: DraftInput, offer: string): Draft {
     body,
     cites: f ? [f.ref] : [],
     warnings: f ? [] : ["No usable findings for this brand yet: the email is generic. Consider waiting for research."],
+  };
+}
+
+const OFFER_SHORT: Record<string, string> = {
+  configurator: "a 3D configurator",
+  site3d: "a 3D storefront",
+  automation: "automating the repetitive store work",
+};
+
+/** A follow-up without AI: short, polite, and one new finding if there is one. */
+function templateFollowUp(d: DraftInput, f: FollowUp, offer: string): Draft {
+  const what = OFFER_SHORT[offer] ?? d.offerName;
+  if (f.last) {
+    return {
+      subject: f.subject,
+      body: [
+        "Hi {first_name},",
+        "I won't write again, so this is my last note on this.",
+        `If ${what} becomes useful for {brand} later, just reply to this email and I'll pick it up from here.`,
+        "Thanks for reading.",
+      ].join("\n\n"),
+      cites: [],
+      warnings: [],
+    };
+  }
+  const fresh = bestOpener(d.findings.filter((x) => !f.usedRefs.includes(x.ref)));
+  return {
+    subject: f.subject,
+    body: [
+      "Hi {first_name},",
+      fresh
+        ? `One more thing I noticed on the {brand} store: ${fresh.label.replace(/\.$/, "")}.`
+        : `A short follow-up on my note about ${what} for {brand}.`,
+      "If it helps, I can send a short example made for one of your products, with no call needed. Would that be useful?",
+    ].join("\n\n"),
+    cites: fresh ? [fresh.ref] : [],
+    warnings: [],
   };
 }

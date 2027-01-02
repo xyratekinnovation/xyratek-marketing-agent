@@ -117,6 +117,12 @@ type Row = {
   campaign_sent_24h: number;
   workspace_sent_24h: number;
   brand_emailed_recently: boolean;
+  /** When the brand's first email in this campaign went out; null if it has not. */
+  first_sent_at: Date | string | null;
+  /** The campaign's steps, to find this step's day and the emails before it. */
+  steps: { day: number; channel: string }[];
+  /** Emails before this step that are settled: sent, or rejected or skipped by a person. */
+  settled_before: number;
 };
 
 /** The gate's verdict for one email, with every reason in words. Runs inside withWorkspace. */
@@ -141,7 +147,12 @@ export async function checkGate(tx: Transaction, messageId: string, opts: GateOp
         select 1 from messages x
         where x.company_id = c.id and x.campaign_id <> k.id and x.sent_at is not null
           and x.sent_at > ${nowIso}::timestamptz - make_interval(days => ${BRAND_COOL_OFF_DAYS})
-      ) as brand_emailed_recently
+      ) as brand_emailed_recently,
+      (select f.sent_at from messages f where f.campaign_lead_id = m.campaign_lead_id and f.step = 0) as first_sent_at,
+      k.steps,
+      (select count(*)::int from messages x
+        where x.campaign_lead_id = m.campaign_lead_id and x.step < m.step
+          and (x.sent_at is not null or x.status in ('rejected', 'skipped'))) as settled_before
     from messages m
     join campaign_leads cl on cl.id = m.campaign_lead_id
     join campaigns k on k.id = m.campaign_id
@@ -190,6 +201,9 @@ export function judge(r: Row, dailyLimit: number, now: Date): GateResult {
   if (!r.body.includes(OPT_OUT_LINE)) block("no_opt_out", "The line that lets people stop further emails is missing.");
   if (!r.body.includes("Xyratek")) block("no_sender", "The email does not say it is from Xyratek.");
   if (/\{[^{}\s]*\}/.test(`${r.subject}\n${r.body}`)) block("placeholder_left", "A {placeholder} was not filled in.");
+  if (r.step > 0) {
+    if (!r.first_sent_at) block("first_not_sent", "A follow-up can only go after the first email has gone out.");
+  }
   if (r.step === 0 && /^\s*(re|fwd?|aw)\s*:/i.test(r.subject))
     block("misleading_subject", "A first email must not pretend to be a reply (Re: or Fwd:).");
 
@@ -207,6 +221,13 @@ export function judge(r: Row, dailyLimit: number, now: Date): GateResult {
   if (r.step === 0 && r.workspace_sent_24h >= dailyLimit)
     wait("daily_limit", `The mailbox limit of ${dailyLimit} first emails a day is reached.`);
   if (!inSendingHours(r.country, now)) wait("outside_hours", `Outside sending hours in ${rule.name}.`);
+  if (r.step > 0 && r.first_sent_at) {
+    const emailsBefore = r.steps.slice(0, r.step).filter((x) => x.channel === "email").length;
+    if (r.settled_before < emailsBefore)
+      wait("earlier_not_sent", "An earlier email in the sequence has not gone out yet.");
+    const due = new Date(new Date(r.first_sent_at).getTime() + (r.steps[r.step]?.day ?? 0) * 86_400_000);
+    if (now < due) wait("not_due", `Not due yet: it goes out from ${due.toISOString().slice(0, 10)}.`);
+  }
 
   const verdict: GateVerdict = reasons.some((x) => x.kind === "block") ? "block" : reasons.length ? "wait" : "pass";
   return { verdict, reasons };

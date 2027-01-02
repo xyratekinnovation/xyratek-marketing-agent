@@ -25,6 +25,14 @@ import {
 type Result = Promise<{ error?: string }>;
 
 /** The server actions behind the buttons. */
+
+/** What a brand's place in the campaign means, after its name. */
+const BRAND_STATUS_WORDS: Record<string, string> = {
+  removed: " · removed",
+  in_sequence: " · emailed, follow-ups to come",
+  finished: " · emails ended",
+};
+
 export interface CampaignEditor {
   update: (id: string, body: { name?: string; steps?: CampaignStep[]; dailyCap?: number }) => Result;
   refresh: (id: string) => Result;
@@ -96,7 +104,10 @@ export function CampaignView({
       else next.add(id);
       return next;
     });
-  const selectedPlanned = planned.filter((b) => selected.has(b.companyId)).map((b) => b.companyId);
+  // A brand whose emails have ended cannot be taken out; the rest can (taking one out stops its follow-ups).
+  const selectedPlanned = planned
+    .filter((b) => selected.has(b.companyId) && b.status !== "finished")
+    .map((b) => b.companyId);
   const selectedRemoved = removed.filter((b) => selected.has(b.companyId)).map((b) => b.companyId);
 
   return (
@@ -452,7 +463,7 @@ export function CampaignView({
                     </Link>
                     <div className="text-[12.5px] text-muted">
                       {b.country} · {b.category ?? "–"}
-                      {b.status === "removed" ? " · removed" : ""}
+                      {BRAND_STATUS_WORDS[b.status] ?? ""}
                     </div>
                   </td>
                   <td className="px-3 py-3">

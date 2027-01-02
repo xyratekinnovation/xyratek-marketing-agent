@@ -1048,7 +1048,7 @@
             }
           }
         },
-        "summary": "Remove brands from a draft, or put them back",
+        "summary": "Take brands out of a campaign (their emails stop), or put them back",
         "tags": ["campaigns"]
       }
     },

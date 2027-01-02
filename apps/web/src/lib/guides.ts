@@ -83,6 +83,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Press Approve. The email waits for sending; it is not sent at once.",
       "If it is wrong, press Reject and pick the reason. “Not a fit” and “Do not contact” take the brand out of the campaign; the next brand in line is drafted instead.",
       "Write again throws the email away and the agent writes a new one within two minutes.",
+      "Follow-ups (email 2, email 3) arrive here about a day before they are due. Read them like first emails; they go out as replies in the same thread. Rejecting one skips it, and the next follow-up still comes.",
     ],
     ai: [],
     noAi: "No AI on this page: people decide. The emails were written by the drafting agent (see each campaign's page for how).",
@@ -316,6 +317,8 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "When the first emails are approved, the country is confirmed and a mailbox is connected, press Start campaign. Approved emails then go out one at a time in sending hours; Pause campaign stops them at once.",
       "Open each email to read it, see the findings it is based on, and anything to check. Approving happens in the Review queue; nothing is sent from this page.",
       "Send checks shows what the compliance gate says about approved emails: ready, waiting (for example the campaign is not started or the country not confirmed) or blocked, with the reasons.",
+      "Follow-ups are written about a day before each is due (for example day 4 and day 9 after the first email) and wait in the Review queue. They go from the same mailbox, in the same Gmail thread. A reply, bounce or opt-out cancels the rest.",
+      "To stop one brand's follow-ups by hand (for example they called you), tick it and press Remove selected. Put it back to carry on.",
     ],
     ai: [
       {
@@ -331,6 +334,13 @@ export const GUIDES: Record<GuideKey, Guide> = {
         data: "public",
         detail:
           "Sees the brand's findings, research summary and the offer; never who the email is for. It writes {first_name} and code fills in the name. A draft with a number not in the findings, a link, or no cited finding is set aside for a plain template. Without an AI key every email uses the template.",
+      },
+      {
+        task: "Writes each follow-up, with a finding the earlier emails did not use",
+        role: "bulk",
+        data: "public",
+        detail:
+          "Sees the same brand facts plus our earlier email templates (with {first_name}, never the name). The subject stays “Re:” and the first email's subject. The same checks apply; without an AI key a short plain follow-up is used, and the last one says politely that we won't write again.",
       },
     ],
     problems: [
@@ -349,6 +359,14 @@ export const GUIDES: Record<GuideKey, Guide> = {
       {
         if: "“Planned by fixed rules”",
         then: "No AI key is set yet. The plan still works; add a free Gemini key for written angles.",
+      },
+      {
+        if: "A follow-up says “Cancelled: the brand replied…”",
+        then: "That is meant to happen: the brand answered, so the rest of its emails stopped. Find the reply in the Inbox.",
+      },
+      {
+        if: "An approved follow-up says “Not due yet”",
+        then: "It waits for its day (counted from when the first email went out) and goes out by itself in sending hours.",
       },
     ],
     data: "live",

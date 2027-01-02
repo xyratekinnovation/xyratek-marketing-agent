@@ -29,6 +29,13 @@ const row = (o: Partial<Parameters<typeof judge>[0]> = {}): Parameters<typeof ju
   campaign_sent_24h: 0,
   workspace_sent_24h: 0,
   brand_emailed_recently: false,
+  first_sent_at: null,
+  steps: [
+    { day: 0, channel: "email" },
+    { day: 4, channel: "email" },
+    { day: 9, channel: "email" },
+  ],
+  settled_before: 0,
   ...o,
 });
 const codes = (o: Partial<Parameters<typeof judge>[0]>, at = TUESDAY) => {
@@ -82,7 +89,37 @@ describe("the compliance gate", () => {
   });
 
   it("does not count daily limits against follow-ups", () => {
-    expect(codes({ step: 1, workspace_sent_24h: 99, campaign_sent_24h: 99 }).verdict).toBe("pass");
+    expect(
+      codes({
+        step: 1,
+        subject: "Re: Sofas at Oak",
+        first_sent_at: new Date("2026-12-31T06:00:00Z"),
+        settled_before: 1,
+        workspace_sent_24h: 99,
+        campaign_sent_24h: 99,
+      }).verdict,
+    ).toBe("pass");
+  });
+
+  it("sends a follow-up only when due, after the earlier emails, in the thread of the first", () => {
+    const first = new Date("2027-01-02T06:00:00Z"); // day 4 is 2027-01-06
+    expect(codes({ step: 1, subject: "Re: Sofas at Oak" }).codes).toContain("first_not_sent");
+    expect(codes({ step: 1, subject: "Re: Sofas at Oak", first_sent_at: first, settled_before: 1 })).toEqual({
+      verdict: "wait",
+      codes: ["not_due"],
+    });
+    expect(
+      codes({
+        step: 2,
+        subject: "Re: Sofas at Oak",
+        first_sent_at: new Date("2026-12-20T06:00:00Z"),
+        settled_before: 1,
+      }).codes,
+    ).toEqual(["earlier_not_sent"]);
+    expect(
+      codes({ step: 1, subject: "Re: Sofas at Oak", first_sent_at: "2026-12-31T06:00:00.000Z", settled_before: 1 })
+        .verdict,
+    ).toBe("pass");
   });
 
   it("a block outweighs a wait", () => {

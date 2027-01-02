@@ -9,6 +9,8 @@ export interface MimeInput {
   body: string;
   messageId: string;
   date?: Date;
+  /** For a follow-up: the Message-IDs of our earlier emails in the thread, oldest first. */
+  references?: string[];
 }
 
 /** Header text with no line breaks, so nothing in a name or subject can add a header. */
@@ -35,6 +37,9 @@ export function buildMime(m: MimeInput): string {
     `Subject: ${encodeWord(oneLine(m.subject))}`,
     `Date: ${(m.date ?? new Date()).toUTCString().replace("GMT", "+0000")}`,
     `Message-ID: ${oneLine(m.messageId)}`,
+    ...(m.references?.length
+      ? [`In-Reply-To: ${oneLine(m.references.at(-1)!)}`, `References: ${m.references.map(oneLine).join(" ")}`]
+      : []),
     `List-Unsubscribe: <mailto:${oneLine(m.from.email)}?subject=unsubscribe>`,
     "MIME-Version: 1.0",
     'Content-Type: text/plain; charset="UTF-8"',
