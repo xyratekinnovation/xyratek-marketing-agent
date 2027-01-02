@@ -538,6 +538,7 @@ export const mailboxesApi = {
   setLimit: (id: string, dailyLimit: number) =>
     act((api) => api.PATCH("/v1/mailboxes/{id}", { params: { path: { id } }, body: { dailyLimit } })),
   remove: (id: string) => act((api) => api.DELETE("/v1/mailboxes/{id}", { params: { path: { id } } })),
+  test: (id: string) => act((api) => api.POST("/v1/mailboxes/{id}/test", { params: { path: { id } } })),
 };
 
 export type InboxState =

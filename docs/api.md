@@ -118,6 +118,7 @@ The gate itself is `checkGate()` in `packages/db/src/gate.ts`, so the sender (PR
 | `POST /v1/mailboxes/connect-url` | admin                 | The Google sign-in link. `redirectUri` must be this app's `/mailboxes/callback` (an origin in `CORS_ORIGINS`)                |
 | `POST /v1/mailboxes/complete`    | admin                 | Finish connecting with Google's `code` and the signed `state`; the person and workspace must match who started               |
 | `PATCH /v1/mailboxes/:id`        | admin                 | `dailyLimit`, 1 to 50                                                                                                        |
+| `POST /v1/mailboxes/:id/test`    | admin                 | Ask for a test email from the mailbox to itself (sent within a minute; 409 if the mailbox needs reconnecting)                |
 | `DELETE /v1/mailboxes/:id`       | admin                 | Disconnect, and ask Google to forget the access                                                                              |
 | `POST /v1/campaigns/:id/start`   | admin, growth manager | Start or resume: approved emails may go out, each through the gate. Also starts drafting if nobody did                       |
 | `POST /v1/campaigns/:id/pause`   | admin, growth manager | Pause a running campaign                                                                                                     |

@@ -1690,6 +1690,75 @@
         "tags": ["mailboxes"]
       }
     },
+    "/v1/mailboxes/{id}/test": {
+      "post": {
+        "operationId": "testMailbox",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test email from the mailbox to itself (within a minute; never to anyone else)",
+        "tags": ["mailboxes"]
+      }
+    },
     "/v1/inbox": {
       "get": {
         "operationId": "inbox",
@@ -4602,6 +4671,18 @@
             "type": "string",
             "nullable": true
           },
+          "testRequestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "A test email was asked for."
+          },
+          "testSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "The last test email went out."
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -4617,6 +4698,8 @@
           "lastSentAt",
           "lastError",
           "connectedByName",
+          "testRequestedAt",
+          "testSentAt",
           "createdAt"
         ]
       },

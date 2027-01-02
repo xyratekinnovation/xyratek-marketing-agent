@@ -15,6 +15,10 @@ const when = (iso: string | null) =>
     ? new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })
     : "never";
 
+/** A test email was asked for and has not gone out since. */
+const testWaiting = (m: { testRequestedAt: string | null; testSentAt: string | null }) =>
+  !!m.testRequestedAt && (!m.testSentAt || m.testSentAt < m.testRequestedAt);
+
 /** Settings > Mailboxes: connect a Gmail mailbox with Google sign-in, set its daily limit, or disconnect it. */
 export function MailboxesPanel({
   mailboxes,
@@ -22,6 +26,7 @@ export function MailboxesPanel({
   connect,
   setLimit,
   remove,
+  test,
 }: {
   mailboxes: Mailboxes;
   /** After coming back from Google: what happened. */
@@ -29,6 +34,8 @@ export function MailboxesPanel({
   connect: () => Promise<{ url?: string; error?: string }>;
   setLimit: (id: string, dailyLimit: number) => Result;
   remove: (id: string) => Result;
+  /** Ask for a test email from the mailbox to itself. */
+  test: (id: string) => Result;
 }) {
   const router = useRouter();
   const account = useAccount();
@@ -116,6 +123,18 @@ export function MailboxesPanel({
                       Sends as “{m.displayName}”{m.connectedByName ? ` · connected by ${m.connectedByName}` : ""}
                     </div>
                     {m.lastError && <div className="mt-1 text-[12.5px] text-bad">{m.lastError}</div>}
+                    {testWaiting(m) ? (
+                      <div role="status" className="mt-1 text-[12.5px] text-amber-700">
+                        Test email asked for: it goes out within a minute (not while sending is paused). Look in this
+                        mailbox&apos;s inbox.
+                      </div>
+                    ) : (
+                      m.testSentAt && (
+                        <div className="mt-1 text-[12.5px] text-muted">
+                          Test email sent {when(m.testSentAt)}. If it is in this mailbox&apos;s inbox, sending works.
+                        </div>
+                      )
+                    )}
                   </td>
                   <td className="px-3 py-3">
                     {m.status === "connected" ? (
@@ -177,9 +196,20 @@ export function MailboxesPanel({
                           </Button>
                         </span>
                       ) : (
-                        <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(m.id)}>
-                          Disconnect
-                        </Button>
+                        <span className="inline-flex gap-2">
+                          {m.status === "connected" && (
+                            <Button
+                              size="sm"
+                              disabled={pending || testWaiting(m)}
+                              onClick={() => run(() => test(m.id))}
+                            >
+                              Send a test email
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" onClick={() => setConfirmRemove(m.id)}>
+                            Disconnect
+                          </Button>
+                        </span>
                       ))}
                   </td>
                 </tr>

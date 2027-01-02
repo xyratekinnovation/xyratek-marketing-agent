@@ -55,6 +55,23 @@ export const ROUTINES: Routine[] = [
       { text: "Check the Agent console for failed runs and this month's AI spend.", page: "/agents" },
       { text: "Check spending limits and mailbox health in Settings.", page: "/settings" },
       { text: "Remove anyone who left; check everyone's role is still right." },
+      {
+        text: "On the office PC, run deploy\\office\\status.ps1: everything should say OK, with a backup from last night in Google Drive.",
+      },
+    ],
+  },
+  {
+    role: "admin",
+    title: "Admin: after every merged pull request",
+    when: "When the developer says a change is merged, 10 to 20 minutes",
+    steps: [
+      {
+        text: "On the office PC, run deploy\\office\\update.ps1. It gets the change, updates the database and restarts.",
+      },
+      { text: "Wait for “Running”, then open the dashboard and check the page that changed." },
+      {
+        text: "If it says “Update failed”, the old version keeps running. Send the last file in deploy\\office\\logs to the developer.",
+      },
     ],
   },
   {
@@ -69,6 +86,21 @@ export const ROUTINES: Routine[] = [
 ];
 
 export const EMERGENCIES: { if: string; then: string[] }[] = [
+  {
+    if: "The dashboard does not open (the office PC restarted, or Docker stopped)",
+    then: [
+      "Sign in to Windows on the office PC: the system starts by itself a few minutes later.",
+      "Still not open after 10 minutes: run deploy\\office\\start.ps1, then status.ps1, and send its output to the admin.",
+    ],
+  },
+  {
+    if: "The office PC is broken, stolen or its disk failed",
+    then: [
+      "Nothing is lost if last night's backup is in Google Drive: the backup passphrase brings it all back.",
+      "On another Windows PC, follow “Restoring on a new PC” in docs/office-pc.md (about an hour).",
+      "Until then, nothing is sent: the old PC cannot send while it is off.",
+    ],
+  },
   {
     if: "Emails went out that should not have (wrong brand, wrong text, too many)",
     then: [

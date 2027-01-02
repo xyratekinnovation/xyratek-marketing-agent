@@ -36,6 +36,20 @@ jobs:
         run: pnpm check
       - name: Build everything
         run: pnpm build
+      - name: Office PC files (docs/office-pc.md)
+        run: |
+          node --test deploy/office/backup-crypt.test.mjs
+          POSTGRES_PASSWORD=ci REDIS_PASSWORD=ci BETTER_AUTH_SECRET=ci GOOGLE_CLIENT_ID=ci GOOGLE_CLIENT_SECRET=ci \
+            docker compose -f deploy/office/compose.yml --env-file deploy/office/.env.example \
+            --profile tunnel --profile tools config --quiet
+          pwsh -NoProfile -Command '
+            $bad = 0
+            foreach ($f in Get-ChildItem deploy/office/*.ps1) {
+              $errors = $null
+              [System.Management.Automation.Language.Parser]::ParseFile($f.FullName, [ref]$null, [ref]$errors) | Out-Null
+              foreach ($e in $errors) { $bad++; Write-Host ("{0}:{1} {2}" -f $f.Name, $e.Extent.StartLineNumber, $e.Message) }
+            }
+            exit $bad'
 
   tests:
     name: Tests

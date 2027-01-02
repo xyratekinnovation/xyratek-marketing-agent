@@ -229,4 +229,29 @@ describe("sending", () => {
     expect(failed).toHaveLength(2);
     expect(JSON.stringify(failed)).not.toMatch(/refresh-token|priya@/);
   });
+
+  it("sends a test email to the mailbox itself only, once, and not while sending is paused", async () => {
+    gmail.fail = null;
+    await db
+      .update(schema.mailboxes)
+      .set({ status: "connected", testRequestedAt: at(30)() })
+      .where(eq(schema.mailboxes.id, mailboxId));
+    await db.update(schema.workspaces).set({ sendingPausedAt: T0 }).where(eq(schema.workspaces.id, workspaceId));
+    await sendSweep(db, gmail, opts(at(31)));
+    expect(gmail.sent).toEqual([]);
+    await db.update(schema.workspaces).set({ sendingPausedAt: null }).where(eq(schema.workspaces.id, workspaceId));
+
+    await sendSweep(db, gmail, opts(at(32)));
+    expect(gmail.sent).toHaveLength(1);
+    const raw = gmail.sent[0]!.raw;
+    expect(raw).toContain('From: "Kishore" <kishore@xyratek.example>');
+    expect(raw).toContain('To: "Kishore" <kishore@xyratek.example>');
+    expect(raw).toContain("Subject: Xyratek test email");
+    expect(raw).not.toMatch(/priya@/);
+    expect((await mailbox()).testSentAt?.toISOString()).toBe(at(32)().toISOString());
+
+    // Done: the next sweep goes back to normal work, and no second test goes out.
+    await sendSweep(db, gmail, opts(at(40)));
+    expect(gmail.sent.filter((x) => x.raw.includes("Xyratek test email"))).toHaveLength(1);
+  });
 });

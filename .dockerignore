@@ -11,3 +11,8 @@ apps/web/preview/dist
 !.env.example
 deploy/.env
 **/.DS_Store
+# The office PC's settings and backups (docs/office-pc.md)
+deploy/office/.env
+deploy/office/backups
+deploy/office/.env.*
+deploy/office/logs

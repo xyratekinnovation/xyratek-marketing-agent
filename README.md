@@ -72,7 +72,7 @@ xyratek-marketing-agent/
 │     ├─ src/lib/mock-data.ts Re-exports @xyratek/sample-data for screens not yet on the API
 │     └─ preview/             Single-file preview build (esbuild + hash-router shims)
 ├─ deploy/                    Production Docker images, server compose file, HTTPS, deploy script
-└─ docs/                      Local setup, database, API, sign-in, workers, CI, deploy
+└─ docs/                      Local setup, database, API, sign-in, workers, CI, deploy, office PC (go-live)
 ```
 
 ## Design tokens

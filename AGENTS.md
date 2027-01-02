@@ -18,6 +18,7 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 - `apps/workers`: background jobs on BullMQ (Valkey). See `docs/workers.md`; sending and its Google setup in `docs/sending.md`.
 - `packages/ai`: the model gateway. Every AI model call goes through it.
 - `deploy`: production Docker images, the server's Compose file, Caddy (HTTPS) and the deploy script. See `docs/deploy.md`.
+- `deploy/office`: running everything on the office PC (Windows, Docker Desktop): setup, update, start, encrypted nightly backups, restore, status. See `docs/office-pc.md`.
 
 ## Rules
 
@@ -35,4 +36,4 @@ Xyratek's AI marketing and business development platform. It finds D2C brands in
 12. **Errors go to Sentry through the shared scrubbing** in `@xyratek/config/sentry`. Never log or report prompts, message bodies, or a person's details; Sentry gets errors only, never performance traces with payloads.
 13. **Every `/v1` route sits behind `AuthGuard`,** and anything that changes data names its roles with `@Roles(...)`. Viewers never see contact details unmasked (`maskEmail` from `@xyratek/db`). Sign-in tables (`sessions`, `accounts`, `verifications`) are read only by the auth server and the `app_*` functions in migration 0003. See `docs/sign-in.md`.
 14. **Every page explains itself.** Each page's guide (purpose, steps, AI used, common problems, live or sample) lives in `apps/web/src/lib/guides.ts`; routines in `lib/handbook.ts`, words in `lib/glossary.ts`. When a PR changes a page or builds an AI task, update its guide in the same PR: drop "Not built yet" (`plannedIn`) and set `data: "live"` once real data shows. Model names come from `@xyratek/ai/catalog`, never typed by hand. Write for teammates who are not technical.
-15. **Nothing is sent except by the sender, after `checkGate()`.** Never send email from anywhere else, never skip or loosen the gate, and never store a mailbox token unencrypted (`encryptSecret` with `MAILBOX_TOKEN_KEY`). See `docs/sending.md`.
+15. **Nothing is sent except by the sender, after `checkGate()`.** The one exception is the test email a mailbox sends to its own address from Settings › Mailboxes (never to anyone else). Never send email from anywhere else, never skip or loosen the gate, and never store a mailbox token unencrypted (`encryptSecret` with `MAILBOX_TOKEN_KEY`). See `docs/sending.md`.
