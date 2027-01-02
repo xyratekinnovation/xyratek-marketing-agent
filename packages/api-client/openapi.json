@@ -75,7 +75,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"],
+              "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending", "replies"],
               "type": "string"
             }
           }
@@ -1690,6 +1690,166 @@
         "tags": ["mailboxes"]
       }
     },
+    "/v1/inbox": {
+      "get": {
+        "operationId": "inbox",
+        "parameters": [
+          {
+            "name": "show",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": ["to_sort", "interested", "later", "closed", "automatic", "all"],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replies, newest first",
+        "tags": ["inbox"]
+      }
+    },
+    "/v1/inbox/count": {
+      "get": {
+        "operationId": "inboxCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Replies waiting to be sorted",
+        "tags": ["inbox"]
+      }
+    },
+    "/v1/replies/{id}/sort": {
+      "post": {
+        "description": "Not interested closes the lead; opt out also puts the address on the do-not-contact list. A reply can be sorted again to correct it.",
+        "operationId": "sortReply",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SortBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SortResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sort a reply: interested, later, not interested, wrong person or opt out",
+        "tags": ["inbox"]
+      }
+    },
     "/v1/messages/{id}/approve": {
       "post": {
         "description": "It then waits for sending (PR 23) and the compliance gate; it is not sent at once.",
@@ -3080,7 +3240,7 @@
         "properties": {
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending", "replies"]
           },
           "lastRunAt": {
             "type": "string",
@@ -3181,7 +3341,7 @@
           },
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending", "replies"]
           },
           "brand": {
             "type": "string",
@@ -4546,6 +4706,152 @@
           }
         },
         "required": ["ok"]
+      },
+      "InboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["reply", "auto_reply", "bounce", "opt_out"]
+          },
+          "sortedAs": {
+            "type": "string",
+            "enum": ["interested", "later", "not_interested", "wrong_person", "opt_out"],
+            "nullable": true
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaignName": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": "string",
+            "nullable": true
+          },
+          "contactTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "fromEmail": {
+            "type": "string"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "bodyText": {
+            "type": "string",
+            "description": "What they wrote, without our quoted email."
+          },
+          "ourSubject": {
+            "type": "string",
+            "description": "Our email they answered."
+          },
+          "ourBody": {
+            "type": "string"
+          },
+          "ourStep": {
+            "type": "number",
+            "description": "Which email in the sequence: 0 is the first."
+          },
+          "threadId": {
+            "type": "string",
+            "description": "Gmail's thread id, to open the conversation in Gmail."
+          },
+          "mailbox": {
+            "type": "string",
+            "nullable": true,
+            "description": "The mailbox it arrived in."
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sortedByName": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "sortedAs",
+          "companyId",
+          "brand",
+          "campaignId",
+          "campaignName",
+          "contactName",
+          "contactTitle",
+          "fromEmail",
+          "subject",
+          "bodyText",
+          "ourSubject",
+          "ourBody",
+          "ourStep",
+          "threadId",
+          "mailbox",
+          "receivedAt",
+          "sortedByName"
+        ]
+      },
+      "InboxDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Newest first, up to 100.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxItemDto"
+            }
+          },
+          "toSort": {
+            "type": "number",
+            "description": "Replies waiting to be sorted."
+          }
+        },
+        "required": ["data", "toSort"]
+      },
+      "InboxCountDto": {
+        "type": "object",
+        "properties": {
+          "toSort": {
+            "type": "number",
+            "description": "Replies waiting to be sorted (for the menu badge)."
+          }
+        },
+        "required": ["toSort"]
+      },
+      "SortBody": {
+        "type": "object",
+        "properties": {
+          "as": {
+            "type": "string",
+            "enum": ["interested", "later", "not_interested", "wrong_person", "opt_out"]
+          }
+        },
+        "required": ["as"]
+      },
+      "SortResultDto": {
+        "type": "object",
+        "properties": {
+          "sortedAs": {
+            "type": "string",
+            "enum": ["interested", "later", "not_interested", "wrong_person", "opt_out"]
+          }
+        },
+        "required": ["sortedAs"]
       },
       "ApproveBody": {
         "type": "object",

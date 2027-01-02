@@ -440,6 +440,60 @@ export interface paths {
     patch: operations["updateMailbox"];
     trace?: never;
   };
+  "/v1/inbox": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Replies, newest first */
+    get: operations["inbox"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/inbox/count": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Replies waiting to be sorted */
+    get: operations["inboxCount"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/replies/{id}/sort": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sort a reply: interested, later, not interested, wrong person or opt out
+     * @description Not interested closes the lead; opt out also puts the address on the do-not-contact list. A reply can be sorted again to correct it.
+     */
+    post: operations["sortReply"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/messages/{id}/approve": {
     parameters: {
       query?: never;
@@ -868,7 +922,7 @@ export interface components {
     };
     AgentSummaryDto: {
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending" | "replies";
       /** Format: date-time */
       lastRunAt: string | null;
       /** @description Runs in the last 24 hours. */
@@ -907,7 +961,7 @@ export interface components {
       /** Format: date-time */
       at: string;
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending" | "replies";
       /** @description The brand worked on. */
       brand: string | null;
       /** Format: uuid */
@@ -1355,6 +1409,56 @@ export interface components {
     };
     MailboxOkDto: {
       ok: boolean;
+    };
+    InboxItemDto: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: "reply" | "auto_reply" | "bounce" | "opt_out";
+      /** @enum {string|null} */
+      sortedAs: "interested" | "later" | "not_interested" | "wrong_person" | "opt_out" | null;
+      /** Format: uuid */
+      companyId: string;
+      brand: string;
+      /** Format: uuid */
+      campaignId: string;
+      campaignName: string;
+      contactName: string | null;
+      contactTitle: string | null;
+      fromEmail: string;
+      subject: string;
+      /** @description What they wrote, without our quoted email. */
+      bodyText: string;
+      /** @description Our email they answered. */
+      ourSubject: string;
+      ourBody: string;
+      /** @description Which email in the sequence: 0 is the first. */
+      ourStep: number;
+      /** @description Gmail's thread id, to open the conversation in Gmail. */
+      threadId: string;
+      /** @description The mailbox it arrived in. */
+      mailbox: string | null;
+      /** Format: date-time */
+      receivedAt: string;
+      sortedByName: string | null;
+    };
+    InboxDto: {
+      /** @description Newest first, up to 100. */
+      data: components["schemas"]["InboxItemDto"][];
+      /** @description Replies waiting to be sorted. */
+      toSort: number;
+    };
+    InboxCountDto: {
+      /** @description Replies waiting to be sorted (for the menu badge). */
+      toSort: number;
+    };
+    SortBody: {
+      /** @enum {string} */
+      as: "interested" | "later" | "not_interested" | "wrong_person" | "opt_out";
+    };
+    SortResultDto: {
+      /** @enum {string} */
+      sortedAs: "interested" | "later" | "not_interested" | "wrong_person" | "opt_out";
     };
     ApproveBody: {
       /** @description Edited subject; leave out to keep it. */
@@ -1901,7 +2005,7 @@ export interface operations {
         before?: unknown;
         /** @description Only runs that need a look */
         problems?: "true" | "false";
-        agent?: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
+        agent?: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending" | "replies";
       };
       header?: never;
       path?: never;
@@ -3123,6 +3227,127 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["MailboxOkDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  inbox: {
+    parameters: {
+      query?: {
+        show?: "to_sort" | "interested" | "later" | "closed" | "automatic" | "all";
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboxDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  inboxCount: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InboxCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  sortReply: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SortBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SortResultDto"];
         };
       };
       401: {

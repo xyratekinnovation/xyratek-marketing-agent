@@ -4,7 +4,7 @@ import type { Schemas } from "@xyratek/api-client";
 import type { ModelRole } from "@xyratek/ai/catalog";
 import { agentRuns } from "@/lib/mock-data";
 
-export type AgentKey = "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
+export type AgentKey = "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending" | "replies";
 
 export interface AgentInfo {
   key: AgentKey | null;
@@ -58,6 +58,13 @@ export const AGENTS: AgentInfo[] = [
     name: "Sender",
     job: "Sends approved emails from the connected mailbox, one at a time, after the compliance gate passes each one.",
     when: "Every minute, in sending hours, a few minutes apart",
+    role: null,
+  },
+  {
+    key: "replies",
+    name: "Reply reader",
+    job: "Reads replies in our threads. Fixed rules handle bounces, out-of-office answers and opt-outs; people sort the rest.",
+    when: "Every 5 minutes",
     role: null,
   },
 
@@ -116,14 +123,16 @@ export function sampleConsole(query: RunsQuery, notice?: string): ConsoleData {
     }))
     .filter((r) => (!query.agent || r.agent === query.agent) && (!query.problems || r.problem));
   return {
-    agents: (["crawler", "research", "scoring", "strategist", "drafting", "sending"] as const).map((agent) => ({
-      agent,
-      lastRunAt: runs.find((r) => r.agent === agent)?.at ?? null,
-      runs24h: runs.filter((r) => r.agent === agent).length,
-      runs7d: runs.filter((r) => r.agent === agent).length,
-      problems7d: runs.filter((r) => r.agent === agent && r.problem).length,
-      lastProblem: runs.find((r) => r.agent === agent && r.problem)?.result ?? null,
-    })),
+    agents: (["crawler", "research", "scoring", "strategist", "drafting", "sending", "replies"] as const).map(
+      (agent) => ({
+        agent,
+        lastRunAt: runs.find((r) => r.agent === agent)?.at ?? null,
+        runs24h: runs.filter((r) => r.agent === agent).length,
+        runs7d: runs.filter((r) => r.agent === agent).length,
+        problems7d: runs.filter((r) => r.agent === agent && r.problem).length,
+        lastProblem: runs.find((r) => r.agent === agent && r.problem)?.result ?? null,
+      }),
+    ),
     spend: { monthUsd: 0, budgetUsd: 5, calls: 0, freeCalls: 0, refused: 0, byModel: [] },
     runs,
     next: null,

@@ -18,7 +18,7 @@ import { parseBody } from "../common/validate.js";
 import { DB } from "../database/database.module.js";
 import { env } from "../env.js";
 
-const AGENTS = ["crawler", "research", "scoring", "strategist", "drafting", "sending"] as const;
+const AGENTS = ["crawler", "research", "scoring", "strategist", "drafting", "sending", "replies"] as const;
 
 class AgentSummaryDto {
   @ApiProperty({ enum: AGENTS }) agent: (typeof AGENTS)[number];
@@ -107,6 +107,7 @@ const AGENT_NAMES: Record<string, string> = {
   strategist: "Strategist",
   drafting: "Drafting agent",
   sending: "Sender",
+  replies: "Reply reader",
 };
 
 /**

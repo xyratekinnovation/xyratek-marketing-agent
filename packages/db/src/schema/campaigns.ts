@@ -14,7 +14,16 @@ import {
 } from "drizzle-orm/pg-core";
 import { users, workspaces } from "./access.js";
 import { createdAt, id, updatedAt, workspaceIsolation } from "./common.js";
-import { campaignLeadStatus, campaignStatus, country, messageStatus, offer, tier } from "./enums.js";
+import {
+  campaignLeadStatus,
+  campaignStatus,
+  country,
+  messageStatus,
+  offer,
+  replyKind,
+  replySort,
+  tier,
+} from "./enums.js";
 import { icps } from "./offer.js";
 import { companies, contacts } from "./prospects.js";
 import { leads } from "./qualification.js";
@@ -128,6 +137,8 @@ export const mailboxes = pgTable(
     /** First emails this mailbox may send in 24 hours (the lower of this and SENDING_DAILY_LIMIT applies). */
     dailyLimit: integer("daily_limit").notNull().default(15),
     lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    /** Replies and bounces are read up to here (PR 24). */
+    inboxCheckedAt: timestamp("inbox_checked_at", { withTimezone: true }),
     /** The last problem in words; never a token or a message. */
     lastError: text("last_error"),
     connectedByUserId: uuid("connected_by_user_id").references(() => users.id, { onDelete: "set null" }),
@@ -227,6 +238,50 @@ export const countryApprovals = pgTable(
   },
   (t) => [
     uniqueIndex("country_approvals_workspace_country").on(t.workspaceId, t.country),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/**
+ * An email that came back in a thread we started: a reply, an out-of-office, a bounce or an opt-out. Only
+ * emails in our own threads are stored; the rest of the mailbox is never read into the app. The text may hold
+ * a person's details: it never goes to AI, the audit log or error reports.
+ */
+export const replies = pgTable(
+  "replies",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    /** Our email it answers. */
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+    mailboxId: uuid("mailbox_id").references(() => mailboxes.id, { onDelete: "set null" }),
+    /** Gmail's id for the incoming email; stops it being stored twice. */
+    providerMessageId: text("provider_message_id").notNull(),
+    providerThreadId: text("provider_thread_id").notNull(),
+    kind: replyKind("kind").notNull(),
+    fromEmail: text("from_email").notNull(),
+    subject: text("subject").notNull().default(""),
+    /** The new text only, without the quoted email, up to 20,000 characters. */
+    bodyText: text("body_text").notNull().default(""),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    /** How a person sorted it; null until then (bounces and auto-replies need no sorting). */
+    sortedAs: replySort("sorted_as"),
+    sortedByUserId: uuid("sorted_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    sortedAt: timestamp("sorted_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("replies_workspace_provider_message").on(t.workspaceId, t.providerMessageId),
+    index("replies_workspace_received").on(t.workspaceId, t.receivedAt),
+    index("replies_company").on(t.companyId),
     workspaceIsolation(t.workspaceId),
   ],
 ).enableRLS();

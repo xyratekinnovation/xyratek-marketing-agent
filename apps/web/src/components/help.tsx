@@ -78,7 +78,9 @@ export function GuideBadges({ guideKey, sample }: { guideKey: GuideKey; sample?:
   const g = GUIDES[guideKey];
   const forced = useContext(SampleOnly) || sample;
   const data = DATA_LABEL[forced && g.data !== "none" ? "sample" : g.data];
-  const models = [...new Set(g.ai.map((t) => describeRole(t.role)[0]!.name))];
+  // Only AI that is built counts: a planned task ("Not built yet") must not make the page claim it uses AI.
+  const models = [...new Set(g.ai.filter((t) => !t.plannedIn).map((t) => describeRole(t.role)[0]!.name))];
+  const plannedOnly = g.ai.length > 0 && models.length === 0;
   return (
     <>
       {data && (
@@ -94,7 +96,8 @@ export function GuideBadges({ guideKey, sample }: { guideKey: GuideKey; sample?:
         className="inline-flex items-center gap-1 rounded-md border border-line bg-panel px-2 py-1 text-[12px] font-semibold text-muted hover:text-ink"
         title="Which AI works on this page, and what it sees"
       >
-        <Sparkles size={13} aria-hidden /> {models.length ? `AI: ${models.join(", ")}` : "No AI on this page"}
+        <Sparkles size={13} aria-hidden />{" "}
+        {models.length ? `AI: ${models.join(", ")}` : plannedOnly ? "No AI yet (planned)" : "No AI on this page"}
       </a>
     </>
   );

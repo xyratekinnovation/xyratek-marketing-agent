@@ -99,6 +99,14 @@ export function describeAction(action: string, data: Data = {}): string {
       return data.step === 0 ? "First email sent" : `Email ${n(data.step) + 1} sent`;
     case "message.send_failed":
       return `Email not sent: ${String(data.reason ?? "the mailbox refused it")}`;
+    case "reply.received":
+      return "Reply received: the brand's emails stopped";
+    case "reply.opt_out":
+      return "Asked not to be emailed: address blocked, emails stopped";
+    case "message.bounced":
+      return "Email bounced: address marked not working, emails stopped";
+    case "reply.sorted":
+      return `Sorted a reply as ${SORT_WORDS[String(data.as)] ?? data.as}`;
     case "campaign.deleted":
       return "Deleted a draft campaign";
     case "seed.completed":
@@ -109,6 +117,14 @@ export function describeAction(action: string, data: Data = {}): string {
 }
 
 /** True when the entry records something that went wrong and may need a person. */
+const SORT_WORDS: Record<string, string> = {
+  interested: "interested",
+  later: "later",
+  not_interested: "not interested",
+  wrong_person: "wrong person",
+  opt_out: "opt out",
+};
+
 const COUNTRY_WORDS: Record<string, string> = { IN: "India", AE: "the UAE", GB: "the UK" };
 
 const REJECT_WORDS: Record<string, string> = {
@@ -136,4 +152,5 @@ export const AGENT_ACTIONS: Record<string, string[]> = {
   strategist: ["campaign.planned"],
   drafting: ["message.drafted"],
   sending: ["message.sent", "message.send_failed"],
+  replies: ["reply.received", "reply.opt_out", "message.bounced"],
 };

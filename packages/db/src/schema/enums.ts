@@ -46,3 +46,7 @@ export const messageStatus = pgEnum("message_status", [
   "sent",
   "bounced",
 ]);
+/** What kind of email came back, decided by fixed rules (no AI). */
+export const replyKind = pgEnum("reply_kind", ["reply", "auto_reply", "bounce", "opt_out"]);
+/** How a person sorted a reply in the Inbox. */
+export const replySort = pgEnum("reply_sort", ["interested", "later", "not_interested", "wrong_person", "opt_out"]);

@@ -165,6 +165,8 @@ export function judge(r: Row, dailyLimit: number, now: Date): GateResult {
   if (r.sent_at) block("already_sent", "Already sent.");
   else if (r.status !== "approved") block("not_approved", "Not approved by a person in the review queue.");
   if (r.cl_status === "removed") block("brand_removed", "The brand was taken out of the campaign.");
+  if (r.cl_status === "finished")
+    block("sequence_stopped", "The brand replied, bounced or asked to stop: its emails have stopped.");
 
   // The person.
   if (!r.contact_id || !r.email) block("no_contact", "Nobody to send it to.");

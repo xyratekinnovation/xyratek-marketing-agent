@@ -10,7 +10,8 @@ import { LeadsView } from "@/components/leads-view";
 import { CampaignsList } from "@/components/campaigns-list";
 import { NewCampaign } from "@/components/new-campaign";
 import { sampleCampaigns, sampleOptions } from "@/lib/campaigns";
-import Inbox from "@/app/(app)/inbox/page";
+import { InboxView } from "@/components/inbox-view";
+import { sampleInbox } from "@/lib/inbox";
 import Pipeline from "@/app/(app)/pipeline/page";
 import Content from "@/app/(app)/content/page";
 import Analytics from "@/app/(app)/analytics/page";
@@ -61,7 +62,7 @@ const PAGES: Record<string, () => React.ReactNode> = {
   "/leads": Leads,
   "/campaigns": () => <CampaignsList data={sampleCampaigns()} />,
   "/campaigns/new": () => <NewCampaign options={sampleOptions()} />,
-  "/inbox": Inbox,
+  "/inbox": () => <InboxView show="all" items={sampleInbox().data} toSort={sampleInbox().toSort} />,
   "/pipeline": Pipeline,
   "/content": Content,
   "/analytics": Analytics,
