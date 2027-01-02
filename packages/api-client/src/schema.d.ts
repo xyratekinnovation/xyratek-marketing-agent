@@ -1327,7 +1327,7 @@ export interface components {
     };
     MailboxesDto: {
       data: components["schemas"]["MailboxDto"][];
-      /** @description Google sign-in and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected. */
+      /** @description The mailbox Google client and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected. */
       canConnect: boolean;
       /** @description What is missing, in words, when canConnect is false. */
       missing: string | null;

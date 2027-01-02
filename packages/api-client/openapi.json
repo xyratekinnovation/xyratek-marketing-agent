@@ -4471,7 +4471,7 @@
           },
           "canConnect": {
             "type": "boolean",
-            "description": "Google sign-in and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected."
+            "description": "The mailbox Google client and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected."
           },
           "missing": {
             "type": "string",
