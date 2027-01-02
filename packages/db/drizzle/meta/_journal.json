@@ -85,6 +85,13 @@
       "when": 1798871866241,
       "tag": "0011_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798874900085,
+      "tag": "0012_mailbox_test",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,7 @@
 # Deploying (staging server)
 
+> Until a server is bought, everything runs on the office PC instead: see `docs/office-pc.md`.
+
 The whole platform runs on one server with Docker Compose: PostgreSQL, Valkey, the API, the workers, the dashboard, and Caddy in front for HTTPS. The plan is the Oracle Cloud Always Free Arm server; any Ubuntu server with 2 CPUs and 8 GB of memory or more works the same way.
 
 | File                           | What it is                                                                     |

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Body,
   Controller,
   Delete,
@@ -17,6 +18,7 @@ import {
 } from "@nestjs/common";
 import {
   ApiBody,
+  ApiConflictResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -53,6 +55,10 @@ class MailboxDto {
   @ApiProperty({ type: String, format: "date-time", nullable: true }) lastSentAt: string | null;
   @ApiProperty({ type: String, nullable: true }) lastError: string | null;
   @ApiProperty({ type: String, nullable: true }) connectedByName: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "A test email was asked for." })
+  testRequestedAt: string | null;
+  @ApiProperty({ type: String, format: "date-time", nullable: true, description: "The last test email went out." })
+  testSentAt: string | null;
   @ApiProperty({ format: "date-time" }) createdAt: string;
 }
 
@@ -148,6 +154,8 @@ export class MailboxesController {
           lastSentAt: m.lastSentAt?.toISOString() ?? null,
           lastError: m.lastError,
           connectedByName: byName,
+          testRequestedAt: m.testRequestedAt?.toISOString() ?? null,
+          testSentAt: m.testSentAt?.toISOString() ?? null,
           createdAt: m.createdAt.toISOString(),
         });
       }
@@ -242,6 +250,30 @@ export class MailboxesController {
         .returning({ id: schema.mailboxes.id });
       if (!done.length) throw new NotFoundException("That mailbox does not exist.");
       await audit(tx, caller, "mailbox.limit_changed", { dailyLimit });
+      return { ok: true };
+    });
+  }
+
+  @Post(":id/test")
+  @HttpCode(200)
+  @Roles("admin")
+  @ApiOperation({
+    operationId: "testMailbox",
+    summary: "Send a test email from the mailbox to itself (within a minute; never to anyone else)",
+  })
+  @ApiOkResponse({ type: MailboxOkDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({ type: ErrorResponse })
+  async test(@CurrentCaller() caller: Caller, @Param("id", ParseUUIDPipe) id: string): Promise<MailboxOkDto> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const [m] = await tx.select().from(schema.mailboxes).where(eq(schema.mailboxes.id, id));
+      if (!m) throw new NotFoundException("That mailbox does not exist.");
+      if (m.status !== "connected") throw new ConflictException("Reconnect the mailbox first.");
+      await tx
+        .update(schema.mailboxes)
+        .set({ testRequestedAt: new Date(), updatedAt: new Date() })
+        .where(eq(schema.mailboxes.id, id));
+      await audit(tx, caller, "mailbox.test_requested", {});
       return { ok: true };
     });
   }

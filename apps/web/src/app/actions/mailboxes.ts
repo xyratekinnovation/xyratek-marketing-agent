@@ -17,6 +17,12 @@ export async function setMailboxLimitAction(id: string, dailyLimit: number) {
   return r;
 }
 
+export async function testMailboxAction(id: string) {
+  const r = await mailboxesApi.test(id);
+  if (!r.error) revalidatePath("/settings");
+  return r;
+}
+
 export async function removeMailboxAction(id: string) {
   const r = await mailboxesApi.remove(id);
   if (!r.error) revalidatePath("/settings");

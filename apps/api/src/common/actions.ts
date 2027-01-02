@@ -96,6 +96,10 @@ export function describeAction(action: string, data: Data = {}): string {
       return "Connected a sending mailbox";
     case "mailbox.removed":
       return "Disconnected a sending mailbox";
+    case "mailbox.test_requested":
+      return "Asked for a test email from a mailbox to itself";
+    case "mailbox.test_sent":
+      return "Test email sent from a mailbox to itself";
     case "mailbox.limit_changed":
       return `Changed a mailbox's daily limit to ${n(data.dailyLimit)}`;
     case "message.sent":
@@ -154,6 +158,6 @@ export const AGENT_ACTIONS: Record<string, string[]> = {
   scoring: ["lead.scored"],
   strategist: ["campaign.planned"],
   drafting: ["message.drafted"],
-  sending: ["message.sent", "message.send_failed"],
+  sending: ["message.sent", "message.send_failed", "mailbox.test_sent"],
   replies: ["reply.received", "reply.opt_out", "message.bounced"],
 };

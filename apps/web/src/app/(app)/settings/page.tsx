@@ -1,5 +1,10 @@
 import { confirmCountryAction, withdrawCountryAction } from "@/app/actions/compliance";
-import { connectMailboxAction, removeMailboxAction, setMailboxLimitAction } from "@/app/actions/mailboxes";
+import {
+  connectMailboxAction,
+  removeMailboxAction,
+  testMailboxAction,
+  setMailboxLimitAction,
+} from "@/app/actions/mailboxes";
 import { AuditPanel } from "@/components/audit-panel";
 import { CountryRules } from "@/components/country-rules";
 import { MailboxesPanel } from "@/components/mailboxes-panel";
@@ -45,6 +50,7 @@ export default async function Settings({
             connect={connectMailboxAction}
             setLimit={setMailboxLimitAction}
             remove={removeMailboxAction}
+            test={testMailboxAction}
           />
         ) : undefined
       }

@@ -17,6 +17,8 @@ export interface InboxOptions {
   /** Messages looked at per mailbox per sweep. */
   maxPerSweep?: number;
   now?: () => Date;
+  /** Tests only: sweep just these workspaces (the live reader always sweeps every one). */
+  onlyWorkspaces?: string[];
 }
 
 type Mailbox = typeof schema.mailboxes.$inferSelect;
@@ -27,7 +29,10 @@ export async function inboxSweep(
   reader: MailReader,
   opts: InboxOptions,
 ): Promise<JobTypes["inbox-sweep"]["result"]> {
-  const workspaces = await db.select({ id: schema.workspaces.id }).from(schema.workspaces);
+  const workspaces = await db
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .where(opts.onlyWorkspaces ? inArray(schema.workspaces.id, opts.onlyWorkspaces) : undefined);
   const found = { reply: 0, auto_reply: 0, bounce: 0, opt_out: 0 };
   for (const { id: workspaceId } of workspaces) {
     const mailboxes = await withWorkspace(db, workspaceId, (tx) =>

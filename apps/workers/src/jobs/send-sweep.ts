@@ -25,6 +25,8 @@ export interface SendOptions {
   /** MAILBOX_TOKEN_KEY, to read the mailbox's refresh token. */
   tokenKey: string;
   now?: () => Date;
+  /** Tests only: sweep just these workspaces (the live sender always sweeps every one). */
+  onlyWorkspaces?: string[];
 }
 
 type Mailbox = typeof schema.mailboxes.$inferSelect;
@@ -34,14 +36,26 @@ export async function sendSweep(
   transport: MailTransport,
   opts: SendOptions,
 ): Promise<JobTypes["send-sweep"]["result"]> {
-  const workspaces = await db.select({ id: schema.workspaces.id }).from(schema.workspaces);
+  const workspaces = await db
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .where(opts.onlyWorkspaces ? inArray(schema.workspaces.id, opts.onlyWorkspaces) : undefined);
   let sent = 0;
   let checked = 0;
   for (const { id: workspaceId } of workspaces) {
     const mailboxes = await withWorkspace(db, workspaceId, (tx) =>
       tx.select().from(schema.mailboxes).where(eq(schema.mailboxes.status, "connected")),
     );
+    const [ws] = await db
+      .select({ paused: schema.workspaces.sendingPausedAt })
+      .from(schema.workspaces)
+      .where(eq(schema.workspaces.id, workspaceId));
     for (const mailbox of mailboxes) {
+      // A test email an admin asked for goes first, and that mailbox sends nothing else this minute.
+      if (mailbox.testRequestedAt && (!mailbox.testSentAt || mailbox.testSentAt < mailbox.testRequestedAt)) {
+        if (!ws?.paused && (await sendTest(db, transport, workspaceId, mailbox, opts))) sent++;
+        continue;
+      }
       const r = await sendOne(db, transport, workspaceId, mailbox, opts);
       checked += r.checked;
       if (r.sent) sent++;
@@ -222,6 +236,73 @@ async function sendOne(
     });
     return { sent: false, checked: claimed.checked };
   }
+}
+
+/**
+ * The test email from Settings › Mailboxes: from the mailbox to its own address, never to anyone else, so it
+ * needs no approval or gate (AGENTS.md rule 15). It proves Google access and sending work. Not sent while
+ * sending is paused.
+ */
+async function sendTest(
+  db: Database,
+  transport: MailTransport,
+  workspaceId: string,
+  mailbox: Mailbox,
+  opts: SendOptions,
+): Promise<boolean> {
+  const now = opts.now?.() ?? new Date();
+  const me = { name: mailbox.displayName, email: mailbox.email };
+  const raw = buildMime({
+    from: me,
+    to: me,
+    subject: "Xyratek test email",
+    body: [
+      `This is a test email from the Xyratek system, sent ${now.toUTCString()}.`,
+      "",
+      "It shows that this mailbox is connected and can send. It went only to this mailbox: no brand received anything.",
+      "You can delete it.",
+    ].join("\n"),
+    messageId: newMessageId(mailbox.email),
+    date: now,
+  });
+  try {
+    await transport.send({ refreshToken: decryptSecret(mailbox.refreshTokenEnc, opts.tokenKey), raw });
+  } catch (err) {
+    const words =
+      err instanceof MailboxAuthError
+        ? "The test email was not sent: the mailbox's Google access was removed or expired. Reconnect it."
+        : err instanceof SendRejected
+          ? `The test email was refused by Gmail: ${err.message}`
+          : "The test email could not reach Gmail yet; it is tried again within a minute.";
+    await withWorkspace(db, workspaceId, (tx) =>
+      tx
+        .update(schema.mailboxes)
+        .set({
+          lastError: words,
+          ...(err instanceof MailboxAuthError ? { status: "error" } : {}),
+          ...(err instanceof SendRejected ? { testRequestedAt: null } : {}),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.mailboxes.id, mailbox.id)),
+    );
+    return false;
+  }
+  await withWorkspace(db, workspaceId, async (tx) => {
+    await tx
+      .update(schema.mailboxes)
+      .set({ testSentAt: now, lastError: null, updatedAt: new Date() })
+      .where(eq(schema.mailboxes.id, mailbox.id));
+    await recordAudit(tx, {
+      workspaceId,
+      actorType: "agent",
+      actorId: "sending",
+      action: "mailbox.test_sent",
+      entityType: "mailbox",
+      entityId: mailbox.id,
+      data: {},
+    });
+  });
+  return true;
 }
 
 const audit = (

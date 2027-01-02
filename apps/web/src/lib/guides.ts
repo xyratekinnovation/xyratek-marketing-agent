@@ -496,6 +496,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Invite teammates with their Google account email and the right role.",
       "Remove people the day they leave.",
       "Mailboxes: an admin presses Connect Gmail and signs in as the sending address. Keep the daily limit at 15 or less while sending from xyratek.in.",
+      "After connecting, press Send a test email: it goes only to that mailbox itself, within a minute. If it arrives in the mailbox's inbox, sending works. No brand gets anything.",
       "Check the spending limits each month.",
       "Country rules: after the privacy review, an admin confirms each country, with a note saying who checked it. Nothing is sent to a country before that.",
       "The switch at the top of every page pauses all sending at once (admins and growth managers).",

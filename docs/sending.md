@@ -28,8 +28,8 @@ projects).
    - `https://www.googleapis.com/auth/gmail.readonly` (read replies and bounces, used from PR 24)
    - `openid`, `email` and `profile`. Save.
 5. **Create the client.** _Clients › Create client_, type _Web application_, name `sending`.
-   - Authorised redirect URI: `http://localhost:3000/mailboxes/callback`. Add your live address's
-     `/mailboxes/callback` too once the app runs on the office PC or a server (PR 25).
+   - Authorised redirect URI: `http://localhost:3000/mailboxes/callback` (development and the office PC). With the
+     Cloudflare Tunnel, add `https://app.xyratek.in/mailboxes/callback` too (`docs/office-pc.md`, step 9).
    - Create, then copy the _Client ID_ and _Client secret_.
 6. **Allow it in Workspace, if asked.** Gmail permissions are "restricted". If connecting later says the app is
    blocked, a Workspace admin opens https://admin.google.com › _Security › Access and data control › API
@@ -91,6 +91,10 @@ projects).
   never logged, returned by the API, or written to the audit log. Disconnecting asks Google to forget it.
 - After sending: the email is _Sent_ (with Gmail's ids), the brand is _in sequence_ in the campaign, the lead is
   _In sequence_, and the audit log says "First email sent".
+
+## The test email
+
+**Send a test email** in Settings › Mailboxes (admins) asks the sender for one email **from the mailbox to its own address**, never to anyone else. The sender sends it within a minute (not while sending is paused), and the panel says when it went. It needs no approval or gate because it reaches no brand; it is the only email that does not go through `checkGate()` (AGENTS.md rule 15). If Google refuses, the mailbox shows why.
 
 ## Replies, bounces and opt-outs
 

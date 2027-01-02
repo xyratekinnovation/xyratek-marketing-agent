@@ -13,3 +13,7 @@ next-env.d.ts
 !.vscode/extensions.json
 !.vscode/settings.json
 dist/
+
+# The office PC backups (encrypted, but still never in the repo)
+deploy/office/backups/
+deploy/office/logs/

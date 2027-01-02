@@ -135,6 +135,22 @@ describe("connecting a mailbox", () => {
     expect(JSON.stringify(list.body)).not.toContain("refresh");
   });
 
+  it("lets admins ask for a test email to the mailbox itself, only while it is connected", async () => {
+    const [row] = await people.db
+      .select()
+      .from(schema.mailboxes)
+      .where(eq(schema.mailboxes.workspaceId, people.workspaceId));
+    await api().post(`/v1/mailboxes/${row!.id}/test`).set(as(people.growthManager)).expect(403);
+    await api().post(`/v1/mailboxes/${row!.id}/test`).set(as(people.admin)).expect(200, { ok: true });
+    const list = await api().get("/v1/mailboxes").set(as(people.viewer)).expect(200);
+    expect(list.body.data[0].testRequestedAt).toEqual(expect.any(String));
+    expect(list.body.data[0].testSentAt).toBeNull();
+    await people.db.update(schema.mailboxes).set({ status: "error" }).where(eq(schema.mailboxes.id, row!.id));
+    const refused = await api().post(`/v1/mailboxes/${row!.id}/test`).set(as(people.admin)).expect(409);
+    expect(refused.body.error.message).toBe("Reconnect the mailbox first.");
+    await people.db.update(schema.mailboxes).set({ status: "connected" }).where(eq(schema.mailboxes.id, row!.id));
+  });
+
   it("lets admins change the limit (1 to 50) and disconnect, telling Google to forget it", async () => {
     const [row] = await people.db
       .select()

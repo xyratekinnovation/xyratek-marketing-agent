@@ -141,6 +141,9 @@ export const mailboxes = pgTable(
     inboxCheckedAt: timestamp("inbox_checked_at", { withTimezone: true }),
     /** The last problem in words; never a token or a message. */
     lastError: text("last_error"),
+    /** An admin asked for a test email to the mailbox itself (PR 25); the sender sends it within a minute. */
+    testRequestedAt: timestamp("test_requested_at", { withTimezone: true }),
+    testSentAt: timestamp("test_sent_at", { withTimezone: true }),
     connectedByUserId: uuid("connected_by_user_id").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

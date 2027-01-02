@@ -440,6 +440,23 @@ export interface paths {
     patch: operations["updateMailbox"];
     trace?: never;
   };
+  "/v1/mailboxes/{id}/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Send a test email from the mailbox to itself (within a minute; never to anyone else) */
+    post: operations["testMailbox"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/inbox": {
     parameters: {
       query?: never;
@@ -1376,6 +1393,16 @@ export interface components {
       lastSentAt: string | null;
       lastError: string | null;
       connectedByName: string | null;
+      /**
+       * Format: date-time
+       * @description A test email was asked for.
+       */
+      testRequestedAt: string | null;
+      /**
+       * Format: date-time
+       * @description The last test email went out.
+       */
+      testSentAt: string | null;
       /** Format: date-time */
       createdAt: string;
     };
@@ -3246,6 +3273,59 @@ export interface operations {
         };
       };
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  testMailbox: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxOkDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
         headers: {
           [name: string]: unknown;
         };
