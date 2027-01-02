@@ -67,6 +67,14 @@ export function describeAction(action: string, data: Data = {}): string {
       return String(data.model ?? "").startsWith("template")
         ? "First email drafted from the template"
         : `First email drafted by AI, based on ${plural(n(data.citations), "finding")}`;
+    case "message.approved":
+      return data.edited ? "Approved an email after editing it" : "Approved an email";
+    case "message.rejected":
+      return `Rejected an email: ${REJECT_WORDS[String(data.reason)] ?? "other reason"}`;
+    case "message.redraft_requested":
+      return "Asked for a new draft of an email";
+    case "message.reopened":
+      return "Moved an email back to review";
     case "campaign.deleted":
       return "Deleted a draft campaign";
     case "seed.completed":
@@ -77,6 +85,15 @@ export function describeAction(action: string, data: Data = {}): string {
 }
 
 /** True when the entry records something that went wrong and may need a person. */
+const REJECT_WORDS: Record<string, string> = {
+  wrong_facts: "facts wrong or unsupported",
+  wrong_person: "wrong person",
+  tone: "tone is off",
+  not_a_fit: "brand is not a fit",
+  do_not_contact: "do not contact this brand",
+  other: "other reason",
+};
+
 export function isProblem(action: string, data: Data = {}): boolean {
   return (
     (action === "company.crawled" && ["unreachable", "error"].includes(String(data.status))) ||

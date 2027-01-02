@@ -47,8 +47,8 @@ export function fillTemplate(template: string, v: FillValues): string {
  * Added by code under every first email, never written by AI: the sign-off and how to stop further emails.
  * The compliance gate (PR 22) checks it is there before anything is sent.
  */
-export const EMAIL_FOOTER =
-  "\n\n{sender_name}\nXyratek Innovation, Coimbatore\n\nNot relevant? Reply “no” and I won't write again.";
+export const OPT_OUT_LINE = "Not relevant? Reply “no” and I won't write again.";
+export const EMAIL_FOOTER = `\n\n{sender_name}\nXyratek Innovation, Coimbatore\n\n${OPT_OUT_LINE}`;
 
 /** Sender name for {sender_name} when the campaign's creator has no name on record. */
 export const DEFAULT_SENDER = "The Xyratek team";

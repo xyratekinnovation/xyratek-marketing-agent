@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   check,
   index,
   integer,
@@ -143,6 +144,15 @@ export const messages = pgTable(
     warnings: jsonb("warnings").$type<string[]>().notNull().default([]),
     /** "template-v1", or "drafts-v1+<model>" when AI wrote it. */
     model: text("model").notNull(),
+    /** Who approved or rejected it, and when. Nothing is sent without this (AGENTS.md rule 5). */
+    reviewedByUserId: uuid("reviewed_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Why it was rejected: wrong_facts, wrong_person, tone, not_a_fit, do_not_contact or other. */
+    reviewReason: text("review_reason"),
+    /** The reviewer's words. May name people: never sent to AI or written to the audit log. */
+    reviewNote: text("review_note"),
+    /** A person changed the subject or body before approving. */
+    edited: boolean("edited").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

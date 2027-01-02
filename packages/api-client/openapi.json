@@ -914,6 +914,391 @@
         "tags": ["campaigns"]
       }
     },
+    "/v1/review": {
+      "get": {
+        "operationId": "reviewQueue",
+        "parameters": [
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewQueueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Emails waiting for review, in contact order",
+        "tags": ["review"]
+      }
+    },
+    "/v1/review/count": {
+      "get": {
+        "operationId": "reviewCount",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "How many emails wait for review (for the menu badge)",
+        "tags": ["review"]
+      }
+    },
+    "/v1/messages/{id}/approve": {
+      "post": {
+        "description": "It then waits for sending (PR 23) and the compliance gate; it is not sent at once.",
+        "operationId": "approveMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Approve an email, optionally with an edited subject or body",
+        "tags": ["review"]
+      }
+    },
+    "/v1/messages/{id}/reject": {
+      "post": {
+        "description": "not_a_fit also takes the brand out of the campaign; do_not_contact also puts its domain on the do-not-contact list. The next brand in line gets drafted instead.",
+        "operationId": "rejectMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Reject an email with a reason",
+        "tags": ["review"]
+      }
+    },
+    "/v1/messages/{id}/redraft": {
+      "post": {
+        "operationId": "redraftMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Throw a draft away so the drafting agent writes a new one (within about two minutes)",
+        "tags": ["review"]
+      }
+    },
+    "/v1/messages/{id}/reopen": {
+      "post": {
+        "operationId": "reopenMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move an approved or rejected email back to review, if it has not been sent",
+        "tags": ["review"]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "HealthController_live",
@@ -2941,6 +3326,233 @@
           }
         },
         "required": ["companyIds", "action"]
+      },
+      "ReviewContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "title", "email"]
+      },
+      "ReviewCitationDto": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "sourceUrl": {
+            "type": "string"
+          }
+        },
+        "required": ["label", "sourceUrl"]
+      },
+      "ReviewCheckDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "label": {
+            "type": "string",
+            "description": "What was checked, in words."
+          }
+        },
+        "required": ["ok", "label"]
+      },
+      "ReviewItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "campaignName": {
+            "type": "string"
+          },
+          "offer": {
+            "type": "string",
+            "enum": ["configurator", "site3d", "automation"]
+          },
+          "step": {
+            "type": "number",
+            "description": "0 is the first email."
+          },
+          "stepGoal": {
+            "type": "string",
+            "description": "What this step is for."
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "category": {
+            "type": "string",
+            "nullable": true
+          },
+          "score": {
+            "type": "number"
+          },
+          "tier": {
+            "type": "string",
+            "enum": ["A", "B", "C"]
+          },
+          "angle": {
+            "type": "string",
+            "nullable": true,
+            "description": "The strategist's angle."
+          },
+          "contact": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReviewContactDto"
+              }
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCitationDto"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checks": {
+            "description": "Contact and compliance checks.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewCheckDto"
+            }
+          },
+          "model": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "campaignId",
+          "campaignName",
+          "offer",
+          "step",
+          "stepGoal",
+          "companyId",
+          "brand",
+          "domain",
+          "country",
+          "category",
+          "score",
+          "tier",
+          "angle",
+          "contact",
+          "subject",
+          "body",
+          "citations",
+          "warnings",
+          "checks",
+          "model",
+          "createdAt"
+        ]
+      },
+      "ReviewQueueDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "description": "Up to 50, in contact order.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "All emails waiting, across the filter."
+          }
+        },
+        "required": ["data", "total"]
+      },
+      "ReviewCountDto": {
+        "type": "object",
+        "properties": {
+          "waiting": {
+            "type": "number",
+            "description": "Emails waiting for review."
+          }
+        },
+        "required": ["waiting"]
+      },
+      "ApproveBody": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "description": "Edited subject; leave out to keep it."
+          },
+          "body": {
+            "type": "string",
+            "description": "Edited body; must keep the opt-out line."
+          }
+        }
+      },
+      "ReviewResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": ["status"]
+      },
+      "RejectBody": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": ["wrong_facts", "wrong_person", "tone", "not_a_fit", "do_not_contact", "other"]
+          },
+          "note": {
+            "type": "string",
+            "description": "Optional, up to 500 characters."
+          }
+        },
+        "required": ["reason"]
       },
       "HealthResponse": {
         "type": "object",

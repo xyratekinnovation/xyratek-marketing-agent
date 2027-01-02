@@ -27,6 +27,7 @@ import {
   sampleCampaigns,
   sampleOptions,
 } from "@/lib/campaigns";
+import { type RejectReason, type ReviewItem, sampleReview } from "@/lib/review";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
 
 const TIMEOUT_MS = 3000;
@@ -403,3 +404,50 @@ export async function loadCampaignMessages(id: string): Promise<CampaignMessage[
     return [];
   }
 }
+
+export type ReviewState = { items: ReviewItem[]; total: number; sample?: boolean; notice?: string };
+
+/** The review queue; sample drafts when the API cannot be reached. */
+export async function loadReviewQueue(campaignId?: string): Promise<ReviewState> {
+  const api = await client();
+  if (!api)
+    return { ...sampleReview(), sample: true, notice: "Showing sample drafts. Set NEXT_PUBLIC_API_URL in .env." };
+  try {
+    const { data, error } = await api.GET("/v1/review", {
+      params: { query: campaignId ? { campaignId } : {} },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (data) return { items: data.data, total: data.total };
+    return {
+      ...sampleReview(),
+      sample: true,
+      notice: `Showing sample drafts. The API answered: ${error?.error.message}`,
+    };
+  } catch {
+    return {
+      ...sampleReview(),
+      sample: true,
+      notice: `Showing sample drafts. The API at ${API_BASE} is not reachable.`,
+    };
+  }
+}
+
+/** Emails waiting for review, for the menu badge; null when unknown. */
+export async function loadReviewCount(): Promise<number | null> {
+  const api = await client();
+  if (!api) return null;
+  try {
+    const { data } = await api.GET("/v1/review/count", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return data?.waiting ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const reviewApi = {
+  approve: (id: string, body: { subject?: string; body?: string }) =>
+    act((api) => api.POST("/v1/messages/{id}/approve", { params: { path: { id } }, body })),
+  reject: (id: string, reason: RejectReason, note?: string) =>
+    act((api) => api.POST("/v1/messages/{id}/reject", { params: { path: { id } }, body: { reason, note } })),
+  redraft: (id: string) => act((api) => api.POST("/v1/messages/{id}/redraft", { params: { path: { id } } })),
+};

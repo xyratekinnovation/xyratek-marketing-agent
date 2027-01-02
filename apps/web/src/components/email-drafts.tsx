@@ -48,7 +48,7 @@ export function EmailDrafts({
       }
       action={
         c.draftsRequested && (
-          <Link href="/review" className="text-[13.5px] font-semibold text-teal-700 hover:underline">
+          <Link href={`/review?campaign=${c.id}`} className="text-[13.5px] font-semibold text-teal-700 hover:underline">
             Review queue
           </Link>
         )

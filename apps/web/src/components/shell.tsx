@@ -72,8 +72,11 @@ const NAV: {
   },
 ];
 
-function NavList({ onNavigate }: { onNavigate?: () => void }) {
+function NavList({ onNavigate, account }: { onNavigate?: () => void; account?: Account }) {
   const path = usePathname();
+  // Signed in: the real number waiting for review. In the preview: the sample drafts.
+  const countFor = (it: { href: string; count?: number }) =>
+    it.href === "/review" && account ? (account.reviewWaiting ?? undefined) : it.count;
   const isActive = (href: string) =>
     href === "/" || href === "/help" ? path === href : path === href || path.startsWith(href + "/");
   return (
@@ -98,14 +101,14 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
                   >
                     <Icon size={17} strokeWidth={2} className={active ? "text-white" : "text-teal-100/60"} />
                     <span className="flex-1">{it.label}</span>
-                    {it.count ? (
+                    {countFor(it) ? (
                       <span
                         className={cx(
                           "tabular rounded-md px-1.5 text-[12px] font-bold",
                           it.countTone === "amber" ? "bg-amber-600 text-white" : "bg-teal-500 text-white",
                         )}
                       >
-                        {it.count}
+                        {countFor(it)}
                       </span>
                     ) : null}
                   </Link>
@@ -152,7 +155,7 @@ export function Shell({
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-teal-900 lg:flex">
         <Brand />
-        <NavList />
+        <NavList account={account} />
         <div className="border-t border-white/10 px-6 py-4 text-[12.5px] text-teal-100/60">
           Xyratek Innovation Pvt Ltd, Coimbatore
         </div>
@@ -173,7 +176,7 @@ export function Shell({
                 <X size={18} />
               </button>
             </div>
-            <NavList onNavigate={() => setOpen(false)} />
+            <NavList account={account} onNavigate={() => setOpen(false)} />
           </aside>
         </div>
       )}
