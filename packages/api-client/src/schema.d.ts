@@ -243,7 +243,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Remove brands from a draft, or put them back */
+    /** Take brands out of a campaign (their emails stop), or put them back */
     post: operations["changeCampaignBrands"];
     delete?: never;
     options?: never;

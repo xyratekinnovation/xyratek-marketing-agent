@@ -6,7 +6,7 @@
 //   reply        the sequence stops, the lead is Replied, and it waits in the Inbox for a person to sort
 //   auto-reply   stored, nothing else changes: the sequence carries on
 import { decryptSecret, recordAudit, schema, withWorkspace, type Database, type Transaction } from "@xyratek/db";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { JobTypes } from "../queues.js";
 import { classify, messageIdsIn, newText } from "../replies/classify.js";
 import { parseGmail } from "../replies/gmail-message.js";
@@ -166,6 +166,12 @@ async function matchOurEmail(
   return byId ?? null;
 }
 
+const CANCELLED: Record<string, string> = {
+  reply: "Cancelled: the brand replied before this follow-up went out.",
+  bounce: "Cancelled: the first email bounced.",
+  opt_out: "Cancelled: the person asked us to stop.",
+};
+
 async function applyEffects(tx: Transaction, workspaceId: string, m: Message, kind: string) {
   if (kind === "auto_reply") return;
   const stop = () =>
@@ -175,6 +181,21 @@ async function applyEffects(tx: Transaction, workspaceId: string, m: Message, ki
       .where(eq(schema.campaignLeads.id, m.campaignLeadId))
       .returning({ leadId: schema.campaignLeads.leadId });
   const [cl] = await stop();
+  // Follow-ups not yet sent are cancelled, so nobody reviews or sends an email the brand no longer needs.
+  await tx
+    .update(schema.messages)
+    .set({
+      status: "skipped",
+      warnings: sql`${schema.messages.warnings} || ${JSON.stringify([CANCELLED[kind] ?? CANCELLED.reply])}::jsonb`,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(schema.messages.campaignLeadId, m.campaignLeadId),
+        isNull(schema.messages.sentAt),
+        inArray(schema.messages.status, ["drafted", "approved"]),
+      ),
+    );
   const lead = (status: "replied" | "closed") =>
     cl
       ? tx.update(schema.leads).set({ status, updatedAt: new Date() }).where(eq(schema.leads.id, cl.leadId))

@@ -700,7 +700,10 @@ export class CampaignsController {
   @Post(":id/brands")
   @HttpCode(200)
   @Roles(...EDITORS)
-  @ApiOperation({ operationId: "changeCampaignBrands", summary: "Remove brands from a draft, or put them back" })
+  @ApiOperation({
+    operationId: "changeCampaignBrands",
+    summary: "Take brands out of a campaign (their emails stop), or put them back",
+  })
   @ApiBody({ type: CampaignBrandsBody })
   @ApiOkResponse({ type: CampaignCountDto })
   @ApiNotFoundResponse({ type: ErrorResponse })
@@ -715,12 +718,24 @@ export class CampaignsController {
       await notFinished(tx, id);
       const updated = await tx
         .update(schema.campaignLeads)
-        .set({ status: action === "remove" ? "removed" : "planned", updatedAt: new Date() })
+        .set({
+          // Put back where it was: in its sequence if its first email went out, else waiting to be emailed.
+          status:
+            action === "remove"
+              ? "removed"
+              : sql`case when exists (
+                  select 1 from messages f
+                  where f.campaign_lead_id = ${schema.campaignLeads.id} and f.step = 0 and f.sent_at is not null
+                ) then 'in_sequence' else 'planned' end::campaign_lead_status`,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(schema.campaignLeads.campaignId, id),
             inArray(schema.campaignLeads.companyId, companyIds),
-            eq(schema.campaignLeads.status, action === "remove" ? "planned" : "removed"),
+            action === "remove"
+              ? inArray(schema.campaignLeads.status, ["planned", "in_sequence"])
+              : eq(schema.campaignLeads.status, "removed"),
           ),
         )
         .returning({ id: schema.campaignLeads.id });

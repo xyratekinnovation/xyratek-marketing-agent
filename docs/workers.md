@@ -61,7 +61,7 @@ The prompt and the check are in `apps/workers/src/strategist/plan.ts`; the defau
 
 ### The drafting agent (`agents` queue)
 
-When someone presses **Write first emails** on a campaign, `draft-sweep` (every 2 minutes) keeps about two days of first emails drafted: twice the campaign's daily limit waiting in Drafted or Approved, taking the next brands in contact order, up to `DRAFT_PER_SWEEP` per campaign per sweep. `draft-message` writes one.
+When someone presses **Write first emails** on a campaign, `draft-sweep` (every 2 minutes) keeps about two days of first emails drafted: twice the campaign's daily limit waiting in Drafted or Approved, taking the next brands in contact order, up to `DRAFT_PER_SWEEP` per campaign per sweep. `draft-message` writes one. The same sweep drafts follow-ups about a day before they are due, once the earlier emails have gone out (see `docs/sending.md`, "Follow-up emails").
 
 - **Who it goes to is chosen by code.** `pickContact()` in `packages/db/src/drafts.ts` takes someone we may email (a usable, unsuppressed email and a lawful basis), founders and owners first, then heads of marketing or e-commerce, then managers, verified emails first. A brand with nobody gets a `skipped` message that says why.
 - **The AI writes a template, never a letter to a person.** With an AI key, the `bulk` model (free Gemini, `dataClass: "public"`) gets the brand's name, category, platform, research summary and up to 8 findings (as F1…F8), the strategist's angle, the offer's pitch and proof points, and the step's goal. It writes the subject and body with `{first_name}` and `{brand}` and lists the findings it used. It is never told the reader's name, title or email (AGENTS.md rule 4).

@@ -64,9 +64,12 @@ export function describeAction(action: string, data: Data = {}): string {
       return "Asked the drafting agent to write first emails";
     case "message.drafted":
       if (data.status === "skipped") return "Email not written: no contact we may email";
-      return String(data.model ?? "").startsWith("template")
-        ? "First email drafted from the template"
-        : `First email drafted by AI, based on ${plural(n(data.citations), "finding")}`;
+      {
+        const which = n(data.step) > 0 ? `Follow-up (email ${n(data.step) + 1})` : "First email";
+        return String(data.model ?? "").startsWith("template")
+          ? `${which} drafted from the template`
+          : `${which} drafted by AI, based on ${plural(n(data.citations), "finding")}`;
+      }
     case "message.approved":
       return data.edited ? "Approved an email after editing it" : "Approved an email";
     case "message.rejected":
@@ -96,7 +99,7 @@ export function describeAction(action: string, data: Data = {}): string {
     case "mailbox.limit_changed":
       return `Changed a mailbox's daily limit to ${n(data.dailyLimit)}`;
     case "message.sent":
-      return data.step === 0 ? "First email sent" : `Email ${n(data.step) + 1} sent`;
+      return n(data.step) === 0 ? "First email sent" : `Follow-up sent (email ${n(data.step) + 1}), in the same thread`;
     case "message.send_failed":
       return `Email not sent: ${String(data.reason ?? "the mailbox refused it")}`;
     case "reply.received":

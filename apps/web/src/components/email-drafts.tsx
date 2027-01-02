@@ -43,7 +43,7 @@ export function EmailDrafts({
       pad={false}
       title={
         <span className="inline-flex items-center gap-2">
-          <Mail size={15} aria-hidden className="text-teal-700" /> First emails
+          <Mail size={15} aria-hidden className="text-teal-700" /> Emails
         </span>
       }
       action={
@@ -71,7 +71,7 @@ export function EmailDrafts({
         <>
           <div className="flex flex-wrap gap-x-6 gap-y-1 border-b border-line px-6 py-3.5 text-[13.5px]">
             <span>
-              <b className="tabular">{c.drafts.drafted}</b> waiting for review
+              First emails: <b className="tabular">{c.drafts.drafted}</b> waiting for review
             </span>
             {c.drafts.skipped > 0 && (
               <span className="text-bad">
@@ -103,14 +103,19 @@ export function EmailDrafts({
                 >
                   <span className="min-w-[160px] font-semibold">{m.brand}</span>
                   <span className="min-w-0 flex-1 truncate text-[14px]">
-                    {m.status === "skipped" ? m.warnings[0] : m.subject}
+                    {m.step > 0 && (
+                      <span className="mr-2 text-[12.5px] text-muted">Email {m.step + 1} (follow-up)</span>
+                    )}
+                    {m.status === "skipped" ? m.warnings.at(-1) : m.subject}
                   </span>
                   {m.warnings.length > 0 && m.status !== "skipped" && (
                     <span className="inline-flex items-center gap-1 text-[12.5px] text-amber-700">
                       <AlertTriangle size={13} aria-hidden /> {m.warnings.length} to check
                     </span>
                   )}
-                  <Badge tone={STATUS[m.status].tone}>{STATUS[m.status].words}</Badge>
+                  <Badge tone={STATUS[m.status].tone}>
+                    {m.status === "skipped" && m.step > 0 ? "Cancelled" : STATUS[m.status].words}
+                  </Badge>
                 </button>
                 {open === m.id && m.status !== "skipped" && (
                   <div className="grid gap-5 px-6 pb-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
