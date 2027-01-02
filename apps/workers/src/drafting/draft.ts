@@ -149,6 +149,14 @@ const GAP = /^(no |not |none|missing|without|breaks a rule|lacks?\b)/i;
  * How good a finding is to open with: something about the brand's products ("455 products, about 11 variants
  * each", "Sofas in 14 fabrics") beats a fact about its tools ("Runs on Shopify").
  */
+/** The finding to lead with: the best-ranked one that is not a gap. Also used by the strategist's rules plan. */
+export function bestOpener<T extends { label: string }>(findings: T[]): T | undefined {
+  return findings
+    .filter((x) => !GAP.test(x.label))
+    .map((x, i) => ({ x, rank: openerRank(x.label), i }))
+    .sort((a, b) => b.rank - a.rank || a.i - b.i)[0]?.x;
+}
+
 function openerRank(label: string): number {
   let rank = 0;
   if (/\d/.test(label)) rank += 2;
@@ -178,10 +186,7 @@ const OFFER_LINES: Record<string, string> = {
  */
 export function templateDraft(d: DraftInput, offer: string): Draft {
   // Open with something the brand has, not something it lacks: "No 3D viewer" is a reason for us, not a compliment.
-  const f = d.findings
-    .filter((x) => !GAP.test(x.label))
-    .map((x, i) => ({ x, rank: openerRank(x.label), i }))
-    .sort((a, b) => b.rank - a.rank || a.i - b.i)[0]?.x;
+  const f = bestOpener(d.findings);
   const opener = f
     ? `I was looking at the {brand} store and noticed this: ${f.label.replace(/\.$/, "")}.`
     : `I came across {brand} while looking at ${d.category ? `${d.category.toLowerCase()} ` : ""}brands selling online.`;

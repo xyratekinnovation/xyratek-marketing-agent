@@ -10,6 +10,7 @@ export type CampaignBrand = Schemas["CampaignBrandDto"];
 export type CampaignStep = Schemas["CampaignStepDto"];
 export type CampaignOptions = Schemas["CampaignOptionsDto"];
 export type CampaignMessage = Schemas["CampaignMessageDto"];
+export type CampaignGate = Schemas["CampaignGateDto"];
 export type AudiencePreview = Schemas["CampaignPreviewDto"];
 export type AudienceSettings = Schemas["CampaignAudienceBody"] & {
   offer: Offer;

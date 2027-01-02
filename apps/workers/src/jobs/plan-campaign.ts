@@ -5,6 +5,7 @@
 import { ModelCallRefused, type ModelGateway } from "@xyratek/ai";
 import { DEFAULT_STEPS, recordAudit, schema, withWorkspace, type Database } from "@xyratek/db";
 import { and, arrayContains, asc, desc, eq, inArray } from "drizzle-orm";
+import { bestOpener } from "../drafting/draft.js";
 import type { JobTypes } from "../queues.js";
 import { rulesInWords } from "../scoring/rules.js";
 import { type BrandForPlan, buildPlanPrompt, checkPlan, rulesPlan } from "../strategist/plan.js";
@@ -89,7 +90,8 @@ export async function planCampaign(
         .find((r) => r.leadId === p.leadId)
         ?.reasons.map((x) => x.text)
         .find((t) => !GENERIC_REASON.test(t));
-      const finding = findings.find((f) => f.companyId === p.companyId)?.label;
+      // Never lead with a gap ("No 3D viewer") or a tool fact ("Runs on Shopify"): same rule as the email template.
+      const finding = bestOpener(findings.filter((f) => f.companyId === p.companyId))?.label;
       angle.set(p.leadId, reason ?? (finding ? `Lead with: ${finding}` : null));
     }
     return { campaign, service, icp, planned, reasons: angle };

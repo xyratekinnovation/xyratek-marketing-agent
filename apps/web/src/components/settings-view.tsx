@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Badge, Button, Field, PageHeader, Panel, cx, inputCls } from "@/components/ui";
-import { countryRules, mailboxes } from "@/lib/mock-data";
+import { countryRules as sampleCountryRules, mailboxes } from "@/lib/mock-data";
 
 const TABS = ["Team and roles", "Mailboxes", "Country rules", "Do-not-contact list", "Budgets", "Audit log"] as const;
 type Tab = (typeof TABS)[number];
@@ -21,9 +21,18 @@ const AUDIT = [
   ["2026-12-08 09:40", "System", "Added amelia@wrenandwool.example to do-not-contact list after opt-out reply"],
 ];
 
-/** The Settings screen. Team and roles and the Audit log are live (passed in); the other tabs are still sample data. */
+/** The Settings screen. Team and roles, Country rules and the Audit log are live (passed in); the other tabs are still sample data. */
 /** audit: the live audit log; left out in the preview, where sample entries show. */
-export function SettingsView({ team, audit }: { team: ReactNode; audit?: ReactNode }) {
+export function SettingsView({
+  team,
+  audit,
+  countryRules,
+}: {
+  team: ReactNode;
+  audit?: ReactNode;
+  /** The live country rules; left out in the preview, where sample rules show. */
+  countryRules?: ReactNode;
+}) {
   const [tab, setTab] = useState<Tab>("Team and roles");
   return (
     <>
@@ -87,7 +96,8 @@ export function SettingsView({ team, audit }: { team: ReactNode; audit?: ReactNo
         </Panel>
       )}
 
-      {tab === "Country rules" && (
+      {tab === "Country rules" && countryRules}
+      {tab === "Country rules" && !countryRules && (
         <Panel pad={false} title="Rules the compliance gate applies before every send">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[820px] text-[14px]">
@@ -101,7 +111,7 @@ export function SettingsView({ team, audit }: { team: ReactNode; audit?: ReactNo
                 </tr>
               </thead>
               <tbody>
-                {countryRules.map((r) => (
+                {sampleCountryRules.map((r) => (
                   <tr key={r.country} className="border-t border-line align-top">
                     <td className="px-5 py-3 font-semibold">{r.country}</td>
                     <td className="px-3 py-3">{r.law}</td>

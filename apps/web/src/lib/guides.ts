@@ -308,6 +308,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Press Refresh audience after new brands are scored; Ask again for a new plan.",
       "Press Write first emails. The drafting agent writes about two days of first emails and keeps that many ready.",
       "Open each email to read it, see the findings it is based on, and anything to check. Approving happens in the Review queue; nothing is sent from this page.",
+      "Send checks shows what the compliance gate says about approved emails: ready, waiting (for example the campaign is not started or the country not confirmed) or blocked, with the reasons.",
     ],
     ai: [
       {
@@ -470,11 +471,14 @@ export const GUIDES: Record<GuideKey, Guide> = {
       "Invite teammates with their Google account email and the right role.",
       "Remove people the day they leave.",
       "Check the spending limits each month.",
+      "Country rules: after the privacy review, an admin confirms each country, with a note saying who checked it. Nothing is sent to a country before that.",
+      "The switch at the top of every page pauses all sending at once (admins and growth managers).",
       "Use the audit log to see who changed what.",
     ],
     ai: [],
     noAi: "No AI on this page.",
     data: "partly",
-    liveNote: "Team and roles and the Audit log are live; the other sections still show sample data.",
+    liveNote:
+      "Team and roles, Country rules and the Audit log are live; Mailboxes, the do-not-contact list and Budgets still show sample data.",
   },
 };

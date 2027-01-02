@@ -17,6 +17,7 @@ export const env = createEnv({
     // Browser origins allowed to call the API, comma-separated.
     // The monthly AI spend limit per workspace (the workers enforce it); shown in the agent console.
     MODEL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
+    SENDING_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(15),
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000")
@@ -45,6 +46,7 @@ export const env = createEnv({
     API_PORT: process.env.API_PORT,
     DATABASE_URL: process.env.DATABASE_URL,
     MODEL_MONTHLY_BUDGET_USD: process.env.MODEL_MONTHLY_BUDGET_USD,
+    SENDING_DAILY_LIMIT: process.env.SENDING_DAILY_LIMIT,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
     LOG_LEVEL: process.env.LOG_LEVEL,
     AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS || undefined,
