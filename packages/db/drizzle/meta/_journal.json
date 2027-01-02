@@ -71,6 +71,13 @@
       "when": 1798868661215,
       "tag": "0009_gate",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798869987731,
+      "tag": "0010_mailboxes",
+      "breakpoints": true
     }
   ]
 }

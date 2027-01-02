@@ -11,6 +11,8 @@ export const QUEUES = {
   crawl: "crawl",
   /** Agents working on public data: research, scoring, the campaign strategist and drafting. */
   agents: "agents",
+  /** Sending approved emails through each connected mailbox, one at a time. */
+  sending: "sending",
 } as const;
 
 export interface JobTypes {
@@ -70,6 +72,11 @@ export interface JobTypes {
   "draft-sweep": {
     data: Record<string, never>;
     result: { queued: number };
+  };
+  /** Runs every minute: sends at most one approved email per mailbox that passes the compliance gate. */
+  "send-sweep": {
+    data: Record<string, never>;
+    result: { sent: number; checked: number };
   };
   /** Runs every minute and queues campaigns whose plan was asked for. */
   "plan-sweep": {

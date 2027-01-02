@@ -6,7 +6,9 @@ import {
   campaignBrandsAction,
   deleteCampaignAction,
   refreshAudienceAction,
+  pauseCampaignAction,
   requestDraftsAction,
+  startCampaignAction,
   requestPlanAction,
   updateCampaignAction,
 } from "../actions";
@@ -35,6 +37,8 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
       gate={gate}
       editor={{
         requestDrafts: requestDraftsAction,
+        start: startCampaignAction,
+        pause: pauseCampaignAction,
         update: updateCampaignAction,
         refresh: refreshAudienceAction,
         requestPlan: requestPlanAction,

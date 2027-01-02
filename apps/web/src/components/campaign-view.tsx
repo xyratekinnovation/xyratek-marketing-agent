@@ -30,6 +30,8 @@ export interface CampaignEditor {
   refresh: (id: string) => Result;
   requestPlan: (id: string) => Result;
   requestDrafts: (id: string) => Result;
+  start: (id: string) => Result;
+  pause: (id: string) => Result;
   brands: (id: string, companyIds: string[], action: "remove" | "restore") => Result;
   remove: (id: string) => Result;
 }
@@ -55,7 +57,9 @@ export function CampaignView({
 }) {
   const router = useRouter();
   const account = useAccount();
-  const canEdit = c.status === "draft" && can(account?.role, "edit_targeting");
+  const canRun = c.status !== "completed" && can(account?.role, "edit_targeting");
+  const canEdit = c.status === "draft" && canRun;
+  const [confirmStart, setConfirmStart] = useState(false);
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ tone: "ok" | "bad"; text: string }>();
   const [editing, setEditing] = useState(false);
@@ -100,17 +104,53 @@ export function CampaignView({
       <PageHeader
         guide="campaign"
         title={c.name}
-        description="A draft: check the strategist's plan, the sequence and who is on the list, then write the first emails. Every email waits for review; nothing is sent from here."
+        description="Check the strategist's plan, the sequence and who is on the list, write the first emails, and start the campaign. Every email waits for review, then passes the compliance gate before it is sent."
         actions={
-          canEdit && (
+          (canEdit || canRun) && (
             <>
-              <Button
-                disabled={pending}
-                onClick={() => run(() => editor.refresh(c.id), "Audience chosen again with today's scores.")}
-              >
-                <RefreshCw size={15} aria-hidden /> Refresh audience
-              </Button>
-              {confirmDelete ? (
+              {canRun && c.status === "active" && (
+                <Button
+                  disabled={pending}
+                  onClick={() => run(() => editor.pause(c.id), "Paused. Nothing more goes out from this campaign.")}
+                >
+                  Pause campaign
+                </Button>
+              )}
+              {canRun &&
+                c.status !== "active" &&
+                (confirmStart ? (
+                  <>
+                    <Button
+                      variant="primary"
+                      disabled={pending}
+                      onClick={() =>
+                        run(
+                          () => editor.start(c.id),
+                          "Started. Approved emails go out one at a time, each after the compliance gate passes.",
+                          () => setConfirmStart(false),
+                        )
+                      }
+                    >
+                      Yes, start sending
+                    </Button>
+                    <Button variant="ghost" onClick={() => setConfirmStart(false)}>
+                      Not yet
+                    </Button>
+                  </>
+                ) : (
+                  <Button variant="primary" disabled={pending} onClick={() => setConfirmStart(true)}>
+                    {c.status === "paused" ? "Resume campaign" : "Start campaign"}
+                  </Button>
+                ))}
+              {canEdit && (
+                <Button
+                  disabled={pending}
+                  onClick={() => run(() => editor.refresh(c.id), "Audience chosen again with today's scores.")}
+                >
+                  <RefreshCw size={15} aria-hidden /> Refresh audience
+                </Button>
+              )}
+              {!canEdit ? null : confirmDelete ? (
                 <>
                   <Button
                     variant="danger"
@@ -321,7 +361,7 @@ export function CampaignView({
         campaign={c}
         messages={messages}
         drafting={drafting}
-        canEdit={canEdit}
+        canEdit={canRun}
         pending={pending}
         onRequest={() =>
           run(
@@ -337,7 +377,7 @@ export function CampaignView({
         pad={false}
         title={`Who is on the list (${planned.length})`}
         action={
-          canEdit && (
+          canRun && (
             <span className="flex gap-2">
               <Button
                 size="sm"
@@ -375,12 +415,12 @@ export function CampaignView({
           <table className="w-full min-w-[760px] text-[14px]">
             <thead>
               <tr className="text-left text-[12.5px] text-muted">
-                {canEdit && (
+                {canRun && (
                   <th className="w-10 px-4 py-3">
                     <span className="sr-only">Select</span>
                   </th>
                 )}
-                <th className={cx("py-3 font-semibold", canEdit ? "px-2" : "px-5")}>#</th>
+                <th className={cx("py-3 font-semibold", canRun ? "px-2" : "px-5")}>#</th>
                 <th className="px-3 py-3 font-semibold">Brand</th>
                 <th className="px-3 py-3 font-semibold">Fit</th>
                 <th className="px-3 py-3 font-semibold">What to lead with</th>
@@ -392,7 +432,7 @@ export function CampaignView({
                   key={b.companyId}
                   className={cx("border-t border-line align-top", b.status === "removed" && "text-faint")}
                 >
-                  {canEdit && (
+                  {canRun && (
                     <td className="px-4 py-3">
                       <input
                         type="checkbox"
@@ -403,7 +443,7 @@ export function CampaignView({
                       />
                     </td>
                   )}
-                  <td className={cx("tabular py-3", canEdit ? "px-2" : "px-5")}>
+                  <td className={cx("tabular py-3", canRun ? "px-2" : "px-5")}>
                     {b.status === "removed" ? "–" : planned.indexOf(b) + 1}
                   </td>
                   <td className="px-3 py-3">

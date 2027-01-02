@@ -163,6 +163,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/campaigns/{id}/start": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start (or resume) a campaign: approved emails may go out, each one through the compliance gate */
+    post: operations["startCampaign"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause a running campaign: nothing more goes out from it */
+    post: operations["pauseCampaign"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/campaigns/{id}/drafts": {
     parameters: {
       query?: never;
@@ -335,6 +369,75 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/mailboxes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Connected mailboxes and whether one can be connected */
+    get: operations["listMailboxes"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/mailboxes/connect-url": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** The Google sign-in link that connects a mailbox */
+    post: operations["mailboxConnectUrl"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/mailboxes/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Finish connecting: exchange Google's code and store the mailbox */
+    post: operations["completeMailboxConnect"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/mailboxes/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Disconnect a mailbox and ask Google to forget the access */
+    delete: operations["removeMailbox"];
+    options?: never;
+    head?: never;
+    /** Change a mailbox's daily limit */
+    patch: operations["updateMailbox"];
     trace?: never;
   };
   "/v1/messages/{id}/approve": {
@@ -765,7 +868,7 @@ export interface components {
     };
     AgentSummaryDto: {
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
       /** Format: date-time */
       lastRunAt: string | null;
       /** @description Runs in the last 24 hours. */
@@ -804,7 +907,7 @@ export interface components {
       /** Format: date-time */
       at: string;
       /** @enum {string} */
-      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting";
+      agent: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
       /** @description The brand worked on. */
       brand: string | null;
       /** Format: uuid */
@@ -1203,6 +1306,55 @@ export interface components {
       reasons: components["schemas"]["GateReasonCountDto"][];
       /** @description Each approved, unsent email. */
       items: components["schemas"]["GateItemDto"][];
+    };
+    MailboxDto: {
+      /** Format: uuid */
+      id: string;
+      email: string;
+      displayName: string;
+      /** @enum {string} */
+      status: "connected" | "error";
+      /** @description First emails a day from this mailbox. */
+      dailyLimit: number;
+      /** @description First emails sent in the last 24 hours. */
+      sent24h: number;
+      /** Format: date-time */
+      lastSentAt: string | null;
+      lastError: string | null;
+      connectedByName: string | null;
+      /** Format: date-time */
+      createdAt: string;
+    };
+    MailboxesDto: {
+      data: components["schemas"]["MailboxDto"][];
+      /** @description The mailbox Google client and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected. */
+      canConnect: boolean;
+      /** @description What is missing, in words, when canConnect is false. */
+      missing: string | null;
+      /** @description SENDING_DAILY_LIMIT: no mailbox sends more than this. */
+      workspaceLimit: number;
+    };
+    ConnectUrlBody: {
+      /** @description Where Google sends the person back: the web app's /mailboxes/callback. */
+      redirectUri: string;
+    };
+    ConnectUrlDto: {
+      url: string;
+    };
+    CompleteBody: {
+      code: string;
+      state: string;
+      redirectUri: string;
+    };
+    ConnectedDto: {
+      email: string;
+    };
+    MailboxPatchBody: {
+      /** @description 1 to 50 first emails a day. */
+      dailyLimit: number;
+    };
+    MailboxOkDto: {
+      ok: boolean;
     };
     ApproveBody: {
       /** @description Edited subject; leave out to keep it. */
@@ -1749,7 +1901,7 @@ export interface operations {
         before?: unknown;
         /** @description Only runs that need a look */
         problems?: "true" | "false";
-        agent?: "crawler" | "research" | "scoring" | "strategist" | "drafting";
+        agent?: "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
       };
       header?: never;
       path?: never;
@@ -2231,6 +2383,112 @@ export interface operations {
       };
     };
   };
+  startCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  pauseCampaign: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignCountDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
   requestCampaignDrafts: {
     parameters: {
       query?: never;
@@ -2658,6 +2916,213 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CampaignGateDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  listMailboxes: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxesDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  mailboxConnectUrl: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConnectUrlBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectUrlDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  completeMailboxConnect: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CompleteBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConnectedDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  removeMailbox: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxOkDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  updateMailbox: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["MailboxPatchBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MailboxOkDto"];
         };
       };
       401: {

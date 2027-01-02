@@ -73,6 +73,7 @@ describe("the compliance gate", () => {
     [{ paused: true }, "paused"],
     [{ country_confirmed: false }, "country_not_confirmed"],
     [{ campaign_status: "draft" }, "campaign_not_started"],
+    [{ campaign_status: "paused" }, "campaign_paused"],
     [{ campaign_sent_24h: 15 }, "campaign_daily_cap"],
     [{ workspace_sent_24h: 15 }, "daily_limit"],
   ] as const)("waits when %j (%s)", (o, code) => {

@@ -7,6 +7,7 @@ export * from "./audience.js";
 export * from "./campaign-steps.js";
 export * from "./drafts.js";
 export * from "./gate.js";
+export * from "./secrets.js";
 export * as schema from "./schema/index.js";
 export type { IcpRules } from "./schema/offer.js";
 export type { ScoreReason } from "./schema/qualification.js";

@@ -46,6 +46,22 @@ export const env = createEnv({
     // Lead scoring: brands scored per sweep (every 10 minutes). Works without AI (rules only).
     SCORE_PER_SWEEP: z.coerce.number().int().min(0).max(500).default(20),
     DRAFT_PER_SWEEP: z.coerce.number().int().min(0).max(100).default(30),
+    // Sending (PR 23). Off unless GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and MAILBOX_TOKEN_KEY are set.
+    SENDING_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
+    // First emails the workspace (and each mailbox) may send in 24 hours.
+    SENDING_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(15),
+    // Minutes between two emails from the same mailbox.
+    SEND_GAP_MINUTES: z.coerce.number().int().min(1).max(120).default(4),
+    // The mailbox OAuth client (see docs/sending.md), to refresh each mailbox's access.
+    GMAIL_CLIENT_ID: z.string().min(10).optional(),
+    GMAIL_CLIENT_SECRET: z.string().min(10).optional(),
+    MAILBOX_TOKEN_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 random bytes, base64 encoded")
+      .optional(),
     // Until sign-in (PR 8), jobs started from the command line act on this workspace (default: the seeded sample).
     DEV_WORKSPACE_ID: z.uuid().optional(),
     // Sentry error reports. Off unless set. One DSN serves the web app, API and workers.
@@ -74,6 +90,12 @@ export const env = createEnv({
     RESEARCH_PER_SWEEP: process.env.RESEARCH_PER_SWEEP || undefined,
     SCORE_PER_SWEEP: process.env.SCORE_PER_SWEEP || undefined,
     DRAFT_PER_SWEEP: process.env.DRAFT_PER_SWEEP || undefined,
+    SENDING_ENABLED: process.env.SENDING_ENABLED || undefined,
+    SENDING_DAILY_LIMIT: process.env.SENDING_DAILY_LIMIT || undefined,
+    SEND_GAP_MINUTES: process.env.SEND_GAP_MINUTES || undefined,
+    GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID || undefined,
+    GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET || undefined,
+    MAILBOX_TOKEN_KEY: process.env.MAILBOX_TOKEN_KEY || undefined,
     DEV_WORKSPACE_ID: process.env.DEV_WORKSPACE_ID || undefined,
     SENTRY_DSN: process.env.SENTRY_DSN || undefined,
     SENTRY_ENVIRONMENT: process.env.SENTRY_ENVIRONMENT || undefined,

@@ -83,6 +83,22 @@ export function describeAction(action: string, data: Data = {}): string {
       return `Confirmed the sending rules for ${COUNTRY_WORDS[String(data.country)] ?? data.country}`;
     case "compliance.country_withdrawn":
       return `Withdrew the sending rules for ${COUNTRY_WORDS[String(data.country)] ?? data.country}: sending there stops`;
+    case "campaign.started":
+      return "Started a campaign";
+    case "campaign.resumed":
+      return "Resumed a campaign";
+    case "campaign.paused":
+      return "Paused a campaign";
+    case "mailbox.connected":
+      return "Connected a sending mailbox";
+    case "mailbox.removed":
+      return "Disconnected a sending mailbox";
+    case "mailbox.limit_changed":
+      return `Changed a mailbox's daily limit to ${n(data.dailyLimit)}`;
+    case "message.sent":
+      return data.step === 0 ? "First email sent" : `Email ${n(data.step) + 1} sent`;
+    case "message.send_failed":
+      return `Email not sent: ${String(data.reason ?? "the mailbox refused it")}`;
     case "campaign.deleted":
       return "Deleted a draft campaign";
     case "seed.completed":
@@ -108,7 +124,8 @@ export function isProblem(action: string, data: Data = {}): boolean {
   return (
     (action === "company.crawled" && ["unreachable", "error"].includes(String(data.status))) ||
     (action === "company.researched" && ["refused", "error"].includes(String(data.status))) ||
-    (action === "message.drafted" && data.status === "skipped")
+    (action === "message.drafted" && data.status === "skipped") ||
+    action === "message.send_failed"
   );
 }
 
@@ -118,4 +135,5 @@ export const AGENT_ACTIONS: Record<string, string[]> = {
   scoring: ["lead.scored"],
   strategist: ["campaign.planned"],
   drafting: ["message.drafted"],
+  sending: ["message.sent", "message.send_failed"],
 };

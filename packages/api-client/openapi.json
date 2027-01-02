@@ -75,7 +75,7 @@
             "required": false,
             "in": "query",
             "schema": {
-              "enum": ["crawler", "research", "scoring", "strategist", "drafting"],
+              "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"],
               "type": "string"
             }
           }
@@ -703,6 +703,144 @@
         "tags": ["campaigns"]
       }
     },
+    "/v1/campaigns/{id}/start": {
+      "post": {
+        "operationId": "startCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start (or resume) a campaign: approved emails may go out, each one through the compliance gate",
+        "tags": ["campaigns"]
+      }
+    },
+    "/v1/campaigns/{id}/pause": {
+      "post": {
+        "operationId": "pauseCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignCountDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause a running campaign: nothing more goes out from it",
+        "tags": ["campaigns"]
+      }
+    },
     "/v1/campaigns/{id}/drafts": {
       "post": {
         "description": "From then on it keeps about two days of first emails (twice the daily limit) drafted, in contact order. Every draft waits for review; nothing is sent.",
@@ -1284,6 +1422,272 @@
         },
         "summary": "What the compliance gate would say now about each approved, unsent email in a campaign",
         "tags": ["compliance"]
+      }
+    },
+    "/v1/mailboxes": {
+      "get": {
+        "operationId": "listMailboxes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxesDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connected mailboxes and whether one can be connected",
+        "tags": ["mailboxes"]
+      }
+    },
+    "/v1/mailboxes/connect-url": {
+      "post": {
+        "operationId": "mailboxConnectUrl",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectUrlBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectUrlDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The Google sign-in link that connects a mailbox",
+        "tags": ["mailboxes"]
+      }
+    },
+    "/v1/mailboxes/complete": {
+      "post": {
+        "operationId": "completeMailboxConnect",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectedDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Finish connecting: exchange Google's code and store the mailbox",
+        "tags": ["mailboxes"]
+      }
+    },
+    "/v1/mailboxes/{id}": {
+      "patch": {
+        "operationId": "updateMailbox",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailboxPatchBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Change a mailbox's daily limit",
+        "tags": ["mailboxes"]
+      },
+      "delete": {
+        "operationId": "removeMailbox",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailboxOkDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Disconnect a mailbox and ask Google to forget the access",
+        "tags": ["mailboxes"]
       }
     },
     "/v1/messages/{id}/approve": {
@@ -2676,7 +3080,7 @@
         "properties": {
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist", "drafting"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"]
           },
           "lastRunAt": {
             "type": "string",
@@ -2777,7 +3181,7 @@
           },
           "agent": {
             "type": "string",
-            "enum": ["crawler", "research", "scoring", "strategist", "drafting"]
+            "enum": ["crawler", "research", "scoring", "strategist", "drafting", "sending"]
           },
           "brand": {
             "type": "string",
@@ -3999,6 +4403,149 @@
           }
         },
         "required": ["pass", "wait", "block", "reasons", "items"]
+      },
+      "MailboxDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["connected", "error"]
+          },
+          "dailyLimit": {
+            "type": "number",
+            "description": "First emails a day from this mailbox."
+          },
+          "sent24h": {
+            "type": "number",
+            "description": "First emails sent in the last 24 hours."
+          },
+          "lastSentAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastError": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "displayName",
+          "status",
+          "dailyLimit",
+          "sent24h",
+          "lastSentAt",
+          "lastError",
+          "connectedByName",
+          "createdAt"
+        ]
+      },
+      "MailboxesDto": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MailboxDto"
+            }
+          },
+          "canConnect": {
+            "type": "boolean",
+            "description": "The mailbox Google client and MAILBOX_TOKEN_KEY are set, so a mailbox can be connected."
+          },
+          "missing": {
+            "type": "string",
+            "nullable": true,
+            "description": "What is missing, in words, when canConnect is false."
+          },
+          "workspaceLimit": {
+            "type": "number",
+            "description": "SENDING_DAILY_LIMIT: no mailbox sends more than this."
+          }
+        },
+        "required": ["data", "canConnect", "missing", "workspaceLimit"]
+      },
+      "ConnectUrlBody": {
+        "type": "object",
+        "properties": {
+          "redirectUri": {
+            "type": "string",
+            "description": "Where Google sends the person back: the web app's /mailboxes/callback."
+          }
+        },
+        "required": ["redirectUri"]
+      },
+      "ConnectUrlDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": ["url"]
+      },
+      "CompleteBody": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "redirectUri": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "state", "redirectUri"]
+      },
+      "ConnectedDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": ["email"]
+      },
+      "MailboxPatchBody": {
+        "type": "object",
+        "properties": {
+          "dailyLimit": {
+            "type": "number",
+            "description": "1 to 50 first emails a day."
+          }
+        },
+        "required": ["dailyLimit"]
+      },
+      "MailboxOkDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": ["ok"]
       },
       "ApproveBody": {
         "type": "object",

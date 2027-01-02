@@ -198,7 +198,8 @@ export function judge(r: Row, dailyLimit: number, now: Date): GateResult {
       "country_not_confirmed",
       `An admin has not yet confirmed the rules for ${rule.name} (Settings > Country rules).`,
     );
-  if (r.campaign_status !== "active") wait("campaign_not_started", "The campaign has not been started.");
+  if (r.campaign_status === "paused") wait("campaign_paused", "The campaign is paused.");
+  else if (r.campaign_status !== "active") wait("campaign_not_started", "The campaign has not been started.");
   if (r.step === 0 && r.campaign_sent_24h >= r.daily_cap)
     wait("campaign_daily_cap", `The campaign's limit of ${r.daily_cap} first emails a day is reached.`);
   if (r.step === 0 && r.workspace_sent_24h >= dailyLimit)

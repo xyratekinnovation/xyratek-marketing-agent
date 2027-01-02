@@ -387,6 +387,8 @@ export const campaignsApi = {
   refresh: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/refresh", { params: { path: { id } } })),
   requestPlan: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/plan", { params: { path: { id } } })),
   requestDrafts: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/drafts", { params: { path: { id } } })),
+  start: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/start", { params: { path: { id } } })),
+  pause: (id: string) => act((api) => api.POST("/v1/campaigns/{id}/pause", { params: { path: { id } } })),
   brands: (id: string, companyIds: string[], action: "remove" | "restore") =>
     act((api) => api.POST("/v1/campaigns/{id}/brands", { params: { path: { id } }, body: { companyIds, action } })),
   remove: (id: string) => act((api) => api.DELETE("/v1/campaigns/{id}", { params: { path: { id } } })),
@@ -492,4 +494,47 @@ export const complianceApi = {
     ),
   withdraw: (country: Country) =>
     act((api) => api.DELETE("/v1/compliance/countries/{country}/confirm", { params: { path: { country } } })),
+};
+
+export type Mailboxes = Schemas["MailboxesDto"];
+
+export async function loadMailboxes(): Promise<Mailboxes | null> {
+  const api = await client();
+  if (!api) return null;
+  try {
+    const { data } = await api.GET("/v1/mailboxes", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const mailboxesApi = {
+  async connectUrl(redirectUri: string): Promise<{ url?: string; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again." };
+    try {
+      const { data, error } = await api.POST("/v1/mailboxes/connect-url", { body: { redirectUri } });
+      return data ? { url: data.url } : { error: error?.error.message ?? "Could not start connecting." };
+    } catch {
+      return { error: "The API is not reachable. Try again in a moment." };
+    }
+  },
+  async complete(body: {
+    code: string;
+    state: string;
+    redirectUri: string;
+  }): Promise<{ email?: string; error?: string }> {
+    const api = await client();
+    if (!api) return { error: "Your session has ended. Sign in again, then connect the mailbox again." };
+    try {
+      const { data, error } = await api.POST("/v1/mailboxes/complete", { body });
+      return data ? { email: data.email } : { error: error?.error.message ?? "Could not connect the mailbox." };
+    } catch {
+      return { error: "The API is not reachable. Try connecting again in a moment." };
+    }
+  },
+  setLimit: (id: string, dailyLimit: number) =>
+    act((api) => api.PATCH("/v1/mailboxes/{id}", { params: { path: { id } }, body: { dailyLimit } })),
+  remove: (id: string) => act((api) => api.DELETE("/v1/mailboxes/{id}", { params: { path: { id } } })),
 };

@@ -18,6 +18,15 @@ export const env = createEnv({
     // The monthly AI spend limit per workspace (the workers enforce it); shown in the agent console.
     MODEL_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
     SENDING_DAILY_LIMIT: z.coerce.number().int().min(1).max(500).default(15),
+    // A separate Google OAuth client, in its own Google Cloud project set to "Internal" (your Workspace only),
+    // used only to connect sending mailboxes. Not the sign-in client: that one must stay External. See docs/sending.md.
+    GMAIL_CLIENT_ID: z.string().min(10).optional(),
+    GMAIL_CLIENT_SECRET: z.string().min(10).optional(),
+    // 32 random bytes, base64: encrypts mailbox tokens in the database. Without it, mailboxes cannot be connected.
+    MAILBOX_TOKEN_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 random bytes, base64 encoded")
+      .optional(),
     CORS_ORIGINS: z
       .string()
       .default("http://localhost:3000")
@@ -47,6 +56,9 @@ export const env = createEnv({
     DATABASE_URL: process.env.DATABASE_URL,
     MODEL_MONTHLY_BUDGET_USD: process.env.MODEL_MONTHLY_BUDGET_USD,
     SENDING_DAILY_LIMIT: process.env.SENDING_DAILY_LIMIT,
+    GMAIL_CLIENT_ID: process.env.GMAIL_CLIENT_ID || undefined,
+    GMAIL_CLIENT_SECRET: process.env.GMAIL_CLIENT_SECRET || undefined,
+    MAILBOX_TOKEN_KEY: process.env.MAILBOX_TOKEN_KEY || undefined,
     CORS_ORIGINS: process.env.CORS_ORIGINS,
     LOG_LEVEL: process.env.LOG_LEVEL,
     AUTH_DEV_BYPASS: process.env.AUTH_DEV_BYPASS || undefined,
