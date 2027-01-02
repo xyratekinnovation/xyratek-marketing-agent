@@ -45,6 +45,7 @@ describe("the compliance gate", () => {
     [{ status: "drafted" }, "not_approved"],
     [{ sent_at: new Date() }, "already_sent"],
     [{ cl_status: "removed" }, "brand_removed"],
+    [{ cl_status: "finished" }, "sequence_stopped"],
     [{ contact_id: null, email: null }, "no_contact"],
     [{ email_status: "invalid" }, "email_invalid"],
     [{ email_status: "risky" }, "email_risky"],

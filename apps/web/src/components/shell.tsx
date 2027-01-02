@@ -76,7 +76,13 @@ function NavList({ onNavigate, account }: { onNavigate?: () => void; account?: A
   const path = usePathname();
   // Signed in: the real number waiting for review. In the preview: the sample drafts.
   const countFor = (it: { href: string; count?: number }) =>
-    it.href === "/review" && account ? (account.reviewWaiting ?? undefined) : it.count;
+    !account
+      ? it.count
+      : it.href === "/review"
+        ? (account.reviewWaiting ?? undefined)
+        : it.href === "/inbox"
+          ? (account.inboxToSort ?? undefined)
+          : it.count;
   const isActive = (href: string) =>
     href === "/" || href === "/help" ? path === href : path === href || path.startsWith(href + "/");
   return (

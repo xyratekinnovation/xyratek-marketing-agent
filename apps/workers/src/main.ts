@@ -108,8 +108,13 @@ const sendingWorker = sendingOn
       { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
     )
   : null;
-if (sendingOn) await sendingQueue.upsertJobScheduler("send-sweep", { every: 60_000 }, { name: "send-sweep", data: {} });
-else await sendingQueue.removeJobScheduler("send-sweep");
+for (const [name, every] of [
+  ["send-sweep", 60_000],
+  ["inbox-sweep", 5 * 60_000],
+] as const) {
+  if (sendingOn) await sendingQueue.upsertJobScheduler(name, { every }, { name, data: {} });
+  else await sendingQueue.removeJobScheduler(name);
+}
 
 for (const w of [worker, crawlWorker, agentsWorker, sendingWorker]) {
   if (!w) continue;
@@ -144,7 +149,7 @@ logger.info(
     strategist: aiConfigured ? "on (rules and AI)" : "on (rules only)",
     drafting: env.DRAFT_PER_SWEEP > 0 ? (aiConfigured ? "on (AI, template fallback)" : "on (template only)") : "off",
     sending: sendingOn
-      ? `on (up to ${env.SENDING_DAILY_LIMIT} first emails a day, ${env.SEND_GAP_MINUTES} minutes apart)`
+      ? `on (up to ${env.SENDING_DAILY_LIMIT} first emails a day, ${env.SEND_GAP_MINUTES} minutes apart; replies read every 5 minutes)`
       : env.SENDING_ENABLED
         ? "off (set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and MAILBOX_TOKEN_KEY)"
         : "off",

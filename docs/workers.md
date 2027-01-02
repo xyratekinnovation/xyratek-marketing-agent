@@ -74,7 +74,7 @@ The prompt, the checks and the template are in `apps/workers/src/drafting/draft.
 
 ### The sender (`sending` queue)
 
-`send-sweep` runs every minute and sends at most one approved email per connected mailbox, after `checkGate()` passes it, a few minutes apart, within the daily limits. It is off unless `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `MAILBOX_TOKEN_KEY` are set. Details, and the Google setup, are in `docs/sending.md`.
+`send-sweep` runs every minute and sends at most one approved email per connected mailbox, after `checkGate()` passes it, a few minutes apart, within the daily limits. It is off unless `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `MAILBOX_TOKEN_KEY` are set. `inbox-sweep` (every 5 minutes, same queue) reads replies, bounces and opt-outs in our threads and sorts them by fixed rules. Details, and the Google setup, are in `docs/sending.md`.
 
 ### Check the whole path
 

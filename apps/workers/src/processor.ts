@@ -13,7 +13,8 @@ import { draftMessage } from "./jobs/draft-message.js";
 import { draftSweep } from "./jobs/draft-sweep.js";
 import { planCampaign } from "./jobs/plan-campaign.js";
 import { sendSweep, type SendOptions } from "./jobs/send-sweep.js";
-import type { MailTransport } from "./sending/gmail.js";
+import { inboxSweep } from "./jobs/inbox-sweep.js";
+import type { MailReader, MailTransport } from "./sending/gmail.js";
 import { planSweep } from "./jobs/plan-sweep.js";
 import type { JobName, JobTypes } from "./queues.js";
 
@@ -97,12 +98,14 @@ export function agentsProcessor(deps: {
   };
 }
 
-/** The sending queue: only the send sweep, which talks to Gmail. */
-export function sendingProcessor(deps: { db: Database; transport: MailTransport; opts: SendOptions }) {
+/** The sending queue: the send sweep and the inbox sweep, which talk to Gmail. */
+export function sendingProcessor(deps: { db: Database; transport: MailTransport & MailReader; opts: SendOptions }) {
   return async (job: Job) => {
     switch (job.name as JobName) {
       case "send-sweep":
         return sendSweep(deps.db, deps.transport, deps.opts);
+      case "inbox-sweep":
+        return inboxSweep(deps.db, deps.transport, { tokenKey: deps.opts.tokenKey });
       default:
         throw new UnrecoverableError(`Unknown job "${job.name}" on the sending queue`);
     }

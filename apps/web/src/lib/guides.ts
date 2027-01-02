@@ -105,39 +105,44 @@ export const GUIDES: Record<GuideKey, Guide> = {
 
   inbox: {
     title: "Inbox",
-    purpose: "Answer replies from brands quickly. Every mailbox's replies arrive here, already sorted.",
-    who: { roles: ["growth_manager", "admin"], when: "Twice a day, morning and afternoon" },
+    purpose:
+      "See what came back from brands and sort the replies. Bounces, out-of-office answers and opt-outs are handled by fixed rules.",
+    who: { roles: ["reviewer", "growth_manager", "admin"], when: "Twice a day, morning and afternoon" },
     steps: [
-      "Start with replies marked Interested: answer them the same day.",
-      "Read the suggested answer. Change it so it sounds like you, then send it.",
-      "For “Not now”, set a follow-up date instead of answering.",
-      "Opt-outs are handled automatically: the address is blocked from all future sending. Do not reply to argue.",
+      "Open To sort. Each reply shows what they wrote; “The email we sent” shows what they answered.",
+      "Press Answer in Gmail to reply from the same conversation. Answer Interested replies the same day.",
+      "Sort every reply: Interested, Later, Not interested, Wrong person or Opt out. Not interested closes the lead; Opt out blocks the address.",
+      "Any reply stops that brand's emails at once, so nobody gets a follow-up after answering.",
+      "Check Handled automatically now and then: bounces (the address is marked not working), out-of-office answers (emails carry on) and opt-outs (the address is blocked).",
       "If someone is upset, reply politely, apologise once, and confirm they will not hear from us again.",
     ],
     ai: [
       {
-        task: "Sorts each reply",
+        task: "Sorts each reply and suggests an answer",
         role: "fast",
         data: "personal",
-        detail: "Reads the reply and labels it Interested, Not now, Wrong person, Opt-out or Other.",
-        plannedIn: "PR 24",
-      },
-      {
-        task: "Suggests an answer",
-        role: "fast",
-        data: "personal",
-        detail: "Writes a draft answer from the conversation and the offer. A person always sends it.",
-        plannedIn: "after launch",
+        detail:
+          "Replies hold people's details, so they never go to the free AI. This waits for the paid Claude API, after the first payment.",
+        plannedIn: "after the first payment",
       },
     ],
+    noAi: "No AI reads replies. Fixed rules catch bounces, out-of-office answers and requests to stop; people sort the rest.",
     problems: [
-      { if: "A reply is sorted wrongly", then: "Change the label. The correction is recorded." },
+      { if: "A reply is sorted wrongly", then: "Press the right label. The change is recorded." },
+      {
+        if: "A normal reply was treated as an opt-out",
+        then: "Sort it as it should be. The address stays blocked until an admin removes it from the do-not-contact list.",
+      },
       {
         if: "Someone asks how we got their email",
-        then: "Say where it came from (shown on the contact), and offer to remove them.",
+        then: "Tell them where it came from (the import note on the lead, for example their company website) and offer to delete it.",
+      },
+      {
+        if: "No replies arrive",
+        then: "Check Settings › Mailboxes: the mailbox must be connected with permission to read email, and the workers running.",
       },
     ],
-    data: "sample",
+    data: "live",
   },
 
   leads: {

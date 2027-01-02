@@ -28,6 +28,7 @@ import {
   sampleCampaigns,
   sampleOptions,
 } from "@/lib/campaigns";
+import { type InboxItem, type InboxShow, type ReplySort, sampleInbox } from "@/lib/inbox";
 import { type RejectReason, type ReviewItem, sampleReview } from "@/lib/review";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
 import type { Country } from "@/lib/types";
@@ -537,4 +538,57 @@ export const mailboxesApi = {
   setLimit: (id: string, dailyLimit: number) =>
     act((api) => api.PATCH("/v1/mailboxes/{id}", { params: { path: { id } }, body: { dailyLimit } })),
   remove: (id: string) => act((api) => api.DELETE("/v1/mailboxes/{id}", { params: { path: { id } } })),
+};
+
+export type InboxState =
+  { state: "ok"; data: InboxItem[]; toSort: number; sample?: boolean; notice?: string } | { state: "forbidden" };
+
+/** The Inbox; sample replies when the API cannot be reached. */
+export async function loadInbox(show: InboxShow): Promise<InboxState> {
+  const api = await client();
+  if (!api)
+    return {
+      state: "ok",
+      ...sampleInbox(),
+      sample: true,
+      notice: "Showing sample replies. Set NEXT_PUBLIC_API_URL in .env.",
+    };
+  try {
+    const { data, response } = await api.GET("/v1/inbox", {
+      params: { query: { show } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (data) return { state: "ok", data: data.data, toSort: data.toSort };
+    if (response.status === 403) return { state: "forbidden" };
+    return {
+      state: "ok",
+      ...sampleInbox(),
+      sample: true,
+      notice: "Showing sample replies: the API could not load the Inbox.",
+    };
+  } catch {
+    return {
+      state: "ok",
+      ...sampleInbox(),
+      sample: true,
+      notice: `Showing sample replies. The API at ${API_BASE} is not reachable.`,
+    };
+  }
+}
+
+/** Replies waiting to be sorted, for the menu badge; null when unknown. */
+export async function loadInboxCount(): Promise<number | null> {
+  const api = await client();
+  if (!api) return null;
+  try {
+    const { data } = await api.GET("/v1/inbox/count", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return data?.toSort ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const inboxApi = {
+  sort: (id: string, as: ReplySort) =>
+    act((api) => api.POST("/v1/replies/{id}/sort", { params: { path: { id } }, body: { as } })),
 };

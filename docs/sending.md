@@ -92,4 +92,19 @@ projects).
 - After sending: the email is _Sent_ (with Gmail's ids), the brand is _in sequence_ in the campaign, the lead is
   _In sequence_, and the audit log says "First email sent".
 
-Follow-up emails, replies, bounces and opt-outs arrive in PR 24.
+## Replies, bounces and opt-outs
+
+`inbox-sweep` runs every 5 minutes on the `sending` queue (it needs the `gmail.readonly` permission). It lists the mailbox's new mail (`after:<last check, less 10 minutes> -from:me`) and keeps **only** emails in threads we started: the same Gmail thread as one of our emails, or, for a bounce in a thread of its own, one that quotes our `Message-ID`. Everything else in the mailbox is looked at only to see that it is not ours, and is never stored.
+
+Fixed rules (`apps/workers/src/replies/classify.ts`, no AI) sort each one:
+
+| Kind          | How it is recognised                                                                                                                                                     | What happens                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Bounce        | From mailer-daemon or postmaster, a delivery-status report, or a subject such as "Delivery Status Notification (Failure)"                                                | Our email is marked bounced, the address is marked not working, the brand's emails stop  |
+| Out of office | `Auto-Submitted`, `X-Autoreply` or `Precedence: auto_reply` headers, or a subject such as "Automatic reply" or "Out of office"                                           | Stored; the brand's emails carry on                                                      |
+| Opt-out       | The new text is just "no", "no thanks" or "stop"; or it asks to unsubscribe, be removed or not be emailed; or the subject is "unsubscribe" (the List-Unsubscribe header) | The address goes on the do-not-contact list, the brand's emails stop, the lead is closed |
+| Reply         | Anything else                                                                                                                                                            | The brand's emails stop, the lead is Replied, and it waits in the Inbox                  |
+
+Only the new text of a reply is kept (the quoted email is cut off). People sort replies in the Inbox and answer them in Gmail. The gate blocks any further email to a brand whose sequence stopped.
+
+Follow-up emails arrive in PR 24b.

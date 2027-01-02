@@ -124,6 +124,16 @@ The gate itself is `checkGate()` in `packages/db/src/gate.ts`, so the sender (PR
 
 Connecting needs `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` (a separate, Internal Google client) and `MAILBOX_TOKEN_KEY`; see `docs/sending.md`. The refresh token is stored encrypted and never returned. The `state` is signed with `MAILBOX_TOKEN_KEY` and lasts 10 minutes. "Write first emails" and removing brands also work on running and paused campaigns; other changes are for drafts only.
 
+## Inbox
+
+| Endpoint                    | Who                             | What                                                                                                                                                                                |
+| --------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/inbox?show=`       | admin, growth manager, reviewer | Replies, newest first, up to 100, with our email beside each. `show`: `to_sort` (default), `interested`, `later`, `closed`, `automatic` (bounces, opt-outs, out-of-office) or `all` |
+| `GET /v1/inbox/count`       | everyone signed in              | Replies waiting to be sorted, for the menu badge                                                                                                                                    |
+| `POST /v1/replies/:id/sort` | admin, growth manager, reviewer | `as`: `interested`, `later`, `not_interested` (closes the lead), `wrong_person` or `opt_out` (also blocks the address). Can be sorted again                                         |
+
+Replies hold people's details, so viewers cannot read them, and their text never goes to the audit log or to AI.
+
 ## Agent console and audit log
 
 | Endpoint              | Who                   | What                                                                                                                                                 |

@@ -23,6 +23,8 @@ export interface Account {
   workspaces: { id: string; name: string; role: Role }[];
   /** Emails waiting for review, for the menu badge; null when it could not be counted. */
   reviewWaiting?: number | null;
+  /** Replies waiting to be sorted, for the menu badge; null when it could not be counted. */
+  inboxToSort?: number | null;
   /** The kill switch: while true, nothing is sent from this workspace. */
   sendingPaused?: boolean;
 }

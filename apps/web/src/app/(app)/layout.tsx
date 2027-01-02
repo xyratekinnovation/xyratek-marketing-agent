@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { Account } from "@/components/account";
 import { AppShell } from "@/components/app-shell";
 import { NoAccess } from "@/components/no-access";
-import { loadCompliance, loadMe, loadReviewCount } from "@/lib/api";
+import { loadCompliance, loadInboxCount, loadMe, loadReviewCount } from "@/lib/api";
 
 // Every signed-in page checks the session on each request.
 export const dynamic = "force-dynamic";
@@ -17,7 +17,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     );
   }
   const { me } = result;
-  const [reviewWaiting, compliance] = await Promise.all([loadReviewCount(), loadCompliance()]);
+  const [reviewWaiting, inboxToSort, compliance] = await Promise.all([
+    loadReviewCount(),
+    loadInboxCount(),
+    loadCompliance(),
+  ]);
   const account: Account = {
     name: me.name,
     email: me.email,
@@ -25,6 +29,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     workspace: { id: me.workspace.id, name: me.workspace.name },
     workspaces: me.workspaces.map((w) => ({ id: w.id, name: w.name, role: w.role })),
     reviewWaiting,
+    inboxToSort,
     sendingPaused: compliance?.sendingPaused ?? false,
   };
   return <AppShell account={account}>{children}</AppShell>;

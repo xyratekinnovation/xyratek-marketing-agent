@@ -8,6 +8,7 @@ import { env } from "./env.js";
 import { AgentsController } from "./agents/agents.controller.js";
 import { CampaignsController } from "./campaigns/campaigns.controller.js";
 import { ComplianceController } from "./compliance/compliance.controller.js";
+import { InboxController } from "./inbox/inbox.controller.js";
 import { MailboxesController } from "./mailboxes/mailboxes.controller.js";
 import { MessagesController, ReviewController } from "./review/review.controller.js";
 import { HealthController } from "./health/health.controller.js";
@@ -45,6 +46,7 @@ import { TeamController } from "./team/team.controller.js";
     ReviewController,
     ComplianceController,
     MailboxesController,
+    InboxController,
     MessagesController,
     HealthController,
     ImportsController,
