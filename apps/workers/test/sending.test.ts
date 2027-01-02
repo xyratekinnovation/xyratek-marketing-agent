@@ -59,7 +59,13 @@ class FakeGmail implements MailTransport {
   }
 }
 let gmail: FakeGmail;
-const opts = (now: () => Date, dailyLimit = 15) => ({ dailyLimit, gapMinutes: 4, tokenKey: KEY, now });
+const opts = (now: () => Date, dailyLimit = 15) => ({
+  dailyLimit,
+  gapMinutes: 4,
+  tokenKey: KEY,
+  now,
+  onlyWorkspaces: [workspaceId],
+});
 
 async function brand(name: string, position: number) {
   const [c] = await db

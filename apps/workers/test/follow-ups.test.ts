@@ -149,7 +149,13 @@ const approve = (id: string) =>
 const clStatus = async (name: string) =>
   (await db.select().from(schema.campaignLeads).where(eq(schema.campaignLeads.id, lead[name]!.campaignLead)))[0]!
     .status;
-const opts = (now: Date) => ({ dailyLimit: 15, gapMinutes: 4, tokenKey: KEY, now: () => now });
+const opts = (now: Date) => ({
+  dailyLimit: 15,
+  gapMinutes: 4,
+  tokenKey: KEY,
+  now: () => now,
+  onlyWorkspaces: [workspaceId],
+});
 
 beforeAll(async () => {
   const [w] = await db
@@ -367,7 +373,7 @@ describe("follow-ups", () => {
         },
       } as GmailMessage,
     ];
-    await inboxSweep(db, gmail, { tokenKey: KEY, now: () => day(6) });
+    await inboxSweep(db, gmail, { tokenKey: KEY, now: () => day(6), onlyWorkspaces: [workspaceId] });
     const cancelled = (await messagesOf("Teak"))[2]!;
     expect(cancelled.status).toBe("skipped");
     expect(cancelled.warnings.at(-1)).toMatch(/replied before this follow-up/);

@@ -25,6 +25,8 @@ export interface SendOptions {
   /** MAILBOX_TOKEN_KEY, to read the mailbox's refresh token. */
   tokenKey: string;
   now?: () => Date;
+  /** Tests only: sweep just these workspaces (the live sender always sweeps every one). */
+  onlyWorkspaces?: string[];
 }
 
 type Mailbox = typeof schema.mailboxes.$inferSelect;
@@ -34,7 +36,10 @@ export async function sendSweep(
   transport: MailTransport,
   opts: SendOptions,
 ): Promise<JobTypes["send-sweep"]["result"]> {
-  const workspaces = await db.select({ id: schema.workspaces.id }).from(schema.workspaces);
+  const workspaces = await db
+    .select({ id: schema.workspaces.id })
+    .from(schema.workspaces)
+    .where(opts.onlyWorkspaces ? inArray(schema.workspaces.id, opts.onlyWorkspaces) : undefined);
   let sent = 0;
   let checked = 0;
   for (const { id: workspaceId } of workspaces) {

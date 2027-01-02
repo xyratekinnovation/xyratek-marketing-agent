@@ -276,7 +276,7 @@ describe("the inbox sweep", () => {
         text: "Lunch on Friday?",
       }),
     ];
-    expect(await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW })).toEqual({
+    expect(await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW, onlyWorkspaces: [workspaceId] })).toEqual({
       reply: 1,
       auto_reply: 1,
       bounce: 1,
@@ -320,7 +320,7 @@ describe("the inbox sweep", () => {
   });
 
   it("does not store anything twice, and remembers how far it read", async () => {
-    await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW });
+    await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW, onlyWorkspaces: [workspaceId] });
     expect(await db.select().from(schema.replies).where(eq(schema.replies.workspaceId, workspaceId))).toHaveLength(4);
     const mb = await one(db.select().from(schema.mailboxes).where(eq(schema.mailboxes.id, mailboxId)));
     expect(mb.inboxCheckedAt?.toISOString()).toBe(NOW().toISOString());
@@ -331,7 +331,7 @@ describe("the inbox sweep", () => {
 
   it("marks the mailbox for reconnecting when Google removes access", async () => {
     inbox.fail = new MailboxAuthError("revoked");
-    await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW });
+    await inboxSweep(db, inbox, { tokenKey: KEY, now: NOW, onlyWorkspaces: [workspaceId] });
     const mb = await one(db.select().from(schema.mailboxes).where(eq(schema.mailboxes.id, mailboxId)));
     expect(mb).toMatchObject({ status: "error", lastError: expect.stringMatching(/Reconnect it/) });
   });
