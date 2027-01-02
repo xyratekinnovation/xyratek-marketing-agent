@@ -56,3 +56,15 @@ export async function requestDraftsAction(id: string) {
   if (!r.error) revalidatePath(`/campaigns/${id}`);
   return r;
 }
+
+export async function startCampaignAction(id: string) {
+  const r = await campaignsApi.start(id);
+  if (!r.error) revalidatePath(`/campaigns/${id}`);
+  return r;
+}
+
+export async function pauseCampaignAction(id: string) {
+  const r = await campaignsApi.pause(id);
+  if (!r.error) revalidatePath(`/campaigns/${id}`);
+  return r;
+}

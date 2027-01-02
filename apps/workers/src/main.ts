@@ -7,8 +7,9 @@ import { createFetcher } from "./crawler/fetch.js";
 import { createGateway, redis } from "./connections.js";
 import { env } from "./env.js";
 import { logger } from "./logger.js";
-import { agentsProcessor, crawlProcessor, systemProcessor } from "./processor.js";
+import { agentsProcessor, sendingProcessor, crawlProcessor, systemProcessor } from "./processor.js";
 import { DEFAULT_JOB_OPTIONS, QUEUE_PREFIX, QUEUES } from "./queues.js";
+import { GmailTransport } from "./sending/gmail.js";
 
 const tracing = startTracing();
 const connection = redis();
@@ -82,7 +83,35 @@ if (env.DRAFT_PER_SWEEP > 0) {
   await agentsQueue.upsertJobScheduler("draft-sweep", { every: 2 * 60_000 }, { name: "draft-sweep", data: {} });
 } else await agentsQueue.removeJobScheduler("draft-sweep");
 
-for (const w of [worker, crawlWorker, agentsWorker]) {
+// Sending: needs the Google client (to refresh each mailbox's access) and MAILBOX_TOKEN_KEY (to read it).
+const sendingQueue = new Queue(QUEUES.sending, {
+  connection,
+  prefix: QUEUE_PREFIX,
+  // A sweep that fails is simply run again a minute later.
+  defaultJobOptions: { ...DEFAULT_JOB_OPTIONS, attempts: 1 },
+});
+const sendingOn = Boolean(
+  env.SENDING_ENABLED && env.GMAIL_CLIENT_ID && env.GMAIL_CLIENT_SECRET && env.MAILBOX_TOKEN_KEY,
+);
+const sendingWorker = sendingOn
+  ? new Worker(
+      QUEUES.sending,
+      sendingProcessor({
+        db,
+        transport: new GmailTransport(env.GMAIL_CLIENT_ID!, env.GMAIL_CLIENT_SECRET!),
+        opts: {
+          dailyLimit: env.SENDING_DAILY_LIMIT,
+          gapMinutes: env.SEND_GAP_MINUTES,
+          tokenKey: env.MAILBOX_TOKEN_KEY!,
+        },
+      }),
+      { connection, prefix: QUEUE_PREFIX, concurrency: 1 },
+    )
+  : null;
+if (sendingOn) await sendingQueue.upsertJobScheduler("send-sweep", { every: 60_000 }, { name: "send-sweep", data: {} });
+else await sendingQueue.removeJobScheduler("send-sweep");
+
+for (const w of [worker, crawlWorker, agentsWorker, sendingWorker]) {
   if (!w) continue;
   w.on("completed", (job) => logger.info({ queue: job.queueName, job: job.name, jobId: job.id }, "job completed"));
   w.on("failed", (job, err) => {
@@ -114,6 +143,11 @@ logger.info(
       : "off",
     strategist: aiConfigured ? "on (rules and AI)" : "on (rules only)",
     drafting: env.DRAFT_PER_SWEEP > 0 ? (aiConfigured ? "on (AI, template fallback)" : "on (template only)") : "off",
+    sending: sendingOn
+      ? `on (up to ${env.SENDING_DAILY_LIMIT} first emails a day, ${env.SEND_GAP_MINUTES} minutes apart)`
+      : env.SENDING_ENABLED
+        ? "off (set GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET and MAILBOX_TOKEN_KEY)"
+        : "off",
     concurrency: env.WORKER_CONCURRENCY,
     claude: env.ANTHROPIC_API_KEY ? "on" : "off (no ANTHROPIC_API_KEY)",
     gemini: env.GEMINI_API_KEY
@@ -136,6 +170,8 @@ async function shutdown(signal: string) {
   await crawlQueue.close();
   await agentsWorker.close();
   await agentsQueue.close();
+  await sendingWorker?.close();
+  await sendingQueue.close();
   await tracing.shutdown();
   await Sentry.close(2000);
   await closeDb();

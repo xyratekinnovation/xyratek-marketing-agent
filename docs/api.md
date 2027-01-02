@@ -110,6 +110,20 @@ An approved email is final text: an edit that leaves any `{placeholder}` in it, 
 
 The gate itself is `checkGate()` in `packages/db/src/gate.ts`, so the sender (PR 23) runs exactly the same rules right before each send. Its verdict is `pass`, `wait` (paused, country not confirmed, campaign not started, a daily limit reached, outside sending hours in the person's country) or `block` (not approved, already sent, brand removed, no contact, invalid or risky email, consent needed, on the do-not-contact list, a UK personal mailbox, the brand emailed by another campaign in the last 90 days, no opt-out line, no sender, a placeholder left, a first email pretending to be a reply). A block outweighs a wait. `COUNTRY_RULES` holds each country's law, the rules in words, sending hours and the questions for the privacy review. These are the rules the software applies, not legal advice.
 
+## Mailboxes and starting campaigns
+
+| Endpoint                         | Who                   | What                                                                                                                         |
+| -------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `GET /v1/mailboxes`              | everyone signed in    | Connected mailboxes (status, daily limit, first emails in the last 24 hours, last problem), and whether one can be connected |
+| `POST /v1/mailboxes/connect-url` | admin                 | The Google sign-in link. `redirectUri` must be this app's `/mailboxes/callback` (an origin in `CORS_ORIGINS`)                |
+| `POST /v1/mailboxes/complete`    | admin                 | Finish connecting with Google's `code` and the signed `state`; the person and workspace must match who started               |
+| `PATCH /v1/mailboxes/:id`        | admin                 | `dailyLimit`, 1 to 50                                                                                                        |
+| `DELETE /v1/mailboxes/:id`       | admin                 | Disconnect, and ask Google to forget the access                                                                              |
+| `POST /v1/campaigns/:id/start`   | admin, growth manager | Start or resume: approved emails may go out, each through the gate. Also starts drafting if nobody did                       |
+| `POST /v1/campaigns/:id/pause`   | admin, growth manager | Pause a running campaign                                                                                                     |
+
+Connecting needs `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` (a separate, Internal Google client) and `MAILBOX_TOKEN_KEY`; see `docs/sending.md`. The refresh token is stored encrypted and never returned. The `state` is signed with `MAILBOX_TOKEN_KEY` and lasts 10 minutes. "Write first emails" and removing brands also work on running and paused campaigns; other changes are for drafts only.
+
 ## Agent console and audit log
 
 | Endpoint              | Who                   | What                                                                                                                                                 |

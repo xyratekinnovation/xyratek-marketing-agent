@@ -4,7 +4,7 @@ import type { Schemas } from "@xyratek/api-client";
 import type { ModelRole } from "@xyratek/ai/catalog";
 import { agentRuns } from "@/lib/mock-data";
 
-export type AgentKey = "crawler" | "research" | "scoring" | "strategist" | "drafting";
+export type AgentKey = "crawler" | "research" | "scoring" | "strategist" | "drafting" | "sending";
 
 export interface AgentInfo {
   key: AgentKey | null;
@@ -54,13 +54,13 @@ export const AGENTS: AgentInfo[] = [
     role: "bulk",
   },
   {
-    key: null,
-    name: "Sending",
-    job: "Sends approved emails within the daily limits and country rules.",
-    when: "",
+    key: "sending",
+    name: "Sender",
+    job: "Sends approved emails from the connected mailbox, one at a time, after the compliance gate passes each one.",
+    when: "Every minute, in sending hours, a few minutes apart",
     role: null,
-    plannedIn: "PR 23",
   },
+
   {
     key: null,
     name: "Replies",
@@ -116,7 +116,7 @@ export function sampleConsole(query: RunsQuery, notice?: string): ConsoleData {
     }))
     .filter((r) => (!query.agent || r.agent === query.agent) && (!query.problems || r.problem));
   return {
-    agents: (["crawler", "research", "scoring", "strategist", "drafting"] as const).map((agent) => ({
+    agents: (["crawler", "research", "scoring", "strategist", "drafting", "sending"] as const).map((agent) => ({
       agent,
       lastRunAt: runs.find((r) => r.agent === agent)?.at ?? null,
       runs24h: runs.filter((r) => r.agent === agent).length,

@@ -567,6 +567,60 @@ export class CampaignsController {
     });
   }
 
+  @Post(":id/start")
+  @HttpCode(200)
+  @Roles(...EDITORS)
+  @ApiOperation({
+    operationId: "startCampaign",
+    summary: "Start (or resume) a campaign: approved emails may go out, each one through the compliance gate",
+  })
+  @ApiOkResponse({ type: CampaignCountDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({ type: ErrorResponse })
+  async start(@CurrentCaller() caller: Caller, @Param("id", ParseUUIDPipe) id: string): Promise<CampaignCountDto> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const c = await notFinished(tx, id);
+      if (c.status === "active") return { updated: 0 };
+      const [planned] = await tx
+        .select({ n: sql<number>`count(*)::int` })
+        .from(schema.campaignLeads)
+        .where(and(eq(schema.campaignLeads.campaignId, id), eq(schema.campaignLeads.status, "planned")));
+      if (!planned?.n && c.status === "draft") throw new ConflictException("No brands are on the list.");
+      await tx
+        .update(schema.campaigns)
+        .set({
+          status: "active",
+          startedAt: c.startedAt ?? new Date(),
+          // Starting also keeps first emails drafted, if nobody pressed Write first emails yet.
+          draftsRequestedAt: c.draftsRequestedAt ?? new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.campaigns.id, id));
+      await audit(tx, caller, c.status === "paused" ? "campaign.resumed" : "campaign.started", id, {});
+      return { updated: 1 };
+    });
+  }
+
+  @Post(":id/pause")
+  @HttpCode(200)
+  @Roles(...EDITORS)
+  @ApiOperation({ operationId: "pauseCampaign", summary: "Pause a running campaign: nothing more goes out from it" })
+  @ApiOkResponse({ type: CampaignCountDto })
+  @ApiNotFoundResponse({ type: ErrorResponse })
+  @ApiConflictResponse({ type: ErrorResponse })
+  async pause(@CurrentCaller() caller: Caller, @Param("id", ParseUUIDPipe) id: string): Promise<CampaignCountDto> {
+    return withWorkspace(this.db, caller.workspaceId, async (tx) => {
+      const c = await notFinished(tx, id);
+      if (c.status !== "active") throw new ConflictException("Only a running campaign can be paused.");
+      await tx
+        .update(schema.campaigns)
+        .set({ status: "paused", updatedAt: new Date() })
+        .where(eq(schema.campaigns.id, id));
+      await audit(tx, caller, "campaign.paused", id, {});
+      return { updated: 1 };
+    });
+  }
+
   @Post(":id/drafts")
   @HttpCode(202)
   @Roles(...EDITORS)
@@ -584,7 +638,7 @@ export class CampaignsController {
     @Param("id", ParseUUIDPipe) id: string,
   ): Promise<CampaignCountDto> {
     return withWorkspace(this.db, caller.workspaceId, async (tx) => {
-      const c = await draft(tx, id);
+      const c = await notFinished(tx, id);
       if (c.draftsRequestedAt) return { updated: 0 };
       await tx.update(schema.campaigns).set({ draftsRequestedAt: new Date() }).where(eq(schema.campaigns.id, id));
       await audit(tx, caller, "campaign.drafts_requested", id, {});
@@ -658,7 +712,7 @@ export class CampaignsController {
   ): Promise<CampaignCountDto> {
     const { companyIds, action } = parseBody(brandsSchema, body);
     return withWorkspace(this.db, caller.workspaceId, async (tx) => {
-      await draft(tx, id);
+      await notFinished(tx, id);
       const updated = await tx
         .update(schema.campaignLeads)
         .set({ status: action === "remove" ? "removed" : "planned", updatedAt: new Date() })
@@ -733,6 +787,14 @@ async function filtersFor(
 }
 
 /** The campaign, if it exists and is still a draft. */
+/** The campaign, if it exists and has not finished: drafts, running and paused campaigns. */
+async function notFinished(tx: Transaction, id: string): Promise<Campaign> {
+  const [c] = await tx.select().from(schema.campaigns).where(eq(schema.campaigns.id, id));
+  if (!c) throw new NotFoundException("That campaign does not exist.");
+  if (c.status === "completed") throw new ConflictException("This campaign has finished.");
+  return c;
+}
+
 async function draft(tx: Transaction, id: string): Promise<Campaign> {
   const [c] = await tx.select().from(schema.campaigns).where(eq(schema.campaigns.id, id));
   if (!c) throw new NotFoundException("That campaign does not exist.");

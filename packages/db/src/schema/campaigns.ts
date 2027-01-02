@@ -106,6 +106,41 @@ export const campaignLeads = pgTable(
   ],
 ).enableRLS();
 
+/**
+ * A mailbox emails are sent from, connected by an admin with Google sign-in. The refresh token is encrypted
+ * with MAILBOX_TOKEN_KEY (AES-256-GCM); without that key it cannot be read, so a copy of the database alone
+ * cannot send mail.
+ */
+export const mailboxes = pgTable(
+  "mailboxes",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull().default("gmail"),
+    email: text("email").notNull(),
+    /** The name shown as the sender. */
+    displayName: text("display_name").notNull(),
+    refreshTokenEnc: text("refresh_token_enc").notNull(),
+    /** "connected", or "error" when Google refused (for example the access was removed): reconnect. */
+    status: text("status").notNull().default("connected"),
+    /** First emails this mailbox may send in 24 hours (the lower of this and SENDING_DAILY_LIMIT applies). */
+    dailyLimit: integer("daily_limit").notNull().default(15),
+    lastSentAt: timestamp("last_sent_at", { withTimezone: true }),
+    /** The last problem in words; never a token or a message. */
+    lastError: text("last_error"),
+    connectedByUserId: uuid("connected_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("mailboxes_workspace_email").on(t.workspaceId, t.email),
+    check("mailboxes_daily_limit_range", sql`${t.dailyLimit} between 1 and 50`),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
 /** A finding an email is based on, with the page it came from. */
 export type MessageCitation = { signalId: string; label: string; sourceUrl: string };
 
@@ -155,6 +190,12 @@ export const messages = pgTable(
     edited: boolean("edited").notNull().default(false),
     /** When it went out (PR 23). The compliance gate counts these for the daily limits. */
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /** The mailbox it went out from, and Gmail's ids for it (to find replies in PR 24). */
+    mailboxId: uuid("mailbox_id").references(() => mailboxes.id, { onDelete: "set null" }),
+    providerMessageId: text("provider_message_id"),
+    providerThreadId: text("provider_thread_id"),
+    /** The Message-ID header we set, so replies can be matched. */
+    rfcMessageId: text("rfc_message_id"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

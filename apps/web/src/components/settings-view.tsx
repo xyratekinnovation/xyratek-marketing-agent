@@ -21,19 +21,27 @@ const AUDIT = [
   ["2026-12-08 09:40", "System", "Added amelia@wrenandwool.example to do-not-contact list after opt-out reply"],
 ];
 
-/** The Settings screen. Team and roles, Country rules and the Audit log are live (passed in); the other tabs are still sample data. */
+/** The Settings screen. Team and roles, Mailboxes, Country rules and the Audit log are live (passed in); the other tabs are still sample data. */
 /** audit: the live audit log; left out in the preview, where sample entries show. */
 export function SettingsView({
   team,
   audit,
   countryRules,
+  mailboxes: liveMailboxes,
+  initialTab,
 }: {
   team: ReactNode;
   audit?: ReactNode;
   /** The live country rules; left out in the preview, where sample rules show. */
   countryRules?: ReactNode;
+  /** The live mailboxes panel; left out in the preview. */
+  mailboxes?: ReactNode;
+  /** The tab to open with, e.g. after connecting a mailbox. */
+  initialTab?: string;
 }) {
-  const [tab, setTab] = useState<Tab>("Team and roles");
+  const [tab, setTab] = useState<Tab>(
+    (TABS as readonly string[]).includes(initialTab ?? "") ? (initialTab as Tab) : "Team and roles",
+  );
   return (
     <>
       <PageHeader
@@ -58,7 +66,8 @@ export function SettingsView({
 
       {tab === "Team and roles" && team}
 
-      {tab === "Mailboxes" && (
+      {tab === "Mailboxes" && liveMailboxes}
+      {tab === "Mailboxes" && !liveMailboxes && (
         <Panel
           pad={false}
           title="Sending mailboxes"

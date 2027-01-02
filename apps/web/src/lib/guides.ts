@@ -299,14 +299,16 @@ export const GUIDES: Record<GuideKey, Guide> = {
 
   campaign: {
     title: "Campaign",
-    purpose: "One draft campaign: the strategist's plan, the sequence and who is on the list, in contact order.",
-    who: { roles: ["growth_manager", "admin"], when: "After creating a campaign, and before it starts" },
+    purpose:
+      "One campaign: the strategist's plan, the sequence, who is on the list in contact order, the emails, and starting or pausing it.",
+    who: { roles: ["growth_manager", "admin"], when: "While setting a campaign up, and daily while it runs" },
     steps: [
       "Read the strategist's summary and warnings.",
       "Compare its suggested sequence with yours; press Use this sequence to take it, or Edit to change your own.",
       "Read “What to lead with” for the top brands. Remove any brand that should not be contacted; it stays out after a refresh.",
       "Press Refresh audience after new brands are scored; Ask again for a new plan.",
       "Press Write first emails. The drafting agent writes about two days of first emails and keeps that many ready.",
+      "When the first emails are approved, the country is confirmed and a mailbox is connected, press Start campaign. Approved emails then go out one at a time in sending hours; Pause campaign stops them at once.",
       "Open each email to read it, see the findings it is based on, and anything to check. Approving happens in the Review queue; nothing is sent from this page.",
       "Send checks shows what the compliance gate says about approved emails: ready, waiting (for example the campaign is not started or the country not confirmed) or blocked, with the reasons.",
     ],
@@ -470,6 +472,7 @@ export const GUIDES: Record<GuideKey, Guide> = {
     steps: [
       "Invite teammates with their Google account email and the right role.",
       "Remove people the day they leave.",
+      "Mailboxes: an admin presses Connect Gmail and signs in as the sending address. Keep the daily limit at 15 or less while sending from xyratek.in.",
       "Check the spending limits each month.",
       "Country rules: after the privacy review, an admin confirms each country, with a note saying who checked it. Nothing is sent to a country before that.",
       "The switch at the top of every page pauses all sending at once (admins and growth managers).",
@@ -479,6 +482,6 @@ export const GUIDES: Record<GuideKey, Guide> = {
     noAi: "No AI on this page.",
     data: "partly",
     liveNote:
-      "Team and roles, Country rules and the Audit log are live; Mailboxes, the do-not-contact list and Budgets still show sample data.",
+      "Team and roles, Mailboxes, Country rules and the Audit log are live; the do-not-contact list and Budgets still show sample data.",
   },
 };
