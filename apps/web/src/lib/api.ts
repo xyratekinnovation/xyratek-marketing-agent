@@ -20,6 +20,7 @@ import {
   type AudiencePreview,
   type AudienceSettings,
   type Campaign,
+  type CampaignGate,
   type CampaignMessage,
   type CampaignOptions,
   type CampaignsData,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/campaigns";
 import { type RejectReason, type ReviewItem, sampleReview } from "@/lib/review";
 import { sampleServices, servicesFromApi, type ServicesData } from "@/lib/services";
+import type { Country } from "@/lib/types";
 
 const TIMEOUT_MS = 3000;
 
@@ -450,4 +452,44 @@ export const reviewApi = {
   reject: (id: string, reason: RejectReason, note?: string) =>
     act((api) => api.POST("/v1/messages/{id}/reject", { params: { path: { id } }, body: { reason, note } })),
   redraft: (id: string) => act((api) => api.POST("/v1/messages/{id}/redraft", { params: { path: { id } } })),
+};
+
+export type Compliance = Schemas["ComplianceDto"];
+
+/** The kill switch and country rules; null when the API cannot be reached. */
+export async function loadCompliance(): Promise<Compliance | null> {
+  const api = await client();
+  if (!api) return null;
+  try {
+    const { data } = await api.GET("/v1/compliance", { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** What the gate says about a campaign's approved emails; null when unknown. */
+export async function loadCampaignGate(id: string): Promise<CampaignGate | null> {
+  const api = await client();
+  if (!api) return null;
+  try {
+    const { data } = await api.GET("/v1/campaigns/{id}/gate", {
+      params: { path: { id } },
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const complianceApi = {
+  pause: () => act((api) => api.POST("/v1/compliance/pause")),
+  resume: () => act((api) => api.POST("/v1/compliance/resume")),
+  confirm: (country: Country, note: string) =>
+    act((api) =>
+      api.POST("/v1/compliance/countries/{country}/confirm", { params: { path: { country } }, body: { note } }),
+    ),
+  withdraw: (country: Country) =>
+    act((api) => api.DELETE("/v1/compliance/countries/{country}/confirm", { params: { path: { country } } })),
 };

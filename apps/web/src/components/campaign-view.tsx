@@ -9,8 +9,10 @@ import { can, useAccount } from "@/components/account";
 import { StepsEditor } from "@/components/steps-editor";
 import { Badge, Button, CountryTag, cx, inputCls, OfferDot, PageHeader, Panel, TierBadge } from "@/components/ui";
 import { EmailDrafts } from "@/components/email-drafts";
+import { GateSummary } from "@/components/gate-summary";
 import {
   type Campaign,
+  type CampaignGate,
   type CampaignMessage,
   type CampaignStep,
   CHANNEL_WORDS,
@@ -43,10 +45,12 @@ const planModelWords = (m: string | null) => {
 export function CampaignView({
   campaign: c,
   messages,
+  gate,
   editor,
 }: {
   campaign: Campaign;
   messages: CampaignMessage[];
+  gate: CampaignGate | null;
   editor: CampaignEditor;
 }) {
   const router = useRouter();
@@ -326,6 +330,8 @@ export function CampaignView({
           )
         }
       />
+
+      {gate && gate.items.length > 0 && <GateSummary gate={gate} />}
 
       <Panel
         pad={false}

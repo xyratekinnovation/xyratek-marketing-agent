@@ -11,6 +11,9 @@ export const workspaces = pgTable(
     id: id(),
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
+    /** The kill switch: while set, nothing is sent from this workspace. */
+    sendingPausedAt: timestamp("sending_paused_at", { withTimezone: true }),
+    sendingPausedBy: uuid("sending_paused_by"),
     createdAt: createdAt(),
   },
   (t) => [workspaceIsolation(t.id)],

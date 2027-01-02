@@ -251,6 +251,92 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/compliance": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The kill switch, the daily limit and the country rules */
+    get: operations["getCompliance"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/compliance/pause": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pause all sending in the workspace (the kill switch) */
+    post: operations["pauseSending"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/compliance/resume": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Resume sending after a pause */
+    post: operations["resumeSending"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/compliance/countries/{country}/confirm": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confirm a country's rules were checked, so the gate may send there */
+    post: operations["confirmCountry"];
+    /** Withdraw a country's confirmation: sending there stops */
+    delete: operations["withdrawCountry"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/campaigns/{id}/gate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the compliance gate would say now about each approved, unsent email in a campaign */
+    get: operations["campaignGate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/messages/{id}/approve": {
     parameters: {
       query?: never;
@@ -1046,6 +1132,77 @@ export interface components {
     ReviewCountDto: {
       /** @description Emails waiting for review. */
       waiting: number;
+    };
+    CountryApprovalDto: {
+      byName: string | null;
+      /** Format: date-time */
+      at: string;
+      note: string;
+    };
+    CountryRulesDto: {
+      /** @enum {string} */
+      country: "IN" | "AE" | "GB";
+      name: string;
+      law: string;
+      /** @description What the gate enforces, in words. */
+      rules: string[];
+      /** @description What to ask in the privacy review. */
+      review: string;
+      /** @description Null: nothing is sent to this country. */
+      confirmed: components["schemas"]["CountryApprovalDto"] | null;
+    };
+    ComplianceDto: {
+      /** @description The kill switch: nothing is sent while true. */
+      sendingPaused: boolean;
+      /** Format: date-time */
+      pausedAt: string | null;
+      pausedByName: string | null;
+      /** @description First emails the workspace may send in 24 hours. */
+      dailyLimit: number;
+      countries: components["schemas"]["CountryRulesDto"][];
+    };
+    ComplianceResultDto: {
+      ok: boolean;
+    };
+    ApproveCountryBody: {
+      /** @description Who checked the rules and what they said (10 to 500 characters). */
+      note: string;
+    };
+    GateReasonCountDto: {
+      code: string;
+      /** @enum {string} */
+      kind: "wait" | "block";
+      words: string;
+      /** @description Approved emails with this reason. */
+      count: number;
+    };
+    GateReasonDto: {
+      code: string;
+      /** @enum {string} */
+      kind: "wait" | "block";
+      words: string;
+    };
+    GateItemDto: {
+      /** Format: uuid */
+      messageId: string;
+      /** Format: uuid */
+      companyId: string;
+      brand: string;
+      /** @enum {string} */
+      verdict: "pass" | "wait" | "block";
+      reasons: components["schemas"]["GateReasonDto"][];
+    };
+    CampaignGateDto: {
+      /** @description Approved emails that would go out now. */
+      pass: number;
+      /** @description Approved emails that must wait. */
+      wait: number;
+      /** @description Approved emails that may not be sent as they are. */
+      block: number;
+      /** @description Reasons, most common first. */
+      reasons: components["schemas"]["GateReasonCountDto"][];
+      /** @description Each approved, unsent email. */
+      items: components["schemas"]["GateItemDto"][];
     };
     ApproveBody: {
       /** @description Edited subject; leave out to keep it. */
@@ -2292,6 +2449,234 @@ export interface operations {
         };
       };
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  getCompliance: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplianceDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  pauseSending: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplianceResultDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  resumeSending: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplianceResultDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  confirmCountry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        country: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ApproveCountryBody"];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplianceResultDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  withdrawCountry: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        country: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ComplianceResultDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+    };
+  };
+  campaignGate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CampaignGateDto"];
+        };
+      };
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ErrorResponse"];
+        };
+      };
+      404: {
         headers: {
           [name: string]: unknown;
         };

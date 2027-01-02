@@ -153,6 +153,8 @@ export const messages = pgTable(
     reviewNote: text("review_note"),
     /** A person changed the subject or body before approving. */
     edited: boolean("edited").notNull().default(false),
+    /** When it went out (PR 23). The compliance gate counts these for the daily limits. */
+    sentAt: timestamp("sent_at", { withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -160,6 +162,30 @@ export const messages = pgTable(
     uniqueIndex("messages_campaign_lead_step").on(t.campaignLeadId, t.step),
     index("messages_campaign_status").on(t.campaignId, t.status),
     index("messages_company").on(t.companyId),
+    index("messages_workspace_sent").on(t.workspaceId, t.sentAt),
+    workspaceIsolation(t.workspaceId),
+  ],
+).enableRLS();
+
+/**
+ * An admin's confirmation that a country's sending rules were checked (for example by a privacy lawyer).
+ * The compliance gate sends nothing to a country without one. Deleting it stops sending there again.
+ */
+export const countryApprovals = pgTable(
+  "country_approvals",
+  {
+    id: id(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    country: country("country").notNull(),
+    approvedByUserId: uuid("approved_by_user_id").references(() => users.id, { onDelete: "set null" }),
+    /** Who checked the rules and what they said, in the admin's words. */
+    note: text("note").notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("country_approvals_workspace_country").on(t.workspaceId, t.country),
     workspaceIsolation(t.workspaceId),
   ],
 ).enableRLS();

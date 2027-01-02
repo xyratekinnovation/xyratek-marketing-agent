@@ -7,6 +7,7 @@ import { DatabaseModule } from "./database/database.module.js";
 import { env } from "./env.js";
 import { AgentsController } from "./agents/agents.controller.js";
 import { CampaignsController } from "./campaigns/campaigns.controller.js";
+import { ComplianceController } from "./compliance/compliance.controller.js";
 import { MessagesController, ReviewController } from "./review/review.controller.js";
 import { HealthController } from "./health/health.controller.js";
 import { MeController } from "./me/me.controller.js";
@@ -41,6 +42,7 @@ import { TeamController } from "./team/team.controller.js";
     AgentsController,
     CampaignsController,
     ReviewController,
+    ComplianceController,
     MessagesController,
     HealthController,
     ImportsController,

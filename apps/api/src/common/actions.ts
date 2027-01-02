@@ -75,6 +75,14 @@ export function describeAction(action: string, data: Data = {}): string {
       return "Asked for a new draft of an email";
     case "message.reopened":
       return "Moved an email back to review";
+    case "compliance.sending_paused":
+      return "Paused all sending (kill switch)";
+    case "compliance.sending_resumed":
+      return "Resumed sending";
+    case "compliance.country_confirmed":
+      return `Confirmed the sending rules for ${COUNTRY_WORDS[String(data.country)] ?? data.country}`;
+    case "compliance.country_withdrawn":
+      return `Withdrew the sending rules for ${COUNTRY_WORDS[String(data.country)] ?? data.country}: sending there stops`;
     case "campaign.deleted":
       return "Deleted a draft campaign";
     case "seed.completed":
@@ -85,6 +93,8 @@ export function describeAction(action: string, data: Data = {}): string {
 }
 
 /** True when the entry records something that went wrong and may need a person. */
+const COUNTRY_WORDS: Record<string, string> = { IN: "India", AE: "the UAE", GB: "the UK" };
+
 const REJECT_WORDS: Record<string, string> = {
   wrong_facts: "facts wrong or unsupported",
   wrong_person: "wrong person",

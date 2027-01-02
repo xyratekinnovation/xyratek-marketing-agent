@@ -97,6 +97,19 @@ Only drafts can be changed (409 otherwise); starting a campaign comes with sendi
 
 An approved email is final text: an edit that leaves any `{placeholder}` in it, or changes the opt-out line (`OPT_OUT_LINE`), is refused with a 400. An email someone else has already reviewed gives a 409. `not_a_fit` and `do_not_contact` take the brand out of the campaign; `do_not_contact` also puts its domain on the do-not-contact list. Approving moves the lead to Approved. A rejection frees the slot, so the drafting agent drafts the next brand in line. The reviewer's note stays on the email and never goes into the audit log, which records only the reason and whether the email was edited.
 
+## Compliance gate
+
+| Endpoint                                           | Who                   | What                                                                                                               |
+| -------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `GET /v1/compliance`                               | everyone signed in    | The kill switch, the daily limit (`SENDING_DAILY_LIMIT`), and each country's rules with its confirmation           |
+| `POST /v1/compliance/pause`                        | admin, growth manager | Pause all sending in the workspace                                                                                 |
+| `POST /v1/compliance/resume`                       | admin, growth manager | Resume sending                                                                                                     |
+| `POST /v1/compliance/countries/:country/confirm`   | admin                 | Confirm a country's rules were checked, with a `note` (10 to 500 characters) saying who checked and what they said |
+| `DELETE /v1/compliance/countries/:country/confirm` | admin                 | Withdraw it: nothing more is sent to that country                                                                  |
+| `GET /v1/campaigns/:id/gate`                       | everyone signed in    | What the gate says now about each approved, unsent email, with counts per reason                                   |
+
+The gate itself is `checkGate()` in `packages/db/src/gate.ts`, so the sender (PR 23) runs exactly the same rules right before each send. Its verdict is `pass`, `wait` (paused, country not confirmed, campaign not started, a daily limit reached, outside sending hours in the person's country) or `block` (not approved, already sent, brand removed, no contact, invalid or risky email, consent needed, on the do-not-contact list, a UK personal mailbox, the brand emailed by another campaign in the last 90 days, no opt-out line, no sender, a placeholder left, a first email pretending to be a reply). A block outweighs a wait. `COUNTRY_RULES` holds each country's law, the rules in words, sending hours and the questions for the privacy review. These are the rules the software applies, not legal advice.
+
 ## Agent console and audit log
 
 | Endpoint              | Who                   | What                                                                                                                                                 |

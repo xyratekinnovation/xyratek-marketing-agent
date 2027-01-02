@@ -1001,6 +1001,291 @@
         "tags": ["review"]
       }
     },
+    "/v1/compliance": {
+      "get": {
+        "operationId": "getCompliance",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "The kill switch, the daily limit and the country rules",
+        "tags": ["compliance"]
+      }
+    },
+    "/v1/compliance/pause": {
+      "post": {
+        "operationId": "pauseSending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Pause all sending in the workspace (the kill switch)",
+        "tags": ["compliance"]
+      }
+    },
+    "/v1/compliance/resume": {
+      "post": {
+        "operationId": "resumeSending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resume sending after a pause",
+        "tags": ["compliance"]
+      }
+    },
+    "/v1/compliance/countries/{country}/confirm": {
+      "post": {
+        "operationId": "confirmCountry",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveCountryBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Confirm a country's rules were checked, so the gate may send there",
+        "tags": ["compliance"]
+      },
+      "delete": {
+        "operationId": "withdrawCountry",
+        "parameters": [
+          {
+            "name": "country",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceResultDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Withdraw a country's confirmation: sending there stops",
+        "tags": ["compliance"]
+      }
+    },
+    "/v1/campaigns/{id}/gate": {
+      "get": {
+        "operationId": "campaignGate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignGateDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "summary": "What the compliance gate would say now about each approved, unsent email in a campaign",
+        "tags": ["compliance"]
+      }
+    },
     "/v1/messages/{id}/approve": {
       "post": {
         "description": "It then waits for sending (PR 23) and the compliance gate; it is not sent at once.",
@@ -3517,6 +3802,203 @@
           }
         },
         "required": ["waiting"]
+      },
+      "CountryApprovalDto": {
+        "type": "object",
+        "properties": {
+          "byName": {
+            "type": "string",
+            "nullable": true
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": ["byName", "at", "note"]
+      },
+      "CountryRulesDto": {
+        "type": "object",
+        "properties": {
+          "country": {
+            "type": "string",
+            "enum": ["IN", "AE", "GB"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "law": {
+            "type": "string"
+          },
+          "rules": {
+            "description": "What the gate enforces, in words.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "review": {
+            "type": "string",
+            "description": "What to ask in the privacy review."
+          },
+          "confirmed": {
+            "nullable": true,
+            "description": "Null: nothing is sent to this country.",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CountryApprovalDto"
+              }
+            ]
+          }
+        },
+        "required": ["country", "name", "law", "rules", "review", "confirmed"]
+      },
+      "ComplianceDto": {
+        "type": "object",
+        "properties": {
+          "sendingPaused": {
+            "type": "boolean",
+            "description": "The kill switch: nothing is sent while true."
+          },
+          "pausedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "pausedByName": {
+            "type": "string",
+            "nullable": true
+          },
+          "dailyLimit": {
+            "type": "number",
+            "description": "First emails the workspace may send in 24 hours."
+          },
+          "countries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CountryRulesDto"
+            }
+          }
+        },
+        "required": ["sendingPaused", "pausedAt", "pausedByName", "dailyLimit", "countries"]
+      },
+      "ComplianceResultDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": ["ok"]
+      },
+      "ApproveCountryBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Who checked the rules and what they said (10 to 500 characters)."
+          }
+        },
+        "required": ["note"]
+      },
+      "GateReasonCountDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["wait", "block"]
+          },
+          "words": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "Approved emails with this reason."
+          }
+        },
+        "required": ["code", "kind", "words", "count"]
+      },
+      "GateReasonDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["wait", "block"]
+          },
+          "words": {
+            "type": "string"
+          }
+        },
+        "required": ["code", "kind", "words"]
+      },
+      "GateItemDto": {
+        "type": "object",
+        "properties": {
+          "messageId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "brand": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["pass", "wait", "block"]
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateReasonDto"
+            }
+          }
+        },
+        "required": ["messageId", "companyId", "brand", "verdict", "reasons"]
+      },
+      "CampaignGateDto": {
+        "type": "object",
+        "properties": {
+          "pass": {
+            "type": "number",
+            "description": "Approved emails that would go out now."
+          },
+          "wait": {
+            "type": "number",
+            "description": "Approved emails that must wait."
+          },
+          "block": {
+            "type": "number",
+            "description": "Approved emails that may not be sent as they are."
+          },
+          "reasons": {
+            "description": "Reasons, most common first.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateReasonCountDto"
+            }
+          },
+          "items": {
+            "description": "Each approved, unsent email.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GateItemDto"
+            }
+          }
+        },
+        "required": ["pass", "wait", "block", "reasons", "items"]
       },
       "ApproveBody": {
         "type": "object",

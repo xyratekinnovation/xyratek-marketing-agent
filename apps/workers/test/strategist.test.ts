@@ -143,6 +143,14 @@ beforeAll(async () => {
   await db.insert(schema.signals).values({
     workspaceId,
     companyId: teak.companyId,
+    label: "No 3D or AR viewer",
+    sourceUrl: "https://teak.example",
+    seenAt: new Date(),
+    supports: ["configurator"],
+  });
+  await db.insert(schema.signals).values({
+    workspaceId,
+    companyId: teak.companyId,
     label: "Teak tables in 9 finishes",
     sourceUrl: "https://teak.example/p",
     seenAt: new Date(),

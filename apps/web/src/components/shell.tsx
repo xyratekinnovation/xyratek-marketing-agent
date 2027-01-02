@@ -139,6 +139,7 @@ export function Shell({
   account,
   notice,
   onSwitchWorkspace,
+  onSetPaused,
 }: {
   children: ReactNode;
   /** The signed-in person; absent in the static preview. */
@@ -146,9 +147,23 @@ export function Shell({
   /** A banner above every page, e.g. when the API is unreachable. */
   notice?: string;
   onSwitchWorkspace?: (workspaceId: string) => void;
+  /** Pulls or releases the kill switch; absent in the preview, where the switch only changes on screen. */
+  onSetPaused?: (paused: boolean) => Promise<{ error?: string }>;
 }) {
   const [open, setOpen] = useState(false);
-  const [sending, setSending] = useState(true);
+  const [localSending, setLocalSending] = useState(true);
+  const [switching, setSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string>();
+  const live = Boolean(account && onSetPaused);
+  const sending = live ? !account!.sendingPaused : localSending;
+  const toggleSending = async () => {
+    if (!live) return setLocalSending((x) => !x);
+    setSwitching(true);
+    setSwitchError(undefined);
+    const r = await onSetPaused!(sending);
+    setSwitching(false);
+    if (r.error) setSwitchError(r.error);
+  };
 
   return (
     <div className="min-h-screen lg:pl-[248px]">
@@ -199,8 +214,8 @@ export function Shell({
         </div>
         <div className="ml-auto flex items-center gap-3">
           <button
-            onClick={() => setSending((s) => !s)}
-            disabled={account ? !can(account.role, "pause_sending") : false}
+            onClick={() => void toggleSending()}
+            disabled={switching || (account ? !can(account.role, "pause_sending") : false)}
             role="switch"
             aria-checked={sending}
             className={cx(
@@ -210,7 +225,8 @@ export function Shell({
             title={
               account && !can(account.role, "pause_sending")
                 ? "Only admins and growth managers can pause sending"
-                : "Pauses all sending and all agents in this workspace"
+                : (switchError ??
+                  (sending ? "Pause all sending in this workspace (the kill switch)" : "Resume sending"))
             }
           >
             <span className={cx("h-2 w-2 rounded-full", sending ? "bg-good" : "bg-bad")} />
